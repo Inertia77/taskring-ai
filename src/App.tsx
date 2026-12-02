@@ -12,7 +12,7 @@ export interface AppViewAuth extends AuthSessionState {
 }
 
 export function AppView({ auth, supabaseHealth }: { auth: AppViewAuth; supabaseHealth: SupabaseHealth }) {
-  const orbit = new URLSearchParams(window.location.search).get('orbit')
+  const orbit = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('orbit')
   if (orbit === 'demo') return <OrbitApp demo />
   if (auth.status === 'loading') {
     return (
