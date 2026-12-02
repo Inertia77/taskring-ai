@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-const managementZh:Record<string,string>={active:'进行中',waiting:'等待',paused:'暂停',someday:'以后处理',done:'已完成',cancelled:'已取消',low:'低',normal:'普通',high:'高',critical:'紧急',any:'不限',deep:'专注',flex:'灵活',routine:'常规',game:'游戏'}
+const managementZh:Record<string,string>={active:'进行中',waiting:'等待',paused:'暂停',someday:'以后处理',done:'已完成',completed:'已完成',blocked:'受阻',cancelled:'已取消',low:'低',normal:'普通',high:'高',critical:'紧急',any:'不限',deep:'专注',flex:'灵活',routine:'常规',game:'游戏'}
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { formatLocalDateTime, isoToLocalDateTimeValue } from '../../data/dateTime'
 import {
@@ -350,6 +350,10 @@ function ProjectCard({ project, busy, onEdit, onCancel,localized=false }: { proj
 
 export function TasksPage({ userId, online, repositories, initialCreate,localized=false }: TasksPageProps) {
   const queryClient = useQueryClient()
+  const [searchBySurface,setSearchBySurface]=useState({tasks:'',projects:''})
+  const [statusBySurface,setStatusBySurface]=useState<{tasks:string;projects:string}>({tasks:'open',projects:'open'})
+  const [sortBy,setSortBy]=useState<'deadline'|'recent'|'priority'>('deadline')
+  const [projectFilter,setProjectFilter]=useState('')
   const [surface, setSurface] = useState<Surface>(initialCreate==='project'?'projects':'tasks')
   const [taskEditor, setTaskEditor] = useState<TaskEditorState | null>(initialCreate==='task'?{mode:'create'}:null)
   const [projectEditor, setProjectEditor] = useState<ProjectEditorState | null>(initialCreate==='project'?{mode:'create'}:null)
@@ -395,6 +399,23 @@ export function TasksPage({ userId, online, repositories, initialCreate,localize
   const assignableProjects = projects.filter(isAssignableProject)
   const projectById = useMemo(() => new Map(projects.map((project) => [project.id, project])), [projects])
 
+  const search=searchBySurface[surface].trim().toLocaleLowerCase()
+  const statusFilter=statusBySurface[surface]
+  const isMatchingStatus=(status:string)=>statusFilter==='all'||(statusFilter==='open'?!['done','cancelled','completed'].includes(status):status===statusFilter)
+  const match=(...values:(string|null|undefined)[])=>!search||values.some(value=>value?.toLocaleLowerCase().includes(search))
+  const rank=(value:string|null)=>(({critical:0,high:1,normal:2,low:3} as Record<string,number>)[value||'']??4)
+  const dateRank=(value:string|null)=>{const time=value?Date.parse(value):NaN;return Number.isFinite(time)?time:Number.POSITIVE_INFINITY}
+  const compare=(a:{priority_hint:string|null;updated_at:string},b:{priority_hint:string|null;updated_at:string},dateA:string|null,dateB:string|null)=>{
+    if(sortBy==='recent')return Date.parse(b.updated_at)-Date.parse(a.updated_at)
+    const priority=rank(a.priority_hint)-rank(b.priority_hint),deadline=dateRank(dateA)-dateRank(dateB)
+    return sortBy==='priority'?priority||deadline||Date.parse(b.updated_at)-Date.parse(a.updated_at):deadline||priority||Date.parse(b.updated_at)-Date.parse(a.updated_at)
+  }
+  const tasks=taskQuery.data??[]
+  const displayedTasks=localized?tasks.filter(task=>isMatchingStatus(task.status)&&match(task.title,task.description,task.project_id?projectById.get(task.project_id)?.title:null)&&(!projectFilter||(projectFilter==='unassigned'?!task.project_id:task.project_id===projectFilter))).sort((a,b)=>compare(a,b,a.due_at,b.due_at)):tasks
+  const displayedProjects=localized?projects.filter(project=>isMatchingStatus(project.status)&&match(project.title,project.notes)).sort((a,b)=>compare(a,b,a.target_date,b.target_date)):projects
+  const visibleCount=surface==='tasks'?displayedTasks.length:displayedProjects.length
+  const totalCount=surface==='tasks'?tasks.length:projects.length
+  const clearFilters=()=>{setSearchBySurface(old=>({...old,[surface]:''}));setStatusBySurface(old=>({...old,[surface]:'all'}));if(surface==='tasks')setProjectFilter('')}
   const requireConnection = () => {
     if (online) return true
     setActionMessage({ kind: 'error', text: (localized?"请联网保存修改；离线未写入。":"Connect to the internet to save changes. Nothing was saved offline.") })
@@ -475,6 +496,15 @@ export function TasksPage({ userId, online, repositories, initialCreate,localize
       {surface === 'tasks' && taskEditor ? <TaskEditor localized={localized} key={taskEditor.mode === 'edit' ? taskEditor.task.id : 'new-task'} state={taskEditor} projects={assignableProjects} busy={busy} onSave={handleTaskSave} onClose={() => setTaskEditor(null)} /> : null}
       {surface === 'projects' && projectEditor ? <ProjectEditor localized={localized} key={projectEditor.mode === 'edit' ? projectEditor.project.id : 'new-project'} state={projectEditor} busy={busy} onSave={handleProjectSave} onClose={() => setProjectEditor(null)} /> : null}
 
+      {localized&&<section className="or-native-management-filters" aria-label="筛选任务与项目">
+        <label><span>搜索{surface==='tasks'?'任务':'项目'}</span><input type="search" aria-label="搜索当前列表" placeholder={surface==='tasks'?'名称、说明或项目…':'名称或备注…'} value={searchBySurface[surface]} onChange={e=>setSearchBySurface(old=>({...old,[surface]:e.target.value}))}/></label>
+        <div className="or-management-filter-grid">
+          <label>状态<select aria-label="筛选状态" value={statusFilter} onChange={e=>setStatusBySurface(old=>({...old,[surface]:e.target.value}))}><option value="open">未结束</option><option value="all">全部</option>{Array.from(new Set<string>(surface==='tasks'?[...TASK_MANAGEABLE_STATUSES,...tasks.map(task=>task.status),'done','cancelled']:[...PROJECT_MANAGEABLE_STATUSES,...projects.map(project=>project.status),'cancelled'])).map(status=><option key={status} value={status}>{managementZh[status]||status}</option>)}</select></label>
+          <label>排序<select aria-label="列表排序" value={sortBy} onChange={e=>setSortBy(e.target.value as typeof sortBy)}><option value="deadline">截止日期优先</option><option value="priority">优先级优先</option><option value="recent">最近修改</option></select></label>
+          {surface==='tasks'&&<label>所属项目<select aria-label="筛选所属项目" value={projectFilter} onChange={e=>setProjectFilter(e.target.value)}><option value="">全部项目</option><option value="unassigned">未关联项目</option>{projects.map(project=><option key={project.id} value={project.id}>{project.title}</option>)}</select></label>}
+        </div>
+        <div className="or-management-filter-count"><small>显示 {visibleCount}/{totalCount} 项 · 筛选不修改数据</small><button type="button" onClick={clearFilters}>显示全部</button></div>
+      </section>}
       {surface === 'tasks' ? (
         taskQuery.isPending || projectQuery.isPending ? (
           <section className="state-card" aria-live="polite"><strong>{localized?"读取任务…":"Loading tasks…"}</strong><p>{localized?"正在读取当前数据。":"Reading your current TaskRing data."}</p></section>
@@ -482,8 +512,10 @@ export function TasksPage({ userId, online, repositories, initialCreate,localize
           <section className="state-card error-state" role="alert"><strong>{localized?"无法读取任务。":"Could not load tasks."}</strong><p>{errorMessage(taskQuery.error ?? projectQuery.error)}</p><button className="quiet-button" type="button" onClick={() => { void taskQuery.refetch(); void projectQuery.refetch() }}>{localized?"重试":"Retry"}</button></section>
         ) : taskQuery.data.length === 0 ? (
           <section className="state-card empty-state" aria-label="Tasks empty state"><strong>{localized?"暂无任务。":"No tasks yet."}</strong><p>{localized?"有待办事项时可新增任务。":"Create a task definition when you have something to manage."}</p></section>
+        ) : displayedTasks.length===0 ? (
+          <section className="state-card empty-state"><strong>没有符合筛选的任务。</strong><button type="button" onClick={clearFilters}>显示全部任务</button></section>
         ) : (
-          <div className="management-list" aria-label="Task list">{taskQuery.data.map((task) => <TaskCard localized={localized} key={task.id} task={task} project={task.project_id ? projectById.get(task.project_id) : undefined} busy={busy} onEdit={() => setTaskEditor({ mode: 'edit', task })} onCancel={() => void handleTaskCancel(task)} />)}</div>
+          <div className="management-list" aria-label={localized?'任务列表':'Task list'}>{displayedTasks.map((task) => <TaskCard localized={localized} key={task.id} task={task} project={task.project_id ? projectById.get(task.project_id) : undefined} busy={busy} onEdit={() => setTaskEditor({ mode: 'edit', task })} onCancel={() => void handleTaskCancel(task)} />)}</div>
         )
       ) : (
         projectQuery.isPending ? (
@@ -492,8 +524,10 @@ export function TasksPage({ userId, online, repositories, initialCreate,localize
           <section className="state-card error-state" role="alert"><strong>{localized?"无法读取项目。":"Could not load projects."}</strong><p>{errorMessage(projectQuery.error)}</p><button className="quiet-button" type="button" onClick={() => void projectQuery.refetch()}>{localized?"重试":"Retry"}</button></section>
         ) : projectQuery.data.length === 0 ? (
           <section className="state-card empty-state" aria-label="Projects empty state"><strong>{localized?"暂无项目。":"No projects yet."}</strong><p>{localized?"项目用于组织相关任务。":"Projects are optional containers for related tasks."}</p></section>
+        ) : displayedProjects.length===0 ? (
+          <section className="state-card empty-state"><strong>没有符合筛选的项目。</strong><button type="button" onClick={clearFilters}>显示全部项目</button></section>
         ) : (
-          <div className="management-list" aria-label="Project list">{projectQuery.data.map((project) => <ProjectCard localized={localized} key={project.id} project={project} busy={busy} onEdit={() => setProjectEditor({ mode: 'edit', project })} onCancel={() => void handleProjectCancel(project)} />)}</div>
+          <div className="management-list" aria-label={localized?'项目列表':'Project list'}>{displayedProjects.map((project) => <ProjectCard localized={localized} key={project.id} project={project} busy={busy} onEdit={() => setProjectEditor({ mode: 'edit', project })} onCancel={() => void handleProjectCancel(project)} />)}</div>
         )
       )}
     </section>
