@@ -1,0 +1,114 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { supabase } from '../../lib/supabaseClient'
+
+export type Domain = '事务' | '成长' | '游戏' | '生活'
+type Meta = {value: string; updatedAt?: string; deviceId?: string; sequence?: {itemId: string; date: string}}
+type Execution = {revision: number; state_meta: Record<string, Meta>; states?: Record<string,string>}
+type LegacyTask = {id:string; code:string; title:string; enabled?:boolean; optional?:boolean; days?:number[]; plan_mode?:string; steps?:{id:string;code:string;enabled?:boolean}[]; time_category?:string; nextSchedule?:unknown; url?:string}
+type Track = {items:{id:string;title:string;enabled?:boolean;url?:string}[]; paused?:boolean; end?:string}
+type Config = {tasks?:LegacyTask[]; sequences?:Record<string,Track>}
+type Routine = {game_key:string; board:string; task_key:string; title:string; enabled:boolean; lane:string; active_from:string|null; active_until:string|null; archived_at:string|null; sort_order:number; url:string|null}
+type Policy = {game_key:string;game_name:string;play_tier:number;sort_order:number}
+type Ops = {id:string;game:string;task_name:string;user_action:string;archived_at:string|null;updated_at:string;open_at:string|null;open_date:string|null;deadline_at:string|null;deadline_date:string|null;claim_end_at:string|null;gameplay_end_at:string|null;lifecycle_status:string;verification:string;source_url:string|null}
+export type Action = {id:string;title:string;domain:Domain;period:'daily'|'weekly'|'limited'|'sequence';required:boolean;optional:boolean;done:boolean;game?:string;tier?:number;lane?:string;note?:string;url?:string;keys?:string[];sequence?:{itemId:string;date:string};ops?:Ops;planned?:boolean;disabled?:boolean}
+export type OrbitData = {actions:Action[];games:Policy[];date:string;revision:number}
+const PREFIX='taskring_github_v2_'
+const aliases:Record<string,string>={ZZZ:'zzz',WUWA:'wuwa',NTE:'nte',HSR:'hsr',ONMYOJI:'onmyoji',ENF:'endfield',WWM:'wwm'}
+export function businessDate(now=Date.now()){return new Date(now+5*3600000).toISOString().slice(0,10)}
+export function weekDate(day:string){const d=new Date(day+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return d.toISOString().slice(0,10)}
+export function routineKey(board:string,game:string,key:string,date:string){return PREFIX+'gqv4_'+board+'_'+(board==='weekly'?weekDate(date):date)+'_'+game+'_'+key}
+export function projectOrbit(config:Config, execution:Execution, routines:Routine[], games:Policy[], ops:Ops[], now=Date.now()):OrbitData {
+  const date=businessDate(now),week=weekDate(date),day=new Date(date+'T00:00:00Z').getUTCDay()
+  const meta=execution.state_meta||{},done=(key:string)=>meta[key]?meta[key].value==='1':execution.states?.[key]==='1'
+  const actions:Action[]=[]
+  for(const t of config.tasks||[]){
+    if(t.enabled===false||!t.code||t.nextSchedule)continue
+    const weekly=t.plan_mode==='weekly', key=PREFIX+week+'_'+t.code+(weekly?'_next_week_done':'_d'+day)
+    if(!weekly&&(!t.days?.includes(day)||done(PREFIX+week+'_'+t.code+'_x'+day)))continue
+    const domain:Domain=t.time_category==='body'||t.time_category==='life'?'生活':['language','science','creator','it_ai'].includes(t.time_category||'')?'成长':'事务'
+    const steps=(t.steps||[]).filter(s=>s.enabled!==false).map(s=>PREFIX+week+'_'+t.code+'_'+(s.code||s.id)+(weekly?'_w':'_d'+day))
+    actions.push({id:key,title:t.title,domain,period:weekly?'weekly':'daily',required:!weekly&&!t.optional,optional:!!t.optional,done:done(key),keys:[key,...steps],url:t.url,planned:weekly&&done(PREFIX+week+'_'+t.code+'_next_plan_'+date)})
+  }
+  for(const [track,definition] of Object.entries(config.sequences||{})){
+    if(!['LANGUAGE','KNOWLEDGE'].includes(track)||!definition?.items)continue
+    const prefix=PREFIX+'next_sequence_'+track+'_'
+    const events=Object.entries(meta).flatMap(([key,r])=>key.startsWith(prefix)&&r.value==='1'&&r.sequence&&/^\d+$/.test(key.slice(prefix.length))&&r.sequence.date<=date?[{ordinal:Number(key.slice(prefix.length)),...r.sequence}]:[]).sort((a,b)=>a.ordinal-b.ordinal||a.date.localeCompare(b.date)||a.itemId.localeCompare(b.itemId))
+    const accepted:typeof events=[]
+    for(const e of events)if(e.ordinal===accepted.length&&(!accepted.length||e.date>accepted[accepted.length-1].date))accepted.push(e)
+    const last=accepted[accepted.length-1],today=last?.date===date,items=definition.items.filter(i=>i.enabled!==false),used=new Set(accepted.map(e=>e.itemId))
+    const index=last?definition.items.findIndex(i=>i.id===last.itemId):-1
+    const item=today?(definition.items.find(i=>i.id===last.itemId)||{id:last.itemId,title:'已移除的学习项',url:undefined}):definition.paused?null:definition.items.slice(index+1).find(i=>i.enabled!==false&&(definition.end==='loop'||!used.has(i.id)))||(definition.end==='loop'?items[0]:items.find(i=>!used.has(i.id)))
+    if(!item)continue
+    const key=prefix+(today?last.ordinal:accepted.length)
+    actions.push({id:key,title:(track==='LANGUAGE'?'语言':'知识')+' · '+item.title,domain:'成长',period:'sequence',required:true,optional:false,done:today,keys:[key],sequence:{itemId:item.id,date},url:item.url})
+  }
+  for(const r of routines){
+    const game=games.find(g=>g.game_key===r.game_key)
+    if(!game||game.play_tier>2||!r.enabled||r.archived_at||!['daily','weekly'].includes(r.board)||(r.active_from&&r.active_from>date)||(r.active_until&&r.active_until<date))continue
+    const key=routineKey(r.board,r.game_key,r.task_key,date),optional=r.lane==='optional'
+    actions.push({id:key,title:r.title,domain:'游戏',period:r.board==='daily'?'daily':'weekly',required:game.play_tier===1&&r.board==='daily'&&!optional,optional,done:done(key),game:r.game_key,tier:game.play_tier,lane:r.lane,keys:[key],url:r.url||undefined})
+  }
+  const jst=new Date(now+9*3600000).toISOString().slice(0,10)
+  for(const o of ops){
+    const game=games.find(g=>g.game_key===(aliases[o.game.toUpperCase()]||o.game.toLowerCase()))
+    if(!game||game.play_tier===5)continue
+    const completed=o.user_action==='DONE',fresh=completed&&!!o.archived_at&&o.archived_at>=jst+'T00:00:00+09:00'
+    if(o.archived_at&&!fresh)continue
+    const end=o.claim_end_at||o.deadline_at||o.gameplay_end_at||(o.deadline_date?o.deadline_date+'T23:59:59+09:00':null)
+    const start=o.open_at||(o.open_date?o.open_date+'T00:00:00+09:00':null)
+    const waiting=(!!start&&Date.parse(start)>now)||o.lifecycle_status==='UPCOMING'
+    actions.push({id:o.id,title:o.task_name,domain:'游戏',period:'limited',required:false,optional:true,done:completed,game:game.game_key,tier:game.play_tier,note:(waiting?'未开放 · ':'')+(end?'截止 '+new Date(Date.parse(end)+9*3600000).toISOString().slice(0,16).replace('T',' '):'期限待确认'),url:o.source_url||undefined,ops:o,disabled:!completed&&(waiting||!!end&&Date.parse(end)<now||o.verification!=='CONFIRMED')})
+  }
+  return {actions,games:games.slice().sort((a,b)=>a.play_tier-b.play_tier||a.sort_order-b.sort_order),date,revision:execution.revision}
+}
+function client(){if(!supabase)throw new Error('Supabase 尚未配置');return supabase as unknown as SupabaseClient}
+async function owner(uid:string){const {data,error}=await client().auth.getUser();if(error||data.user?.id!==uid)throw new Error('账号已变化，请重新登录')}
+async function rpc<T>(name:string,args:Record<string,unknown>={}):Promise<T>{const {data,error}=await client().rpc(name,args);if(error)throw error;return data as T}
+export async function loadOrbit(uid:string):Promise<OrbitData>{
+  await owner(uid)
+  const c=client()
+  const [head,state,routine,pol,ops]=await Promise.all([
+    rpc<{configuration:Config}|null>('get_taskring_workspace_head'),
+    rpc<Execution>('get_taskring_execution_delta',{p_since:null}),
+    rpc<{rows:Routine[]}|null>('get_game_routine_catalog'),
+    c.from('game_play_policies').select('game_key,game_name,play_tier,sort_order').eq('user_id',uid),
+    c.from('game_ops_tasks').select('id,game,task_name,user_action,archived_at,updated_at,open_at,open_date,deadline_at,deadline_date,claim_end_at,gameplay_end_at,lifecycle_status,verification,source_url').eq('user_id',uid).order('id').limit(1000),
+  ])
+  if(pol.error)throw pol.error;if(ops.error)throw ops.error
+  if(!head||!routine||!state||!Number.isSafeInteger(state.revision))throw new Error('旧版工作区未建立或读取不完整')
+  await owner(uid)
+  return projectOrbit(head.configuration,state,routine.rows,pol.data as Policy[],ops.data as Ops[])
+}
+export async function writeOrbit(uid:string,selected:Action[],value:boolean,date:string){
+  await owner(uid)
+  if(businessDate()!==date)throw new Error('已进入新业务日，请刷新后操作')
+  const latest=await loadOrbit(uid)
+  const current=selected.map(a=>{const r=latest.actions.find(x=>x.id===a.id);if(!r||r.disabled||r.done!==a.done||JSON.stringify(r.keys)!==JSON.stringify(a.keys)||JSON.stringify(r.sequence)!==JSON.stringify(a.sequence)||r.ops?.updated_at!==a.ops?.updated_at)throw new Error('任务已在其他终端变化，请刷新后重试');return r})
+  if(current.some(x=>x.ops)){
+    if(current.length!==1)throw new Error('限时任务仅支持单项操作')
+    const o=current[0].ops!
+    const patch=value?{user_action:'DONE',archive_reason:'DONE',lifecycle_status:'ARCHIVED'}:{user_action:'NONE',archive_reason:null,archived_at:null,lifecycle_status:'ACTIVE'}
+    const {error}=await client().from('game_ops_tasks').update(patch).eq('user_id',uid).eq('id',o.id).eq('updated_at',o.updated_at).select('id').single()
+    if(error)throw error
+  }else{
+    const state=await rpc<Execution>('get_taskring_execution_delta',{p_since:null})
+    if(state.revision!==latest.revision)throw new Error('其他设备正在同步，请刷新重试')
+    const meta:Record<string,Meta>={}
+    for(const a of current)for(const key of a.keys||[]){
+      const previous=state.state_meta?.[key]
+      meta[key]={value:value?'1':'0',updatedAt:new Date(Math.max(Date.now(),(Date.parse(previous?.updatedAt||'')||0)+1)).toISOString(),deviceId:'orbit-web',...(a.sequence?{sequence:a.sequence}:{})}
+    }
+    if(!Object.keys(meta).length)throw new Error('无可写入的任务')
+    await owner(uid)
+    await rpc('save_taskring_execution_delta',{p_expected_revision:state.revision,p_state_meta:meta,p_time_logs:null,p_time_logs_deleted:null})
+  }
+  const confirmed=await loadOrbit(uid)
+  if(current.some(a=>confirmed.actions.find(x=>x.id===a.id)?.done!==value))throw new Error('服务器状态尚未确认，请刷新核对')
+  return confirmed
+}
+export function demoOrbit():OrbitData{
+  const games=[{game_key:'zzz',game_name:'绝区零',play_tier:1,sort_order:1},{game_key:'wuwa',game_name:'鸣潮',play_tier:1,sort_order:2},{game_key:'nte',game_name:'异环',play_tier:1,sort_order:3},{game_key:'hsr',game_name:'崩坏：星穹铁道',play_tier:2,sort_order:4},{game_key:'endfield',game_name:'明日方舟：终末地',play_tier:2,sort_order:5},{game_key:'onmyoji',game_name:'阴阳师',play_tier:2,sort_order:6}]
+  const actions:Action[]=[{id:'a1',title:'确认今日安排',domain:'事务',period:'daily',required:true,optional:false,done:true},{id:'a2',title:'处理重要事务',domain:'事务',period:'daily',required:true,optional:false,done:false},{id:'l1',title:'语言学习',domain:'成长',period:'sequence',required:true,optional:false,done:false},{id:'l2',title:'知识学习',domain:'成长',period:'sequence',required:true,optional:false,done:false},{id:'f1',title:'生活改善',domain:'生活',period:'daily',required:true,optional:false,done:true}]
+  for(const g of games)for(const [i,title] of ['每日签到与体力','每日常规挑战','本周挑战','当前限时活动'].entries())actions.push({id:g.game_key+i,title,domain:'游戏',period:i<2?'daily':i===2?'weekly':'limited',required:g.play_tier===1&&i<2,optional:i===3,done:i===0,game:g.game_key,tier:g.play_tier,lane:i<2?'must':i===2?'sprint':undefined,note:i===3?'示例活动 · 剩余 3 天':undefined})
+  return {actions,games,date:businessDate(),revision:0}
+}

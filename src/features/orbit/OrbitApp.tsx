@@ -1,0 +1,78 @@
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { demoOrbit, loadOrbit, writeOrbit, type Action, type Domain, type OrbitData } from './orbitData'
+import './orbit.css'
+
+const domains:Domain[]=['事务','成长','游戏','生活']
+const colors=['#efcb8a','#70dbc9','#b4a0f6','#84bce9']
+const periodLabel={daily:'日常',weekly:'周常',limited:'限时周期',sequence:'学习序列'}
+function Starcore({data}:{data:OrbitData}){
+  const core=data.actions.filter(a=>a.required),done=core.filter(a=>a.done).length,pct=core.length?Math.round(100*done/core.length):0
+  return <svg className="or-star" viewBox="0 0 360 224" role="img" aria-label={'核心完成 '+done+'/'+core.length}>
+    <defs>
+      <radialGradient id="or-nebula"><stop stopColor="#293d64"/><stop offset="1" stopColor="#070e1b"/></radialGradient>
+      <radialGradient id="or-core" cx=".28" cy=".24"><stop stopColor="#486b8c"/><stop offset=".65" stopColor="#162e49"/><stop offset="1" stopColor="#0a1426"/></radialGradient>
+      <linearGradient id="or-gold"><stop stopColor="#916439"/><stop offset=".45" stopColor="#ffe7ab"/><stop offset="1" stopColor="#c58d4e"/></linearGradient>
+      <linearGradient id="or-ice"><stop stopColor="#385476"/><stop offset=".5" stopColor="#a2e7ff"/><stop offset="1" stopColor="#49658d"/></linearGradient>
+    </defs>
+    <rect width="360" height="224" rx="8" fill="url(#or-nebula)"/>
+    {Array.from({length:85},(_,i)=><circle key={i} cx={(i*73.71+7)%360} cy={(i*i*19.17+13)%224} r={i%13===0?1.1:.45} fill="#e2edff" opacity={.15+i%5*.1}/>)}
+    <g transform="rotate(-20 180 111)" fill="none">
+      <ellipse cx="180" cy="111" rx="170" ry="61" stroke="#7096c7" opacity=".23" strokeDasharray="1 6"/>
+      <ellipse cx="180" cy="111" rx="158" ry="49" stroke="#81b6d8" opacity=".32"/>
+      <ellipse cx="180" cy="111" rx="145" ry="42" stroke="#77c9ed" strokeWidth="8" opacity=".07"/>
+      <ellipse cx="180" cy="111" rx="145" ry="42" stroke="url(#or-ice)" opacity=".65"/>
+      <ellipse cx="180" cy="111" rx="121" ry="32" stroke="#f5ca80" strokeWidth="13" opacity=".06"/>
+      <ellipse cx="180" cy="111" rx="121" ry="32" stroke="#c99b60" strokeWidth="1.4"/>
+    </g>
+    <circle cx="180" cy="111" r="65" stroke="#92b6e1" fill="none" opacity=".17" strokeDasharray="2 5"/>
+    <circle cx="180" cy="111" r="57" fill="url(#or-core)" stroke="#90b3d0" strokeOpacity=".65"/>
+    <circle cx="180" cy="111" r="51" fill="none" stroke="#e7c38d" strokeWidth="3" opacity=".16"/>
+    <circle cx="180" cy="111" r="51" fill="none" stroke="url(#or-gold)" strokeWidth="3" strokeDasharray={Math.PI*102*pct/100+' '+Math.PI*102} strokeLinecap="round" transform="rotate(-90 180 111)"/>
+    <g transform="rotate(-20 180 111)" fill="none">
+      <path d="M59 111A121 32 0 0 0 301 111" stroke="#f3cd8c" strokeWidth="12" opacity=".07"/>
+      <path d="M59 111A121 32 0 0 0 301 111" stroke="url(#or-gold)" strokeWidth="3"/>
+      <path d="M35 111A145 42 0 0 0 325 111" stroke="url(#or-ice)" strokeWidth="1.2"/>
+    </g>
+    {[[284,62],[55,145],[290,143],[98,59]].map(([x,y],i)=><g key={i}><circle cx={x} cy={y} r="10" fill={colors[i]} opacity=".12"/><circle cx={x} cy={y} r="6" stroke={colors[i]} fill="none"/><circle cx={x} cy={y} r="3" fill={colors[i]}/><text x={x} y={y<111?y-15:y+19} fill={colors[i]} textAnchor="middle" fontSize="10">{domains[i]}</text></g>)}
+    <text x="180" y="91" fill="#a4c0db" textAnchor="middle" fontSize="9" letterSpacing="1.7">STARCORE</text>
+    <text x="180" y="120" fill="#ffe5af" textAnchor="middle" fontSize="29" fontWeight="700">{core.length?pct+'%':'—'}</text>
+    <text x="180" y="135" fill="#bfd1e5" textAnchor="middle" fontSize="9">{done}/{core.length} 核心行动</text>
+    <text x="12" y="18" fill="#8aa8c5" fontSize="8" letterSpacing="1.7">ORBIT // PERSONAL</text>
+    <text x="348" y="211" textAnchor="end" fill="#8aa8c5" fontSize="8" letterSpacing="1.4">SECTOR 01</text>
+  </svg>
+}
+export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:string;demo?:boolean;online?:boolean;onSignOut?:()=>void}){
+  const [page,setPage]=useState<'orbit'|'plan'|'domains'|'games'>('orbit')
+  const [filter,setFilter]=useState<Domain|'全部'>('全部')
+  const [tier,setTier]=useState(1)
+  const [game,setGame]=useState('')
+  const [mode,setMode]=useState<'fleet'|'sweep'>('fleet')
+  const [period,setPeriod]=useState<'all'|Action['period']>('all')
+  const [showDone,setShowDone]=useState(false)
+  const [compact,setCompact]=useState(false)
+  const [sample,setSample]=useState(demoOrbit)
+  const [undo,setUndo]=useState<{actions:Action[];value:boolean}|null>(null)
+  const [notice,setNotice]=useState('')
+  const qc=useQueryClient()
+  const query=useQuery({queryKey:['orbit-preview',userId],queryFn:()=>loadOrbit(userId),enabled:!demo&&online,staleTime:0,refetchOnWindowFocus:true,retry:false})
+  const data=demo?sample:query.data
+  const mutation=useMutation({mutationFn:({actions,value,date}:{actions:Action[];value:boolean;date:string})=>writeOrbit(userId,actions,value,date),onSuccess:(result,vars)=>{qc.setQueryData(['orbit-preview',userId],result);setUndo({actions:vars.actions.map(a=>({...a,done:vars.value})),value:!vars.value});setNotice('已同步，可撤销')},onError:()=>{setNotice('操作未确认，请刷新核对');void query.refetch()}})
+  const apply=(actions:Action[],value:boolean)=>{if(!data||!actions.length||mutation.isPending||(!demo&&!online))return;if(demo){const ids=new Set(actions.map(a=>a.id));setSample(s=>({...s,actions:s.actions.map(a=>ids.has(a.id)?{...a,done:value}:a)}));setUndo({actions:actions.map(a=>({...a,done:value})),value:!value});setNotice('演示状态已更新，可撤销')}else mutation.mutate({actions,value,date:data.date})}
+  const rows=(items:Action[])=>items.length?items.map(a=><div className={'or-task'+(a.done?' done':'')} key={a.id}><label><input type="checkbox" checked={a.done} disabled={a.disabled||mutation.isPending||(!demo&&!online)} onChange={()=>apply([a],!a.done)}/><span><strong>{a.title}</strong><small>{a.game?data?.games.find(g=>g.game_key===a.game)?.game_name+' · ':''}{periodLabel[a.period]}{a.lane?' · '+({must:'常规',optional:'可选',sprint:'速攻',steady:'中速',wait:'等待'}[a.lane]||a.lane):''}{a.note?' · '+a.note:''}</small></span></label>{a.url&&/^https?:\/\//i.test(a.url)&&<a href={a.url} target="_blank" rel="noreferrer" aria-label="打开相关链接">↗</a>}</div>):<p className="or-muted">暂无任务</p>
+  const visible=(items:Action[])=>items.filter(a=>showDone||!a.done)
+  const move=(next:typeof page)=>{setPage(next);window.scrollTo({top:0,behavior:'instant'})}
+  const legacy=(path:string)=>import.meta.env.BASE_URL+path
+  const gameActions=data?.actions.filter(a=>a.domain==='游戏'&&a.tier===tier)||[]
+  return <div className="or-app"><header className="or-header"><div><small>TASKRING // ORBIT</small><h1>{page==='orbit'?'星环指挥中心':page==='games'?'游戏作战':page==='plan'?'计划轨道':'领域空间'}</h1></div><div className="or-head-actions">{!demo&&<button onClick={()=>void query.refetch()} disabled={query.isFetching||!online||mutation.isPending}>刷新</button>}<a href={legacy(demo?'?orbit=1':'today')}>{demo?'连接账户':'原 AI 界面'}</a>{onSignOut&&<button onClick={onSignOut}>退出</button>}</div></header>
+    <div className="or-status" role="status">{demo?'演示模式 · 不连接数据库':!online?'离线 · 暂停写入':query.isError?'读取失败 · 请刷新':query.isFetching?'读取中':data?'已读取共享工作区':'连接工作区中'}<span>{data?.date||''} · JST</span></div>
+    {!demo&&query.isError&&<p className="or-error">无法读取工作区。确认与 Classic 使用同一账户；{query.error instanceof Error?query.error.message:String(query.error)}</p>}
+    {notice&&<div className="or-toast" role="status">{notice}{undo&&<button onClick={()=>apply(undo.actions,undo.value)} disabled={mutation.isPending}>撤销</button>}<button aria-label="关闭提示" onClick={()=>setNotice('')}>×</button></div>}
+    <main className="or-main">
+    {page==='orbit'&&data&&<><section className="or-hero"><button className="or-compact" onClick={()=>setCompact(v=>!v)}>{compact?'展开星环':'收起星环'}</button>{compact?<p className="or-compact-summary">核心行动 {data.actions.filter(a=>a.required&&a.done).length}/{data.actions.filter(a=>a.required).length}</p>:<Starcore data={data}/>}<div className="or-filters">{(['全部',...domains] as const).map((d,i)=><button key={d} aria-pressed={filter===d} onClick={()=>setFilter(d)} style={{color:i?colors[i-1]:colors[0]}}>{d}</button>)}</div></section><section className="or-queue"><div className="or-section-head"><h2>今日行动</h2><label><input type="checkbox" checked={showDone} onChange={e=>setShowDone(e.target.checked)}/> 已完成</label></div>{domains.filter(d=>filter==='全部'||filter===d).map(d=><section className="or-panel" key={d}><h3 style={{color:colors[domains.indexOf(d)]}}>{d}</h3>{rows(visible(data.actions.filter(a=>a.domain===d&&(a.required||a.planned||a.period==='daily'&&a.tier===undefined||a.period==='sequence'))))}{d==='游戏'&&<button className="or-wide" onClick={()=>move('games')}>进入完整游戏作战 →</button>}</section>)}</section></>}
+    {page==='games'&&data&&<section className="or-games"><div className="or-tiers">{[1,2,3,4].map(t=>{const r=data.actions.filter(a=>a.tier===t&&a.period==='daily'&&!a.optional);return <button key={t} aria-pressed={tier===t} onClick={()=>{setTier(t);setGame('')}}><b style={{color:['#efcb8a','#b4a0f6','#84bce9','#70dbc9'][t-1]}}>{['S','A','B','D'][t-1]}</b><span>{['核心','余力','自由','观察'][t-1]}<small>{r.length?r.filter(a=>a.done).length+'/'+r.length:'限时'}</small></span></button>})}</div><div className="or-tools"><button onClick={()=>setMode(m=>m==='fleet'?'sweep':'fleet')}>{mode==='fleet'?'切换扫荡':'切换舰队'}</button><button disabled={mutation.isPending||!gameActions.some(a=>a.period==='daily'&&!a.optional&&!a.done)} onClick={()=>apply(gameActions.filter(a=>a.period==='daily'&&!a.optional&&!a.done),true)}>一键完成常规</button><label><input type="checkbox" checked={showDone} onChange={e=>setShowDone(e.target.checked)}/> 已完成</label></div><div className="or-filters">{(['all','daily','weekly','limited'] as const).map(p=><button key={p} aria-pressed={period===p} onClick={()=>setPeriod(p)}>{p==='all'?'全部':periodLabel[p]}</button>)}</div>
+    {mode==='fleet'?data.games.filter(g=>g.play_tier===tier).map(g=>{const r=gameActions.filter(a=>a.game===g.game_key);return <section className="or-panel" key={g.game_key}><button className="or-game-head" onClick={()=>setGame(game===g.game_key?'':g.game_key)} aria-expanded={game===g.game_key}><span className="or-mini-orbit">{g.game_key.slice(0,3).toUpperCase()}</span><span><strong>{g.game_name}</strong><small>日常 {r.filter(a=>a.period==='daily'&&a.done).length}/{r.filter(a=>a.period==='daily').length} · 限时 {r.filter(a=>a.period==='limited'&&!a.done).length}</small></span><b>{game===g.game_key?'−':'+'}</b></button>{game===g.game_key&&(['daily','weekly','limited'] as const).filter(p=>period==='all'||period===p).map(p=><div key={p} className="or-game-group"><h3>{periodLabel[p]}</h3>{rows(visible(r.filter(a=>a.period===p)))}</div>)}</section>}):(['daily','weekly','limited'] as const).filter(p=>period==='all'||period===p).map(p=><section className="or-panel" key={p}><h3>{periodLabel[p]}</h3>{rows(visible(gameActions.filter(a=>a.period===p)))}</section>)}</section>}
+    {page==='plan'&&<section className="or-queue"><div className="or-section-head"><h2>本周行动</h2></div>{data&&rows(data.actions.filter(a=>a.domain!=='游戏'&&a.period==='weekly'))}<div className="or-links"><a href={legacy('inbox')}>收件箱 →</a><a href={legacy('tasks')}>任务与项目 →</a><a href={legacy('history')}>执行历史 →</a></div><p className="or-muted">项目与收件箱暂时沿用原有手动管理界面；AI 自动规划未在 ORBIT 中启用。</p></section>}
+    {page==='domains'&&<section className="or-queue"><div className="or-domains"><button onClick={()=>move('games')}>◉ 游戏作战<small>舰队 / 扫荡</small></button>{(['事务','成长','生活'] as Domain[]).map(d=><button key={d} onClick={()=>{setFilter(d);move('orbit')}}>✧ {d}<small>今日行动</small></button>)}<a href={legacy('tasks')}>▤ 项目管理</a><a href={legacy('history')}>◷ 执行历史</a><a href={legacy('settings')}>⚙ 原系统设置</a><a href="https://inertia77.github.io/task-ring/">↗ Classic 备用端</a></div><p className="or-muted">时间账本、训练、资料库、完整配置编辑将逐步移植；当前仍可在 Classic 使用。</p></section>}
+    </main><nav className="or-nav" aria-label="主导航">{([{p:'orbit',t:'星环',i:'◉'},{p:'plan',t:'计划',i:'◇'},{p:'domains',t:'领域',i:'▦'}] as const).map(n=><button key={n.p} aria-current={page===n.p||page==='games'&&n.p==='domains'?'page':undefined} onClick={()=>move(n.p)}><b>{n.i}</b>{n.t}</button>)}</nav></div>
+}
