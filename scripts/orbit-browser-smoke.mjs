@@ -27,7 +27,7 @@ try{
   const homePosition=await task.boundingBox()
   if(width<600)assert.ok(homePosition.y<450,name+' home first task below target: '+homePosition.y)
   await page.screenshot({path:'orbit-browser-results/'+name+'-home.png'})
-  await task.check();assert.equal(await task.count(),0)
+  await task.click();await task.waitFor({state:'detached'});assert.equal(await task.count(),0)
   await page.getByRole('button',{name:'撤销',exact:true}).click();assert.equal(await task.isChecked(),false)
   await page.getByRole('button',{name:/余力日常/}).click()
   await page.getByRole('heading',{name:'游戏作战'}).waitFor()
