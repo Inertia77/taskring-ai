@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../../lib/supabaseClient'
+import { applyConfigPatch,canonicalConfig } from './configPatch'
 
 export type Domain = '事务' | '成长' | '游戏' | '生活'
 type Meta = {value: string; updatedAt?: string; deviceId?: string; sequence?: {itemId: string; date: string}}
@@ -195,4 +196,18 @@ export async function appendOrbitTime(uid:string,draft:TimeDraft){
   const confirmed=await loadOrbit(uid)
   if(!matches(confirmed.logs?.find(l=>l.id===log.id)))throw new Error('时间记录未确认，请保留当前输入重试')
   return confirmed
+}
+
+export async function saveOrbitConfigPatch(uid:string,baseline:Workspace,input:unknown){
+ await owner(uid)
+ const current=await rpc<Workspace>('get_taskring_workspace_head')
+ if(!current||current.config_revision!==baseline.config_revision||canonicalConfig(current.configuration)!==canonicalConfig(baseline.configuration))throw new Error('配置已被其他终端更新，请重新读取并预览')
+ const {configuration,changes}=applyConfigPatch(current.configuration,input)
+ if(!changes.length)throw new Error('没有实际变更')
+ configuration.updatedAt=new Date().toISOString()
+ await owner(uid)
+ await rpc('save_taskring_workspace_config_compact',{p_expected_revision:current.config_revision,p_configuration:configuration,p_routine_revision:null,p_routine_changes:[],p_policy_changes:[],p_ops_changes:[]})
+ const result=await loadOrbit(uid)
+ if(!result.workspace||canonicalConfig(result.workspace.configuration)!==canonicalConfig(configuration))throw new Error('配置回读与提交不一致，请刷新核对，不要重复提交')
+ return result
 }
