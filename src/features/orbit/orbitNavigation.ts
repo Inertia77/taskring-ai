@@ -1,0 +1,8 @@
+export const orbitPages=['orbit','plan','domains','games','resources','time','manage','projects','config','todayPlan','history','settings','gameConfig','create','newTask','newProject'] as const
+export type OrbitPage=typeof orbitPages[number]
+export function parseOrbitPage(hash:string):OrbitPage{
+ const value=hash.startsWith('#orbit/')?hash.slice(7):''
+ return orbitPages.includes(value as OrbitPage)?value as OrbitPage:'orbit'
+}
+export function orbitHash(page:OrbitPage){return '#orbit/'+page}
+export const routeKey='taskringOrbitRouteV2'

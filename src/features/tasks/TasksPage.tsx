@@ -35,6 +35,7 @@ interface TasksPageProps {
   userId: string
   online: boolean
   repositories?: ManagementRepositories
+  initialCreate?: 'task' | 'project'
 }
 
 type Surface = 'tasks' | 'projects'
@@ -341,11 +342,11 @@ function ProjectCard({ project, busy, onEdit, onCancel }: { project: Project; bu
   )
 }
 
-export function TasksPage({ userId, online, repositories }: TasksPageProps) {
+export function TasksPage({ userId, online, repositories, initialCreate }: TasksPageProps) {
   const queryClient = useQueryClient()
-  const [surface, setSurface] = useState<Surface>('tasks')
-  const [taskEditor, setTaskEditor] = useState<TaskEditorState | null>(null)
-  const [projectEditor, setProjectEditor] = useState<ProjectEditorState | null>(null)
+  const [surface, setSurface] = useState<Surface>(initialCreate==='project'?'projects':'tasks')
+  const [taskEditor, setTaskEditor] = useState<TaskEditorState | null>(initialCreate==='task'?{mode:'create'}:null)
+  const [projectEditor, setProjectEditor] = useState<ProjectEditorState | null>(initialCreate==='project'?{mode:'create'}:null)
   const [actionMessage, setActionMessage] = useState<{ kind: 'error' | 'success'; text: string } | null>(null)
 
   const resolvedRepositories = useMemo<ManagementRepositories | null>(() => {

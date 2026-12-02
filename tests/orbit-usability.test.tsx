@@ -4,7 +4,7 @@ import {render,fireEvent,screen,cleanup} from '@testing-library/react'
 import {afterEach,describe,it,expect,vi} from 'vitest'
 import {OrbitApp} from '../src/features/orbit/OrbitApp'
 import {readDeckPrefs,saveDeckPrefs,defaults} from '../src/features/orbit/deckPrefs'
-afterEach(()=>{cleanup();vi.restoreAllMocks();localStorage.clear()})
+afterEach(()=>{cleanup();vi.restoreAllMocks();localStorage.clear();window.history.replaceState(null,'',window.location.pathname+window.location.search)})
 function setup(){window.scrollTo=vi.fn();return render(<QueryClientProvider client={new QueryClient()}><OrbitApp demo/></QueryClientProvider>)}
 describe('ORBIT 2 command deck',()=>{
  it('opens A daily sweep in one tap',()=>{
