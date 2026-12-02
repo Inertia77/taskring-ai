@@ -68,19 +68,19 @@ export function TodayExecutionControls({
     const actualValue = actual.trim() === '' ? null : Number(actual)
 
     if (progressValue === null && remainingValue === null) {
-      setMessage('Partial requires Progress % or Remaining minutes.')
+      setMessage((localized?"请填写完成百分比或剩余分钟数。":"Partial requires Progress % or Remaining minutes."))
       return
     }
     if (progressValue !== null && (!Number.isFinite(progressValue) || progressValue <= 0 || progressValue >= 100)) {
-      setMessage('Progress must be greater than 0 and less than 100.')
+      setMessage((localized?"完成百分比必须大于0且小于100。":"Progress must be greater than 0 and less than 100."))
       return
     }
     if (remainingValue !== null && (!Number.isInteger(remainingValue) || remainingValue < 0)) {
-      setMessage('Remaining minutes must be a whole number of zero or more.')
+      setMessage((localized?"剩余分钟数须为非负整数。":"Remaining minutes must be a whole number of zero or more."))
       return
     }
     if (actualValue !== null && (!Number.isInteger(actualValue) || actualValue < 0)) {
-      setMessage('Actual minutes must be a whole number of zero or more.')
+      setMessage((localized?"实际耗时须为非负整数。":"Actual minutes must be a whole number of zero or more."))
       return
     }
 
@@ -95,7 +95,7 @@ export function TodayExecutionControls({
   const submitFeedback = async () => {
     const content = feedback.trim()
     if (!content) {
-      setMessage('Feedback cannot be empty.')
+      setMessage((localized?"备注不能为空。":"Feedback cannot be empty."))
       return
     }
     setMessage(null)
@@ -159,21 +159,21 @@ export function TodayExecutionControls({
 
           {detailMode === 'partial' ? (
             <fieldset className="execution-detail-form" disabled={disabled}>
-              <legend>Record partial progress</legend>
+              <legend>{localized?"记录完成进度":"Record partial progress"}</legend>
               <label>
-                <span>Progress %</span>
+                <span>{localized?"完成百分比":"Progress %"}</span>
                 <input type="number" min="1" max="99" step="1" value={progress} onChange={(event) => setProgress(event.target.value)} />
               </label>
               <label>
-                <span>Remaining minutes</span>
+                <span>{localized?"剩余分钟数":"Remaining minutes"}</span>
                 <input type="number" min="0" step="1" value={remaining} onChange={(event) => setRemaining(event.target.value)} />
               </label>
               <label>
-                <span>Actual minutes</span>
+                <span>{localized?"实际耗时（分钟）":"Actual minutes"}</span>
                 <input type="number" min="0" step="1" value={actual} onChange={(event) => setActual(event.target.value)} />
               </label>
               <label className="execution-detail-wide">
-                <span>Note</span>
+                <span>{localized?"备注":"Note"}</span>
                 <textarea rows={2} value={note} onChange={(event) => setNote(event.target.value)} />
               </label>
               <button type="button" className="primary-button" onClick={() => void submitPartial()} >{localized?'保存进度':'Save Partial'}</button>
@@ -182,9 +182,9 @@ export function TodayExecutionControls({
 
           {detailMode === 'feedback' ? (
             <fieldset className="execution-detail-form" disabled={disabled}>
-              <legend>Add feedback</legend>
+              <legend>{localized?"添加备注":"Add feedback"}</legend>
               <label className="execution-detail-wide">
-                <span>What should TaskRing remember?</span>
+                <span>{localized?"记录执行情况或补充信息":"What should TaskRing remember?"}</span>
                 <textarea rows={3} value={feedback} onChange={(event) => setFeedback(event.target.value)} />
               </label>
               <button type="button" className="primary-button" onClick={() => void submitFeedback()} >{localized?'保存备注':'Save Feedback'}</button>
@@ -193,7 +193,7 @@ export function TodayExecutionControls({
         </div>
       ) : null}
 
-      {!online ? <p className="execution-offline-hint">Offline: actions are saved on this device as Pending Sync.</p> : null}
+      {!online ? <p className="execution-offline-hint">{localized?"离线：操作将保存在本机，等待同步。":"Offline: actions are saved on this device as Pending Sync."}</p> : null}
       {blockedReason ? <p className="action-message error" role="alert">{blockedReason}</p> : null}
       {message ? <p className="action-message error" role="alert">{message}</p> : null}
     </div>

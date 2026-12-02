@@ -39,6 +39,7 @@ interface TodayPageProps {
   actionClock?: () => Date
   idFactory?: () => string
   compact?: boolean
+  localized?: boolean
   showCompleted?: boolean
   onOpenPlan?: () => void
 }
@@ -87,32 +88,33 @@ interface TodayPlanProps {
   onFeedback: (itemId: string, content: string) => Promise<void>
   onDiscard: (localId: string) => Promise<void>
   compact?: boolean
+  localized?: boolean
   showCompleted?: boolean
 }
 
-function TodayPlan({ plan, timeZone, online, busy, commands, onEdit, onAction, onFeedback, onDiscard, compact=false, showCompleted=true }: TodayPlanProps) {
+function TodayPlan({ plan, timeZone, online, busy, commands, onEdit, onAction, onFeedback, onDiscard, compact=false, localized=false, showCompleted=true }: TodayPlanProps) {
   const executionStarted = plan.items.some((item) => item.current_state !== 'planned' || Boolean(item.latestEvent))
 
   const visibleItems=plan.items.filter(item=>!compact||showCompleted||item.current_state!=='done'||commandsForPlanItem(commands,item.id).length>0)
   return (
-    <div className={'today-plan-stack'+(compact?' or-native-compact-stack':'')}>
+    <div className={'today-plan-stack'+((compact||localized)?' or-native-compact-stack':'')}>
       {!compact&&<section className="today-plan-summary" aria-label="Published plan">
         <div>
-          <p className="status-label">Published plan</p>
-          <strong>Revision {plan.plan.revision}</strong>
+          <p className="status-label">{localized?"已发布计划":"Published plan"}</p>
+          <strong>{localized?'版本 ':'Revision '}{plan.plan.revision}</strong>
         </div>
-        <button type="button" className="secondary-button" onClick={onEdit} disabled={executionStarted || !online}>Edit Today’s Plan</button>
+        <button type="button" className="secondary-button" onClick={onEdit} disabled={executionStarted || !online}>{localized?"编辑今日计划":"Edit Today’s Plan"}</button>
       </section>}
 
       {!compact&&plan.plan.brief ? (
         <section className="today-brief" aria-label="Plan brief">
-          <p className="status-label">Plan brief</p>
+          <p className="status-label">{localized?"计划摘要":"Plan brief"}</p>
           <p>{plan.plan.brief}</p>
         </section>
       ) : null}
 
       {!compact&&executionStarted ? (
-        <p className="offline-note" role="status">Execution has started. Plan history is locked; actions below record immutable execution facts.</p>
+        <p className="offline-note" role="status">{localized?"执行已开始，计划版本已锁定；后续操作将记录执行事件。":"Execution has started. Plan history is locked; actions below record immutable execution facts."}</p>
       ) : null}
 
       {TODAY_BUCKETS.map(({ value, label }) => {
@@ -121,7 +123,7 @@ function TodayPlan({ plan, timeZone, online, busy, commands, onEdit, onAction, o
         return (
           <section className="today-bucket" key={value} aria-labelledby={`today-${value}`}>
             <div className="today-bucket-heading">
-              <h2 id={`today-${value}`}>{compact?bucketZh[value]:label}</h2>
+              <h2 id={`today-${value}`}>{(compact||localized)?bucketZh[value]:label}</h2>
               <span>{items.length}</span>
             </div>
             <div className="today-item-list">
@@ -138,29 +140,29 @@ function TodayPlan({ plan, timeZone, online, busy, commands, onEdit, onAction, o
                         {item.project ? <p>{item.project.title}</p> : null}
                       </div>
                       <div className="sync-chip-row">
-                        {item.current_state !== 'planned' ? <span className="status-chip">{compact?executionZh[item.current_state]||item.current_state:item.current_state}</span> : null}
-                        {conflict ? <span className="sync-badge conflict">{compact?'同步冲突':'Sync issue'}</span> : itemCommands.length ? <span className="sync-badge pending">{compact?'待同步':'Pending Sync'}</span> : null}
+                        {item.current_state !== 'planned' ? <span className="status-chip">{(compact||localized)?executionZh[item.current_state]||item.current_state:item.current_state}</span> : null}
+                        {conflict ? <span className="sync-badge conflict">{(compact||localized)?'同步冲突':'Sync issue'}</span> : itemCommands.length ? <span className="sync-badge pending">{(compact||localized)?'待同步':'Pending Sync'}</span> : null}
                       </div>
                     </div>
                     <div className="metadata-row">
-                      {item.planned_minutes !== null ? <span>{item.planned_minutes} {compact?'分钟':'min planned'}</span> : null}
-                      {due ? <span>{compact?'截止':'Due'} {due}</span> : null}
+                      {item.planned_minutes !== null ? <span>{item.planned_minutes} {(compact||localized)?'分钟':'min planned'}</span> : null}
+                      {due ? <span>{(compact||localized)?'截止':'Due'} {due}</span> : null}
                       {item.task.priority_hint ? <span>{item.task.priority_hint}</span> : null}
                       {item.task.task_kind !== 'normal' ? <span>{item.task.task_kind}</span> : null}
-                      {item.current_state === 'partial' && item.task.remaining_minutes !== null ? <span>{item.task.remaining_minutes} {compact?'分钟剩余':'min remaining'}</span> : null}
+                      {item.current_state === 'partial' && item.task.remaining_minutes !== null ? <span>{item.task.remaining_minutes} {(compact||localized)?'分钟剩余':'min remaining'}</span> : null}
                     </div>
-                    {summary ? <p className="execution-summary">{compact?'最新云端记录：':'Latest server event:'} {summary}</p> : null}
+                    {summary ? <p className="execution-summary">{(compact||localized)?'最新云端记录：':'Latest server event:'} {summary}</p> : null}
                     {conflict ? (
                       <div className="sync-issue-panel" role="alert">
-                        <strong>{compact?'同步冲突':'Sync issue'}</strong>
+                        <strong>{(compact||localized)?'同步冲突':'Sync issue'}</strong>
                         <p>{commandDisplayAction(conflict)} at {commandTime(conflict.created_at)} could not sync.</p>
                         <p>{conflict.last_error ?? 'Server state changed.'}</p>
-                        <button type="button" className="tertiary-button" onClick={() => void onDiscard(conflict.local_id)}>{compact?'清除本地待同步操作':'Discard local pending command'}</button>
+                        <button type="button" className="tertiary-button" onClick={() => void onDiscard(conflict.local_id)}>{(compact||localized)?'清除本地待同步操作':'Discard local pending command'}</button>
                       </div>
                     ) : null}
                     <TodayExecutionControls
                       item={item}
-                      localized={compact}
+                      localized={compact||localized}
                       busy={busy}
                       online={online}
                       blockedReason={conflict ? 'Resolve the Sync issue before recording another action on this item.' : null}
@@ -178,8 +180,8 @@ function TodayPlan({ plan, timeZone, online, busy, commands, onEdit, onAction, o
       {compact&&plan.items.length>0&&visibleItems.length===0?<p className="or-muted">今日已发布任务均已完成，可打开“显示已完成”查看。</p>:null}
       {!compact&&plan.items.length === 0 ? (
         <div className="empty-state">
-          <strong>This published plan is empty.</strong>
-          <p>Edit the plan to add active tasks.</p>
+          <strong>{localized?"今日计划为空。":"This published plan is empty."}</strong>
+          <p>{localized?"编辑计划以添加任务。":"Edit the plan to add active tasks."}</p>
         </div>
       ) : null}
     </div>
@@ -198,6 +200,7 @@ export function TodayPage({
   actionClock = () => new Date(),
   idFactory = () => crypto.randomUUID(),
   compact=false,
+  localized=false,
   showCompleted=true,
   onOpenPlan,
 }: TodayPageProps) {
@@ -302,7 +305,7 @@ export function TodayPage({
       })
     },
     onSuccess: async (result) => {
-      setActionMessage({ kind: 'success', text: `Revision ${result.revision} published.` })
+      setActionMessage({ kind: 'success', text: localized?'已发布版本 '+result.revision:`Revision ${result.revision} published.` })
       setBuilderOpen(false)
       await invalidateExecutionSurfaces()
     },
@@ -362,7 +365,7 @@ export function TodayPage({
           createdAt: occurredAt,
           ...details,
         })
-        setActionMessage({ kind: 'success', text: online ? 'Action saved. Syncing…' : 'Action saved on this device. Pending Sync.' })
+        setActionMessage({ kind: 'success', text: online ? ((compact||localized)?"操作已保存在本机，正在同步…":"Action saved. Syncing…") : ((compact||localized)?"操作已保存在本机，待同步。":"Action saved on this device. Pending Sync.") })
       } finally {
         setQueueBusy(false)
       }
@@ -380,7 +383,7 @@ export function TodayPage({
       occurredAt: actionClock().toISOString(),
       ...details,
     })
-    setActionMessage({ kind: 'success', text: 'Action recorded.' })
+    setActionMessage({ kind: 'success', text: ((compact||localized)?"操作已记录。":"Action recorded.") })
     await invalidateExecutionSurfaces()
   }
 
@@ -400,7 +403,7 @@ export function TodayPage({
           content,
           createdAt,
         })
-        setActionMessage({ kind: 'success', text: online ? 'Feedback saved. Syncing…' : 'Feedback saved on this device. Pending Sync.' })
+        setActionMessage({ kind: 'success', text: online ? ((compact||localized)?"备注已保存在本机，正在同步…":"Feedback saved. Syncing…") : ((compact||localized)?"备注已保存在本机，待同步。":"Feedback saved on this device. Pending Sync.") })
       } finally {
         setQueueBusy(false)
       }
@@ -411,14 +414,14 @@ export function TodayPage({
     if (!online) throw new Error('Connect to the internet to record this action. Nothing was saved offline.')
     if (!resolvedExecutionRepository) throw new Error('Feedback service is unavailable.')
     await resolvedExecutionRepository.addFeedback({ feedbackId: idFactory(), planItemId: itemId, content })
-    setActionMessage({ kind: 'success', text: 'Feedback saved.' })
+    setActionMessage({ kind: 'success', text: ((compact||localized)?"备注已保存。":"Feedback saved.") })
     await queryClient.invalidateQueries({ queryKey: historyQueryKeys.feedback(userId) })
   }
 
   const discardCommand = async (localId: string) => {
     if (!resolvedOfflineRepository) return
     await resolvedOfflineRepository.deleteCommand(localId)
-    setActionMessage({ kind: 'success', text: 'Local pending command discarded. This does not undo a server write.' })
+    setActionMessage({ kind: 'success', text: ((compact||localized)?"已清除本地待同步操作，不会撤销已发生的云端写入。":"Local pending command discarded. This does not undo a server write.") })
     if (online) await serverTodayQuery.refetch()
   }
 
@@ -447,12 +450,12 @@ export function TodayPage({
     <section className="page-stack today-page" aria-labelledby="today-title">
       <header className="page-heading">
         <p className="page-kicker">{dateLabel} · {timeZone}</p>
-        <h1 id="today-title">Today</h1>
-        <p className="page-summary">Your published plan and human execution record for {planDate}.</p>
+        <h1 id="today-title">{localized?"今日计划":"Today"}</h1>
+        <p className="page-summary">{localized?'计划与执行记录 · '+planDate:'Your published plan and human execution record for '+planDate+'.'}</p>
       </header>
 
       {!online ? (
-        <p className="offline-note" role="status">Offline mode. Today uses the last local snapshot when available; execution and feedback are stored as Pending Sync.</p>
+        <p className="offline-note" role="status">{localized?"离线模式：使用本机最近的快照，操作与备注进入待同步队列。":"Offline mode. Today uses the last local snapshot when available; execution and feedback are stored as Pending Sync."}</p>
       ) : null}
 
       {!online && hasOfflineSnapshot ? (
@@ -465,36 +468,36 @@ export function TodayPage({
             <strong>{todayCommands.length} local command{todayCommands.length === 1 ? '' : 's'}</strong>
             <p>{todayCommands.some((command) => command.sync_state === 'conflict') ? 'Sync issue needs attention.' : 'Pending Sync'}</p>
           </div>
-          <button type="button" className="secondary-button" disabled={!online || syncBusy} onClick={() => void trySync(true)}>Sync Now</button>
+          <button type="button" className="secondary-button" disabled={!online || syncBusy} onClick={() => void trySync(true)}>{localized?"立即同步":"Sync Now"}</button>
         </section>
       ) : null}
 
       {actionMessage ? <p className={`action-message ${actionMessage.kind}`} role={actionMessage.kind === 'error' ? 'alert' : 'status'}>{actionMessage.text}</p> : null}
 
       {loading ? (
-        <section className="today-loading" aria-live="polite"><strong>Loading today’s plan…</strong></section>
+        <section className="today-loading" aria-live="polite"><strong>{localized?"读取今日计划…":"Loading today’s plan…"}</strong></section>
       ) : null}
 
       {loadError ? (
         <section className="empty-state" role="alert">
-          <strong>Today’s plan is unavailable.</strong>
+          <strong>{localized?"今日计划暂不可用。":"Today’s plan is unavailable."}</strong>
           <p>{online ? readableError(serverTodayQuery.error) : 'The offline snapshot could not be read from this device.'}</p>
-          {online ? <button type="button" className="secondary-button" onClick={() => void serverTodayQuery.refetch()}>Try Again</button> : null}
+          {online ? <button type="button" className="secondary-button" onClick={() => void serverTodayQuery.refetch()}>{localized?"重试":"Try Again"}</button> : null}
         </section>
       ) : null}
 
       {!online && resolvedOfflineRepository && loaded && !authoritativePlan && !builderOpen ? (
         <section className="empty-state">
-          <strong>No offline Today plan is available.</strong>
-          <p>Connect once to load today’s published plan before using execution actions offline.</p>
+          <strong>{localized?"本机没有今日计划快照。":"No offline Today plan is available."}</strong>
+          <p>{localized?"请联网读取已发布计划后再离线执行。":"Connect once to load today’s published plan before using execution actions offline."}</p>
         </section>
       ) : null}
 
       {(online || !resolvedOfflineRepository) && serverTodayQuery.isSuccess && !serverTodayQuery.data && !builderOpen ? (
         <section className="empty-state">
-          <strong>No plan published for today.</strong>
-          <p>Build a manual plan from your active Task definitions.</p>
-          <button type="button" className="primary-button" onClick={openBuilder}>Build Today Plan</button>
+          <strong>{localized?"今日尚未发布计划。":"No plan published for today."}</strong>
+          <p>{localized?"从现有任务中手动安排今日计划。":"Build a manual plan from your active Task definitions."}</p>
+          <button type="button" className="primary-button" onClick={openBuilder}>{localized?"创建今日计划":"Build Today Plan"}</button>
         </section>
       ) : null}
 
@@ -505,6 +508,7 @@ export function TodayPage({
           online={online}
           busy={queueBusy || syncBusy}
           commands={todayCommands}
+          localized={localized}
           onEdit={openBuilder}
           onAction={recordAction}
           onFeedback={addFeedback}
@@ -514,10 +518,11 @@ export function TodayPage({
 
       {builderOpen ? (
         <DailyPlanBuilder
+          localized={localized}
           currentPlan={displayedPlan}
           candidates={(candidateQuery.data ?? []).filter((task) => task.status === 'active')}
           loadingCandidates={candidateQuery.isPending}
-          candidateError={candidateQuery.isError ? 'Active tasks could not be loaded.' : null}
+          candidateError={candidateQuery.isError ? (localized?'无法读取可选任务。':'Active tasks could not be loaded.') : null}
           busy={publishMutation.isPending}
           onClose={() => setBuilderOpen(false)}
           onPublish={publish}

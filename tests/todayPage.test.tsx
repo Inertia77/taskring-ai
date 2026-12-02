@@ -240,3 +240,13 @@ describe('ORBIT home native plan projection',()=>{
   expect(screen.queryByRole('checkbox')).toBeNull()
  })
 })
+
+describe('localized manual plan',()=>{
+ it('opens a Chinese plan builder while keeping the original plan API',async()=>{
+  const repository=makeRepository(null,[task({title:'真实候选任务'})]);const qc=new QueryClient({defaultOptions:{queries:{retry:false}}});
+  render(<QueryClientProvider client={qc}><TodayPage localized userId="user-a" online repository={repository} offlineRepository={null} planningTimeZone="Asia/Tokyo" now={new Date('2026-08-28T00:30:00Z')}/></QueryClientProvider>);
+  await userEvent.click(await screen.findByRole('button',{name:'创建今日计划'}));
+  const picker=await screen.findByLabelText('选择任务');await userEvent.selectOptions(picker,'task-1');await userEvent.click(screen.getByRole('button',{name:'添加任务'}));await userEvent.click(screen.getByRole('button',{name:'发布计划'}));
+  expect(await screen.findByText('版本 1')).toBeTruthy();expect(repository.publishPlan).toHaveBeenCalledTimes(1);
+ })
+})

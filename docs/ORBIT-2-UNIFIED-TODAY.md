@@ -1,3 +1,3 @@
-# Unified today surface
+# Unified today surface and Chinese management
 
-ORBIT home displays the native published daily plan alongside Classic recurring actions and invokes the existing execution/offline pipeline directly. No auto-publication, no fabricated tasks, no changes to plan/recurring data models or clocks. Native plan uses JST midnight, Classic uses 04:00; confirmed counters remain independently labeled. Pending execution is shown and not counted as server-confirmed. Compact controls localized, other native surfaces still need localization. No DB or Classic changes.
+ORBIT home uses the native published daily plan and the existing execution pipeline. Both data models and clocks remain distinct; no auto-publication. Native plan builder, task/project editor and common execution controls support Chinese presentation within ORBIT; fallback original terminal retains English. Remaining server errors, history and settings are not fully localized. No DB or Classic changes.
