@@ -1,0 +1,47 @@
+name: ORBIT browser smoke
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    name: Chromium mobile and desktop
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install app
+        run: |
+          corepack enable
+          corepack prepare pnpm@10.34.5 --activate
+          pnpm install --frozen-lockfile
+      - name: Install isolated browser harness
+        run: |
+          npm install --prefix /tmp/orbit-browser --no-save playwright@1.56.1
+          /tmp/orbit-browser/node_modules/.bin/playwright install --with-deps chromium
+      - name: Build and start local preview
+        run: |
+          VITE_BASE_PATH=/taskring-ai/ pnpm build
+          VITE_BASE_PATH=/taskring-ai/ pnpm exec vite preview --host 127.0.0.1 --port 4173 > /tmp/orbit-preview.log 2>&1 &
+          for n in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/taskring-ai/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/orbit-preview.log
+          exit 1
+      - name: Run synthetic browser smoke
+        env:
+          ORBIT_PLAYWRIGHT_ENTRY: /tmp/orbit-browser/node_modules/playwright/index.mjs
+          ORBIT_BROWSER_URL: http://127.0.0.1:4173/taskring-ai/
+        run: node scripts/orbit-browser-smoke.mjs
+      - name: Upload synthetic screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: orbit-browser-screenshots
+          path: orbit-browser-results/
+          if-no-files-found: ignore
