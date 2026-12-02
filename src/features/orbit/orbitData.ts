@@ -15,7 +15,7 @@ export type Workspace = {configuration:Config;config_revision:number}
 type Routine = {game_key:string; board:string; task_key:string; title:string; enabled:boolean; lane:string; active_from:string|null; active_until:string|null; archived_at:string|null; sort_order:number; url:string|null}
 type Policy = {game_key:string;game_name:string;play_tier:number;sort_order:number}
 type Ops = {id:string;game:string;task_name:string;user_action:string;archived_at:string|null;updated_at:string;open_at:string|null;open_date:string|null;deadline_at:string|null;deadline_date:string|null;claim_end_at:string|null;gameplay_end_at:string|null;lifecycle_status:string;verification:string;source_url:string|null}
-export type Action = {id:string;title:string;domain:Domain;period:'daily'|'weekly'|'limited'|'sequence';required:boolean;optional:boolean;done:boolean;game?:string;tier?:number;lane?:string;note?:string;url?:string;keys?:string[];sequence?:{itemId:string;date:string};ops?:Ops;planned?:boolean;planKey?:string;definitionId?:string;disabled?:boolean}
+export type Action = {id:string;title:string;domain:Domain;period:'daily'|'weekly'|'limited'|'sequence';required:boolean;optional:boolean;done:boolean;game?:string;tier?:number;lane?:string;note?:string;url?:string;keys?:string[];sequence?:{itemId:string;date:string};ops?:Ops;planned?:boolean;planKey?:string;definitionId?:string;disabled?:boolean;stateStamp?:string;configRevision?:number}
 export type OrbitData = {actions:Action[];games:Policy[];date:string;revision:number;workspace?:Workspace;logs?:TimeLog[];refs?:RefGroup[]}
 const PREFIX='taskring_github_v2_'
 const aliases:Record<string,string>={ZZZ:'zzz',WUWA:'wuwa',NTE:'nte',HSR:'hsr',ONMYOJI:'onmyoji',ENF:'endfield',WWM:'wwm'}
@@ -72,6 +72,7 @@ export function projectOrbit(config:Config, execution:Execution, routines:Routin
     const waiting=(!!start&&Date.parse(start)>now)||o.lifecycle_status==='UPCOMING'
     actions.push({id:o.id,title:o.task_name,domain:'游戏',period:'limited',required:false,optional:true,done:completed,game:game.game_key,tier:game.play_tier,note:(waiting?'未开放 · ':'')+(end?'截止 '+new Date(Date.parse(end)+9*3600000).toISOString().slice(0,16).replace('T',' '):'期限待确认'),url:o.source_url||undefined,ops:o,disabled:!completed&&(waiting||!!end&&Date.parse(end)<now||o.verification!=='CONFIRMED')})
   }
+  for(const a of actions)if(a.keys?.length)a.stateStamp=canonicalConfig(a.keys.map(key=>({key,value:done(key),meta:meta[key]??null})))
   return {actions,logs:(execution.time_logs||[]).filter(l=>!execution.time_logs_deleted?.[l.id]),refs:(config.refs||[]).filter(g=>g.enabled!==false),games:games.slice().sort((a,b)=>a.play_tier-b.play_tier||a.sort_order-b.sort_order),date,revision:execution.revision}
 }
 function client(){if(!supabase)throw new Error('Supabase 尚未配置');return supabase as unknown as SupabaseClient}
@@ -90,13 +91,15 @@ export async function loadOrbit(uid:string):Promise<OrbitData>{
   if(pol.error)throw pol.error;if(ops.error)throw ops.error
   if(!head||!routine||!state||!Number.isSafeInteger(state.revision))throw new Error('旧版工作区未建立或读取不完整')
   await owner(uid)
-  return {...projectOrbit(head.configuration,state,routine.rows,pol.data as Policy[],ops.data as Ops[]),workspace:head}
+  const result=projectOrbit(head.configuration,state,routine.rows,pol.data as Policy[],ops.data as Ops[])
+  for(const a of result.actions)a.configRevision=head.config_revision
+  return {...result,workspace:head}
 }
 export async function writeOrbit(uid:string,selected:Action[],value:boolean,date:string){
   await owner(uid)
   if(businessDate()!==date)throw new Error('已进入新业务日，请刷新后操作')
   const latest=await loadOrbit(uid)
-  const current=selected.map(a=>{const r=latest.actions.find(x=>x.id===a.id);if(!r||r.disabled||r.done!==a.done||JSON.stringify(r.keys)!==JSON.stringify(a.keys)||JSON.stringify(r.sequence)!==JSON.stringify(a.sequence)||r.ops?.updated_at!==a.ops?.updated_at)throw new Error('任务已在其他终端变化，请刷新后重试');return r})
+  const current=selected.map(a=>{const r=latest.actions.find(x=>x.id===a.id);if(!r||r.disabled||r.done!==a.done||JSON.stringify(r.keys)!==JSON.stringify(a.keys)||JSON.stringify(r.sequence)!==JSON.stringify(a.sequence)||r.ops?.updated_at!==a.ops?.updated_at||a.stateStamp!==undefined&&r.stateStamp!==a.stateStamp||a.configRevision!==undefined&&r.configRevision!==a.configRevision)throw new Error('任务已在其他终端变化，请刷新后重试');return r})
   if(current.some(x=>x.ops)){
     if(current.length!==1)throw new Error('限时任务仅支持单项操作')
     const o=current[0].ops!
