@@ -6,7 +6,7 @@ type Meta = {value: string; updatedAt?: string; deviceId?: string; sequence?: {i
 type Execution = {time_logs?:TimeLog[];time_logs_deleted?:Record<string,string>;revision: number; state_meta: Record<string, Meta>; states?: Record<string,string>}
 export type LegacyTask = {id:string; code:string; title:string; note?:string; enabled?:boolean; optional?:boolean; days?:number[]; plan_mode?:string; steps?:{id:string;code:string;enabled?:boolean}[]; time_category?:string; nextSchedule?:unknown; url?:string}
 type Track = {items:{id:string;title:string;enabled?:boolean;url?:string}[]; paused?:boolean; end?:string}
-export type TimeLog = {id:string;title:string;category:string;started_at:string;ended_at:string;duration_minutes:number}
+export type TimeLog = {id:string;title:string;category:string;started_at:string;ended_at:string;duration_minutes:number;duration_seconds?:number;kind?:string;task_id?:string;task_code?:string;cycle?:string;day_id?:number;source?:string;status?:string}
 type RefGroup={id:string;title:string;enabled?:boolean;items?:{id:string;title:string;url?:string;note?:string;enabled?:boolean}[]}
 type FitnessItem={id:string;title:string;enabled?:boolean;optional?:boolean;kindOfContent?:string;note?:string;url?:string}
 export type Config = {tasks?:LegacyTask[]; sequences?:Record<string,Track>;fitness?:{sections?:{id:string;name:string;enabled?:boolean}[];days?:Record<string,Record<string,FitnessItem[]>>};refs?:RefGroup[];retired_task_codes?:string[];updatedAt?:string}
@@ -170,4 +170,29 @@ export async function setWeeklyPlan(uid:string,action:Action,value:boolean,date:
   const result=await loadOrbit(uid)
   if(!!result.actions.find(a=>a.id===action.id)?.planned!==value)throw new Error('计划未确认')
   return result
+}
+
+export const TIME_CATEGORIES=['game','language','it_ai','science','creator','body','economy','life'] as const
+export type TimeDraft={id:string;title:string;category:string;start:number;end:number;source:'timer'|'manual'}
+export function buildTimeLog(d:TimeDraft,now=Date.now()):TimeLog{
+  const title=d.title.trim(),seconds=Math.round((d.end-d.start)/1000)
+  if(!d.id||!title||title.length>180||!TIME_CATEGORIES.some(c=>c===d.category)||!Number.isFinite(seconds)||seconds<1||seconds>86400||d.end>now+3000)throw new Error('请核对标题、分类和时间（最长24小时，不允许未来记录）')
+  const day=businessDate(d.end)
+  return {id:d.id,title,category:d.category,started_at:new Date(d.start).toISOString(),ended_at:new Date(d.end).toISOString(),duration_minutes:Math.max(1,Math.round(seconds/60)),duration_seconds:seconds,kind:d.category==='game'?'gamequest':d.category==='body'?'fitness':'task',task_id:d.category==='game'?'gamequest-board':d.category==='body'?'fitness-training':'',task_code:'',cycle:weekDate(day),day_id:new Date(day+'T00:00:00Z').getUTCDay(),source:d.source,status:'completed'}
+}
+export async function appendOrbitTime(uid:string,draft:TimeDraft){
+  const log=buildTimeLog(draft)
+  await owner(uid)
+  const state=await rpc<Execution>('get_taskring_execution_delta',{p_since:null})
+  if(state.time_logs_deleted?.[log.id])throw new Error('记录已删除，请重新建立')
+  const existing=state.time_logs?.find(l=>l.id===log.id)
+  const matches=(l:TimeLog|undefined)=>!!l&&l.title===log.title&&l.category===log.category&&l.started_at===log.started_at&&l.ended_at===log.ended_at&&l.duration_minutes===log.duration_minutes
+  if(existing&&!matches(existing))throw new Error('记录 ID 冲突，请刷新核对')
+  if(!existing){
+    await owner(uid)
+    await rpc('save_taskring_execution_delta',{p_expected_revision:state.revision,p_state_meta:{},p_time_logs:[log],p_time_logs_deleted:null})
+  }
+  const confirmed=await loadOrbit(uid)
+  if(!matches(confirmed.logs?.find(l=>l.id===log.id)))throw new Error('时间记录未确认，请保留当前输入重试')
+  return confirmed
 }
