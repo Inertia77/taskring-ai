@@ -27,7 +27,7 @@ export function AuthScreen({
     <main className="health-page">
       <section className="health-card auth-card" aria-labelledby="product-name">
         <p className="eyebrow">Private Workspace</p>
-        <h1 id="product-name">TaskRing AI Secretary</h1>
+        <h1 id="product-name">TaskRing ORBIT</h1>
         <p className="system-status">Sign in</p>
 
         <form className="auth-form" onSubmit={submitSignIn}>

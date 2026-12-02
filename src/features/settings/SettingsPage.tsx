@@ -79,7 +79,7 @@ export function SettingsPage({
       <section className="settings-card" aria-label="Application status">
         <div className="settings-row">
           <span>Product</span>
-          <strong>TaskRing AI Secretary</strong>
+          <strong>TaskRing ORBIT</strong>
         </div>
         <div className="settings-row">
           <span>Session</span>

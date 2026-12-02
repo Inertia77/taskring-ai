@@ -30,7 +30,7 @@ const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
 const configuredBase = env.VITE_BASE_PATH || '/'
 const expectedBase = configuredBase.endsWith('/') ? configuredBase : `${configuredBase}/`
 
-assert.equal(manifest.name, 'TaskRing AI Secretary')
+assert.equal(manifest.name, 'TaskRing ORBIT')
 assert.equal(manifest.short_name, 'TaskRing')
 assert.equal(manifest.display, 'standalone')
 assert.equal(manifest.start_url, expectedBase)

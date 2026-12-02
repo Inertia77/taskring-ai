@@ -11,6 +11,7 @@ import { supabase } from '../../lib/supabaseClient'
 
 interface HistoryPageProps {
   userId: string
+  showCalibration?: boolean
   online?: boolean
   repository?: HistoryRepository
   offlineRepository?: OfflineRepository | null
@@ -35,6 +36,7 @@ function pendingTime(command: OfflineCommand) {
 export function HistoryPage({
   userId,
   online = true,
+  showCalibration = true,
   repository,
   offlineRepository,
   syncNow,
@@ -106,7 +108,7 @@ export function HistoryPage({
         <p className="page-summary">Immutable server facts plus clearly separated local Pending Sync commands.</p>
       </header>
 
-      <CalibrationPanel key={userId} userId={userId} online={online} />
+      {showCalibration&&<CalibrationPanel key={userId} userId={userId} online={online} />}
 
       {visiblePending.length > 0 ? (
         <section className="history-pending-section" aria-labelledby="pending-history-title">
