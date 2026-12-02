@@ -7,7 +7,7 @@ const tierNames:Record<number,string>={1:'S 核心',2:'A 余力',3:'B 自由',4:
 const periods:Record<DeckPeriod,string>={daily:'日常',weekly:'周常',limited:'限时'}
 const shortNames:Record<string,string>={hsr:'崩铁',endfield:'终末地',azur_promilia:'蓝色星原'}
 const lanes={daily:[['must','常规'],['optional','可选']],weekly:[['sprint','速攻'],['steady','中速'],['wait','等待'],['optional','可选']]} as const
-export function bulkCandidates(actions:Action[],canAct:(a:Action)=>boolean){return actions.filter(a=>a.period==='daily'&&!a.optional&&!a.done&&canAct(a))}
+function bulkCandidates(actions:Action[],canAct:(a:Action)=>boolean){return actions.filter(a=>a.period==='daily'&&!a.optional&&!a.done&&canAct(a))}
 export function GameOpsPanel(p:Props){
  const [more,setMore]=useState(false)
  const [other,setOther]=useState(p.tier>=3)
@@ -32,7 +32,7 @@ export function GameOpsPanel(p:Props){
  }
  return <section className="or-games or-ops-v2">
   <div className="or-ops-controls">
-   <div className="or-ops-tier" aria-label="游戏分级">{[1,2].map(t=><button key={t} data-tier={t} aria-pressed={p.tier===t} onClick={()=>{setOther(false);p.onTier(t)}}>{tierNames[t]}</button>)}<button aria-pressed={other||p.tier>=3} onClick={()=>{setOther(v=>!v);if(p.tier<3)p.onTier(3)}}>其他 ▾</button></div>
+   <div className="or-ops-tier" aria-label="游戏分级">{[1,2].map(t=><button key={t} data-tier={t} aria-pressed={p.tier===t} onClick={()=>{setOther(false);p.onTier(t)}}>{tierNames[t]}</button>)}<button aria-pressed={other||p.tier>=3} onClick={()=>{if(p.tier>=3){setOther(false);p.onTier(1)}else{setOther(true);p.onTier(3)}}}>其他 ▾</button></div>
    {(other||p.tier>=3)&&<div className="or-ops-tier or-ops-other">{[3,4].map(t=><button key={t} data-tier={t} aria-pressed={p.tier===t} onClick={()=>p.onTier(t)}>{tierNames[t]}</button>)}</div>}
    <div className="or-ops-metrics" aria-label="已确认完成度">{metric('日常',stats.daily)}{metric('周常',stats.weekly)}{metric('全部',stats.all)}<div><small>可做限时</small><b>{stats.limited}</b><small>{stats.blockedLimited} 待开放/核验</small></div></div>
    <div className="or-ops-picker" role="group" aria-label="选择游戏"><button aria-pressed={!selected} onClick={()=>p.onGame('')}>全部</button>{games.map(g=>{const r=gameProgress(p.confirmed.actions.filter(a=>a.game===g.game_key));return <button key={g.game_key} aria-label={'选择 '+g.game_name} aria-pressed={selected===g.game_key} onClick={()=>p.onGame(g.game_key)}><strong>{shortNames[g.game_key]||g.game_name}</strong><small>{p.period==='limited'?r.limited+' 可做':p.period==='daily'?r.daily.done+'/'+r.daily.total:r.weekly.done+'/'+r.weekly.total}</small></button>})}</div>

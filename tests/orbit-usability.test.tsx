@@ -14,7 +14,7 @@ describe('ORBIT 2 command deck',()=>{
   expect(screen.getByRole('navigation',{name:'主导航'}).querySelectorAll('button')).toHaveLength(5)
  })
  it('uses filtered visible scope for confirmed batch completion, not other games',()=>{
-  setup();fireEvent.click(screen.getByRole('button',{name:'作战',exact:true}))
+  setup();fireEvent.click(screen.getByRole('button',{name:'作战'}))
   fireEvent.click(screen.getByRole('button',{name:'选择 绝区零'}))
   const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
   fireEvent.click(screen.getByRole('button',{name:'完成剩余 1 项常规'}))
@@ -27,7 +27,7 @@ describe('ORBIT 2 command deck',()=>{
   expect(screen.getByRole('checkbox',{name:/每日常规挑战/})).toBeTruthy()
  })
  it('filters search across game groups and restricts batch to matching tasks',()=>{
-  setup();fireEvent.click(screen.getByRole('button',{name:'作战',exact:true}))
+  setup();fireEvent.click(screen.getByRole('button',{name:'作战'}))
   fireEvent.click(screen.getByRole('button',{name:'搜索与筛选'}))
   fireEvent.change(screen.getByRole('textbox',{name:'搜索当前任务'}),{target:{value:'绝区零'}})
   expect(screen.getByRole('heading',{name:'绝区零'})).toBeTruthy()
