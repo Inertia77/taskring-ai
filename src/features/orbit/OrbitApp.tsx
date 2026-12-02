@@ -4,6 +4,7 @@ import { demoOrbit, businessDate, loadOrbit, writeOrbit, writeOrbitStep, stepCha
 import { OrbitTools } from './OrbitTools'
 import { ConfigWorkbench } from './ConfigWorkbench'
 import { LedgerControls } from './LedgerControls'
+import { LedgerIndicator } from './LedgerIndicator'
 import { TasksPage } from '../tasks/TasksPage'
 import { canQueue,createPending,readPending,enqueuePending,removePending,snapshotOrbit,readSnapshot,clearSnapshot,projectPending,syncPending,type PendingAction } from './orbitOffline'
 import { gameProgress,executionStats } from './orbitStats'
@@ -155,6 +156,7 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
   const core=confirmed?.actions.filter(a=>a.required)||[],coreDone=core.filter(a=>a.done).length,corePercent=core.length?Math.round(coreDone/core.length*100):0
   return <div className="or-app"><header className="or-header"><div><small>TASKRING // ORBIT</small><h1>{page==='orbit'?'星环指挥中心':page==='games'?'游戏作战':page==='plan'?'计划轨道':page==='resources'?'资料库':page==='time'?'时间星环':page==='manage'?'任务管理':page==='projects'?'项目与单次任务':page==='config'?'配置工作台':page==='todayPlan'?'手动每日计划':page==='history'?'执行历史':page==='settings'?'系统设置':page==='gameConfig'?'游戏配置与备份':page==='create'?'新增行动':page==='newTask'?'新增单次任务':page==='newProject'?'新增项目':'领域空间'}</h1></div><div className="or-head-actions"><button onClick={()=>move('create',true)} disabled={busy||!demo&&!online}>＋ 新增</button>{!demo&&<button onClick={()=>void query.refetch()} disabled={query.isFetching||!online||busy}>刷新</button>}{demo?<a href={legacy('?orbit=1')}>连接账户</a>:<button onClick={()=>move('settings')} aria-label="系统设置">设置</button>}</div></header>
     <div className="or-status" role="status">{demo?'演示模式 · 不连接数据库':!online?'离线 · '+(baseData?'本地快照':'无可用快照'):query.isError?'读取失败 · 请刷新':query.isFetching?'读取中':data?'已读取共享工作区':'连接工作区中'}<span>{data?.date||''} · JST</span></div>
+    {page!=='time'&&<LedgerIndicator key={userId} uid={userId} demo={demo} onOpen={()=>move('time',true)}/>}
     {!demo&&query.isError&&<p className="or-error">无法读取工作区。确认与 Classic 使用同一账户；{query.error instanceof Error?query.error.message:String(query.error)}</p>}
     {notice&&<div className="or-toast" role="status"><span>{notice}</span>{undo&&<button onClick={()=>apply(undo.actions,undo.value)} disabled={undo.date!==data?.date||!undo.actions.length||!undo.actions.every(canAct)}>撤销</button>}<button aria-label="关闭提示" onClick={()=>{setNotice('');setUndo(null)}}>×</button></div>}
     {pending.length>0&&<section className="or-pending" aria-label="待同步操作"><div className="or-section-head"><h2>待同步 · {pending.length}</h2><button disabled={!online||busy} onClick={()=>syncNow()}>{reconciliation.isPending?'同步中…':'同步并核对'}</button></div><p className="or-muted">离线勾选仅代表本地状态；跨日或云端冲突不会自动覆盖。</p>{pending.map(p=><div key={p.id} className="or-pending-row"><span><strong>{p.title}</strong><small>{p.date} · {p.value?'完成':'撤销完成'} · {blocked[p.id]||'尚未同步'}</small></span><button disabled={busy} onClick={()=>cancelPending(p)}>撤回本地</button></div>)}</section>}
