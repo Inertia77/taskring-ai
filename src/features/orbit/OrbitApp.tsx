@@ -49,7 +49,7 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
   const [game,setGame]=useState('')
   const [mode,setMode]=useState<'fleet'|'sweep'>('fleet')
   const [period,setPeriod]=useState<'all'|Action['period']>('all')
-  const [showDone,setShowDone]=useState(false)
+  const [showDone,setShowDone]=useState(true)
   const [compact,setCompact]=useState(false)
   const [sample,setSample]=useState(demoOrbit)
   const [undo,setUndo]=useState<{actions:Action[];value:boolean}|null>(null)
@@ -57,7 +57,7 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
   const qc=useQueryClient()
   const query=useQuery({queryKey:['orbit-preview',userId],queryFn:()=>loadOrbit(userId),enabled:!demo&&online,staleTime:0,refetchOnWindowFocus:true,retry:false})
   const data=demo?sample:query.data
-  const mutation=useMutation({mutationFn:({actions,value,date}:{actions:Action[];value:boolean;date:string})=>writeOrbit(userId,actions,value,date),onSuccess:(result,vars)=>{qc.setQueryData(['orbit-preview',userId],result);setUndo({actions:vars.actions.map(a=>({...a,done:vars.value})),value:!vars.value});setNotice('已同步，可撤销')},onError:()=>{setNotice('操作未确认，请刷新核对');void query.refetch()}})
+  const mutation=useMutation({mutationFn:({actions,value,date}:{actions:Action[];value:boolean;date:string})=>writeOrbit(userId,actions,value,date),onSuccess:(result,vars)=>{qc.setQueryData(['orbit-preview',userId],result);setUndo({actions:result.actions.filter(a=>vars.actions.some(old=>old.id===a.id)),value:!vars.value});setNotice('已同步，可撤销')},onError:()=>{setUndo(null);setNotice('操作未确认，请刷新核对');void query.refetch()}})
   const apply=(actions:Action[],value:boolean)=>{if(!data||!actions.length||mutation.isPending||(!demo&&!online))return;if(demo){const ids=new Set(actions.map(a=>a.id));setSample(s=>({...s,actions:s.actions.map(a=>ids.has(a.id)?{...a,done:value}:a)}));setUndo({actions:actions.map(a=>({...a,done:value})),value:!value});setNotice('演示状态已更新，可撤销')}else mutation.mutate({actions,value,date:data.date})}
   const rows=(items:Action[])=>items.length?items.map(a=><div className={'or-task'+(a.done?' done':'')} key={a.id}><label><input type="checkbox" checked={a.done} disabled={a.disabled||mutation.isPending||(!demo&&!online)} onChange={()=>apply([a],!a.done)}/><span><strong>{a.title}</strong><small>{a.game?data?.games.find(g=>g.game_key===a.game)?.game_name+' · ':''}{periodLabel[a.period]}{a.lane?' · '+({must:'常规',optional:'可选',sprint:'速攻',steady:'中速',wait:'等待'}[a.lane]||a.lane):''}{a.note?' · '+a.note:''}</small></span></label>{a.url&&/^https?:\/\//i.test(a.url)&&<a href={a.url} target="_blank" rel="noreferrer" aria-label="打开相关链接">↗</a>}</div>):<p className="or-muted">暂无任务</p>
   const visible=(items:Action[])=>items.filter(a=>showDone||!a.done)

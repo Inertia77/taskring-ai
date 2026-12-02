@@ -52,7 +52,7 @@ export function projectOrbit(config:Config, execution:Execution, routines:Routin
   for(const o of ops){
     const game=games.find(g=>g.game_key===(aliases[o.game.toUpperCase()]||o.game.toLowerCase()))
     if(!game||game.play_tier===5)continue
-    const completed=o.user_action==='DONE',fresh=completed&&!!o.archived_at&&o.archived_at>=jst+'T00:00:00+09:00'
+    const completed=o.user_action==='DONE',fresh=completed&&!!o.archived_at&&Date.parse(o.archived_at)>=Date.parse(jst+'T00:00:00+09:00')
     if(o.archived_at&&!fresh)continue
     const end=o.claim_end_at||o.deadline_at||o.gameplay_end_at||(o.deadline_date?o.deadline_date+'T23:59:59+09:00':null)
     const start=o.open_at||(o.open_date?o.open_date+'T00:00:00+09:00':null)
