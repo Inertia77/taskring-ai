@@ -1,6 +1,7 @@
+/* global document */
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
-import { pathToFileURL } from 'node:url'
+import { URL, pathToFileURL } from 'node:url'
 import { env } from 'node:process'
 const { chromium } = await import(pathToFileURL(env.ORBIT_PLAYWRIGHT_ENTRY).href)
 const base=env.ORBIT_BROWSER_URL
