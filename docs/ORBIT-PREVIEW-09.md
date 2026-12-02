@@ -1,0 +1,3 @@
+# ORBIT preview 09
+
+Adds game tier editing with the existing Classic policy CAS transaction, existing routine editing via its revision RPC, and read-only shared Classic workspace export. Edits preserve IDs, dates, ordering, and execution history; no archive/create routine or limited operation editing. Tier F retires rather than deletes. Export checks config/state revisions and game config equality; contains complete legacy execution and active game catalog, not archived operations or native AI tables. No full backup import. No Classic repo changes, production writes or schema migration. Real authenticated cross-app acceptance still outstanding.

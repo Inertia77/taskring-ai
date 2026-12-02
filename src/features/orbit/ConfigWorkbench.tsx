@@ -56,5 +56,5 @@ export function ConfigWorkbench({workspace,busy,online,onSave}:Props){
  {error&&<p role="alert" className="or-error">{error}</p>}
  <button disabled={busy||saving||stale||!online||(mode==='json'?!raw.trim():!title.trim()||action!=='addGroup'&&!group)} onClick={inspect}>预览变更</button>
  {preview&&<div className="or-patch-preview"><h3>待提交 · {preview.changes.length} 处变更</h3>{preview.changes.map((x,i)=><div key={i} className="or-patch-row"><strong>{x.path}</strong><del>{dump(x.before)}</del><ins>{dump(x.after)}</ins></div>)}<button disabled={busy||saving||stale||!online} onClick={async()=>{if(!baseline)return;setSaving(true);setError('');try{await onSave(baseline,preview.patch);reset()}catch(e){setError(e instanceof Error?e.message:'保存未确认，请刷新核对')}finally{setSaving(false)}}}>{saving?'保存中…':'确认提交这些变更'}</button></div>}
- <p className="or-muted">不删除历史、不重新生成任务 ID；完整备份恢复与游戏配置仍使用 Classic。</p></section>
+ <p className="or-muted">不删除历史、不重新生成任务 ID；游戏配置与共享备份可在领域中打开；完整备份恢复仍使用 Classic。</p></section>
 }

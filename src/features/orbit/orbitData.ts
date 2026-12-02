@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../../lib/supabaseClient'
 import { applyConfigPatch,canonicalConfig } from './configPatch'
+import {policyChange,routineChange,routineEqual,type GameConfig,type GamePolicy,type GameRoutine,type RoutineEdit} from './gameConfigModel'
 
 export type Domain = '事务' | '成长' | '游戏' | '生活'
 type Meta = {value: string; updatedAt?: string; deviceId?: string; sequence?: {itemId: string; date: string}}
@@ -250,4 +251,46 @@ export async function writeOrbitStep(uid:string,parent:Action,key:string,value:b
  const result=await loadOrbit(uid),confirmed=result.actions.find(a=>a.id===parent.id)
  if(!confirmed||confirmed.steps?.find(s=>s.key===key)?.done!==value||(current.period==='daily'&&confirmed.done!==changes[parent.id]))throw new Error('子任务回读未确认')
  return result
+}
+
+export async function loadGameConfig(uid:string):Promise<GameConfig>{
+ await owner(uid)
+ const result=await rpc<GameConfig>('get_taskring_game_configuration')
+ if(!result||!Array.isArray(result.policies)||!result.routines||!Array.isArray(result.routines.rows)||!Number.isSafeInteger(result.routines.revision))throw new Error('游戏配置读取不完整')
+ await owner(uid)
+ return result
+}
+export async function saveGameTier(uid:string,baseline:GamePolicy,tier:number){
+ const current=await loadGameConfig(uid)
+ const match=current.policies.find(p=>p.game_key===baseline.game_key)
+ if(!match||canonicalConfig(match)!==canonicalConfig(baseline))throw new Error('游戏分级已经变化，请重新读取')
+ const change=policyChange(baseline,tier)
+ const workspace=await rpc<Workspace>('get_taskring_workspace_head')
+ if(!workspace||!Number.isSafeInteger(workspace.config_revision))throw new Error('共享配置不可用')
+ await owner(uid)
+ await rpc('save_taskring_workspace_config_compact',{p_expected_revision:workspace.config_revision,p_configuration:workspace.configuration,p_routine_revision:null,p_routine_changes:[],p_policy_changes:[change],p_ops_changes:[]})
+ const verified=await loadGameConfig(uid),saved=verified.policies.find(p=>p.game_key===baseline.game_key)
+ if(!saved||Object.entries(change.next).some(([key,value])=>saved[key as keyof GamePolicy]!==value))throw new Error('分级回读未确认，请重新读取')
+ return verified
+}
+export async function saveGameRoutine(uid:string,revision:number,baseline:GameRoutine,edit:RoutineEdit){
+ const current=await loadGameConfig(uid)
+ const match=current.routines.rows.find(r=>r.game_key===baseline.game_key&&r.board===baseline.board&&r.task_key===baseline.task_key)
+ if(current.routines.revision!==revision||!match||canonicalConfig(match)!==canonicalConfig(baseline))throw new Error('常规任务已变化，请重新读取')
+ const change=routineChange(baseline,edit)
+ if(routineEqual(match,change))throw new Error('没有实际修改')
+ await owner(uid)
+ await rpc('save_game_routine_catalog',{expected_revision:revision,changes:[change]})
+ const result=await loadGameConfig(uid),saved=result.routines.rows.find(r=>r.game_key===baseline.game_key&&r.board===baseline.board&&r.task_key===baseline.task_key)
+ if(!saved||!routineEqual(saved,change))throw new Error('常规任务回读未确认')
+ return result
+}
+export async function exportClassicWorkspace(uid:string){
+ await owner(uid)
+ const [head,execution,game]=await Promise.all([rpc<Workspace>('get_taskring_workspace_head'),rpc<Execution&{full?:boolean}>('get_taskring_execution_delta',{p_since:null}),loadGameConfig(uid)])
+ if(!head||!execution||execution.full!==true||!Number.isSafeInteger(execution.revision)||!execution.state_meta||!Array.isArray(execution.time_logs)||!execution.time_logs_deleted)throw new Error('完整历史未确认，未生成备份')
+ const [head2,state2,game2]=await Promise.all([rpc<Workspace>('get_taskring_workspace_head'),rpc<Execution>('get_taskring_execution_delta',{p_since:execution.revision}),loadGameConfig(uid)])
+ await owner(uid)
+ if(head.config_revision!==head2?.config_revision||state2.revision!==execution.revision||canonicalConfig(game)!==canonicalConfig(game2))throw new Error('导出期间数据发生变化，请重试')
+ return {format:'taskring-orbit-classic-workspace-v1',exported_at:new Date().toISOString(),business_date:businessDate(),config_revision:head.config_revision,state_revision:execution.revision,configuration:head.configuration,execution:{version:4,state_meta:execution.state_meta,states:execution.states||Object.fromEntries(Object.entries(execution.state_meta).map(([k,v])=>[k,v.value])),time_logs:execution.time_logs,time_logs_deleted:execution.time_logs_deleted},game_configuration:game}
 }

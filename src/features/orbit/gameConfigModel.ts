@@ -1,0 +1,23 @@
+import {canonicalConfig} from './configPatch'
+export type GamePolicy={game_key:string;game_name:string;play_tier:number;story_focus:boolean;game_kind:string;routine_policy:string;limited_event_policy:string;sort_order:number;effective_on:string;updated_at?:string}
+export type GameRoutine={game_key:string;board:'daily'|'weekly';task_key:string;title:string;note:string|null;url:string|null;enabled:boolean;lane:string;unlock_hint:string|null;sort_order:number;active_from:string|null;active_until:string|null}
+export type GameConfig={policies:GamePolicy[];routines:{revision:number;rows:GameRoutine[]};operations:unknown[]}
+export type RoutineEdit={title:string;note:string;url:string;enabled:boolean;lane:string}
+export const tierLabels:Record<number,string>={1:'S 核心',2:'A 余力',3:'B 自由',4:'D 观察',5:'F 封存'}
+export const routineLanes={daily:['must','optional'],weekly:['sprint','steady','wait','optional']}
+export function policyChange(before:GamePolicy,tier:number){
+ if(!Number.isInteger(tier)||!Object.hasOwn(tierLabels,tier)||before.play_tier===tier)throw new Error('无有效等级修改')
+ // Preserve the full original row as the expected CAS value. Only authoritative policy fields are written.
+ const {game_key,game_name,story_focus,game_kind,sort_order,effective_on}=before
+ return {op:'upsert',game_key,expected:before,next:{game_key,game_name,play_tier:tier,story_focus,game_kind,sort_order,effective_on,routine_policy:tier===1?'required':tier===2?'deferred':'none',limited_event_policy:tier===1?'priority':tier===5?'none':'deferred'}}
+}
+export function routineChange(before:GameRoutine,edit:RoutineEdit){
+ const title=edit.title.trim(),note=edit.note.trim(),url=edit.url.trim()
+ if(!title||title.length>180||note.length>2000||url.length>2000||typeof edit.enabled!=='boolean'||!routineLanes[before.board]?.includes(edit.lane))throw new Error('检查任务名称、备注与分组')
+ if(url){let p:URL;try{p=new URL(url)}catch{throw new Error('链接格式无效')}if(!['https:','http:'].includes(p.protocol))throw new Error('只允许 HTTP/HTTPS')}
+ const {game_key,board,task_key,unlock_hint,sort_order,active_from,active_until}=before
+ return {op:'upsert',game_key,board,task_key,title,note,url,enabled:edit.enabled,lane:edit.lane,unlock_hint:unlock_hint||'',sort_order,active_from,active_until}
+}
+export function routineEqual(a:GameRoutine,b:ReturnType<typeof routineChange>){
+ return canonicalConfig(routineChange(a,{title:a.title,note:a.note||'',url:a.url||'',enabled:a.enabled,lane:a.lane}))===canonicalConfig(b)
+}
