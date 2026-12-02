@@ -1,0 +1,21 @@
+import {describe,it,expect} from 'vitest'
+import {projectOrbit,type Config,type Action} from '../src/features/orbit/orbitData'
+import {gameProgress} from '../src/features/orbit/orbitStats'
+const now=Date.parse('2026-12-02T12:00:00+09:00')
+describe('Classic execution semantics',()=>{
+ it('weekly parent does not change independent child keys, unlike daily',()=>{
+ const config:Config={tasks:[{id:'weekly',code:'t001',title:'weekly',plan_mode:'weekly',steps:[{id:'a',code:'s01',title:'child'}]},{id:'daily',code:'t002',title:'daily',plan_mode:'daily',days:[3],steps:[{id:'b',code:'s02'}]}]}
+ const state=projectOrbit(config,{revision:1,state_meta:{'taskring_github_v2_2026-11-30_t001_s01_w':{value:'1'}}},[],[],[],now)
+ expect(state.actions[0].keys).toEqual(['taskring_github_v2_2026-11-30_t001_next_week_done'])
+ expect(state.actions[0].steps?.[0]).toMatchObject({key:'taskring_github_v2_2026-11-30_t001_s01_w',done:true})
+ expect(state.actions[1].keys).toEqual(['taskring_github_v2_2026-11-30_t002_d3','taskring_github_v2_2026-11-30_t002_s02_d3'])
+ })
+ it('separates regular, all and limited tasks; only confirmed actionable deadlines are urgent',()=>{
+ const base:Action={id:'1',title:'task',domain:'游戏',period:'daily',required:true,optional:false,done:true}
+ const rows:Action[]=[base,{...base,id:'2',period:'weekly',done:false},{...base,id:'3',optional:true,done:false},{...base,id:'4',period:'limited',optional:true,done:false,deadlineMs:now+3600000},{...base,id:'5',period:'limited',optional:true,done:false,disabled:true,deadlineMs:now+3600000},{...base,id:'6',period:'limited',optional:true,done:false}]
+ const r=gameProgress(rows,now)
+ expect(r.regular).toEqual({done:1,total:2})
+ expect(r.all).toEqual({done:1,total:6})
+ expect(r.limited).toBe(3);expect(r.urgent.map(a=>a.id)).toEqual(['4'])
+ })
+})

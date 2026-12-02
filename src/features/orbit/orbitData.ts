@@ -5,7 +5,7 @@ import { applyConfigPatch,canonicalConfig } from './configPatch'
 export type Domain = '事务' | '成长' | '游戏' | '生活'
 type Meta = {value: string; updatedAt?: string; deviceId?: string; sequence?: {itemId: string; date: string}}
 type Execution = {time_logs?:TimeLog[];time_logs_deleted?:Record<string,string>;revision: number; state_meta: Record<string, Meta>; states?: Record<string,string>}
-export type LegacyTask = {id:string; code:string; title:string; note?:string; enabled?:boolean; optional?:boolean; days?:number[]; plan_mode?:string; steps?:{id:string;code:string;enabled?:boolean}[]; time_category?:string; nextSchedule?:unknown; url?:string}
+export type LegacyTask = {id:string; code:string; title:string; note?:string; enabled?:boolean; optional?:boolean; days?:number[]; plan_mode?:string; steps?:{id:string;code:string;title?:string;enabled?:boolean}[]; time_category?:string; nextSchedule?:unknown; url?:string}
 type Track = {items:{id:string;title:string;enabled?:boolean;url?:string}[]; paused?:boolean; end?:string}
 export type TimeLog = {id:string;title:string;category:string;started_at:string;ended_at:string;duration_minutes:number;duration_seconds?:number;kind?:string;task_id?:string;task_code?:string;cycle?:string;day_id?:number;source?:string;status?:string}
 type RefGroup={id:string;title:string;enabled?:boolean;items?:{id:string;title:string;url?:string;note?:string;enabled?:boolean}[]}
@@ -15,7 +15,7 @@ export type Workspace = {configuration:Config;config_revision:number}
 type Routine = {game_key:string; board:string; task_key:string; title:string; enabled:boolean; lane:string; active_from:string|null; active_until:string|null; archived_at:string|null; sort_order:number; url:string|null}
 type Policy = {game_key:string;game_name:string;play_tier:number;sort_order:number}
 type Ops = {id:string;game:string;task_name:string;user_action:string;archived_at:string|null;updated_at:string;open_at:string|null;open_date:string|null;deadline_at:string|null;deadline_date:string|null;claim_end_at:string|null;gameplay_end_at:string|null;lifecycle_status:string;verification:string;source_url:string|null}
-export type Action = {id:string;title:string;domain:Domain;period:'daily'|'weekly'|'limited'|'sequence';required:boolean;optional:boolean;done:boolean;game?:string;tier?:number;lane?:string;note?:string;url?:string;keys?:string[];sequence?:{itemId:string;date:string};ops?:Ops;planned?:boolean;planKey?:string;definitionId?:string;disabled?:boolean;stateStamp?:string;configRevision?:number}
+export type Action = {id:string;title:string;domain:Domain;period:'daily'|'weekly'|'limited'|'sequence';required:boolean;optional:boolean;done:boolean;game?:string;tier?:number;lane?:string;note?:string;url?:string;keys?:string[];sequence?:{itemId:string;date:string};ops?:Ops;planned?:boolean;planKey?:string;definitionId?:string;disabled?:boolean;stateStamp?:string;configRevision?:number;deadlineMs?:number;steps?:{key:string;title:string;done:boolean}[]}
 export type OrbitData = {actions:Action[];games:Policy[];date:string;revision:number;workspace?:Workspace;logs?:TimeLog[];refs?:RefGroup[]}
 const PREFIX='taskring_github_v2_'
 const aliases:Record<string,string>={ZZZ:'zzz',WUWA:'wuwa',NTE:'nte',HSR:'hsr',ONMYOJI:'onmyoji',ENF:'endfield',WWM:'wwm'}
@@ -31,8 +31,8 @@ export function projectOrbit(config:Config, execution:Execution, routines:Routin
     const weekly=t.plan_mode==='weekly', key=PREFIX+week+'_'+t.code+(weekly?'_next_week_done':'_d'+day)
     if(!weekly&&(!t.days?.includes(day)||done(PREFIX+week+'_'+t.code+'_x'+day)))continue
     const domain:Domain=t.time_category==='body'||t.time_category==='life'?'生活':['language','science','creator','it_ai'].includes(t.time_category||'')?'成长':'事务'
-    const steps=(t.steps||[]).filter(s=>s.enabled!==false).map(s=>PREFIX+week+'_'+t.code+'_'+(s.code||s.id)+(weekly?'_w':'_d'+day))
-    actions.push({id:key,title:t.title,domain,period:weekly?'weekly':'daily',required:!weekly&&!t.optional,optional:!!t.optional,done:done(key),keys:[key,...steps],url:t.url,note:t.note,definitionId:t.id,planKey:weekly?PREFIX+week+'_'+t.code+'_next_plan_'+date:undefined,planned:weekly&&done(PREFIX+week+'_'+t.code+'_next_plan_'+date)})
+    const steps=(t.steps||[]).filter(s=>s.enabled!==false).map(s=>{const key=PREFIX+week+'_'+t.code+'_'+(s.code||s.id)+(weekly?'_w':'_d'+day);return {key,title:s.title||s.id,done:done(key)}})
+    actions.push({id:key,title:t.title,domain,period:weekly?'weekly':'daily',required:!weekly&&!t.optional,optional:!!t.optional,done:done(key),keys:weekly?[key]:[key,...steps.map(s=>s.key)],steps,url:t.url,note:t.note,definitionId:t.id,planKey:weekly?PREFIX+week+'_'+t.code+'_next_plan_'+date:undefined,planned:weekly&&done(PREFIX+week+'_'+t.code+'_next_plan_'+date)})
   }
   for(const section of config.fitness?.sections||[]){
     if(section.enabled===false)continue
@@ -70,7 +70,7 @@ export function projectOrbit(config:Config, execution:Execution, routines:Routin
     const end=o.claim_end_at||o.deadline_at||o.gameplay_end_at||(o.deadline_date?o.deadline_date+'T23:59:59+09:00':null)
     const start=o.open_at||(o.open_date?o.open_date+'T00:00:00+09:00':null)
     const waiting=(!!start&&Date.parse(start)>now)||o.lifecycle_status==='UPCOMING'
-    actions.push({id:o.id,title:o.task_name,domain:'游戏',period:'limited',required:false,optional:true,done:completed,game:game.game_key,tier:game.play_tier,note:(waiting?'未开放 · ':'')+(end?'截止 '+new Date(Date.parse(end)+9*3600000).toISOString().slice(0,16).replace('T',' '):'期限待确认'),url:o.source_url||undefined,ops:o,disabled:!completed&&(waiting||!!end&&Date.parse(end)<now||o.verification!=='CONFIRMED')})
+    actions.push({id:o.id,title:o.task_name,domain:'游戏',period:'limited',required:false,optional:true,done:completed,game:game.game_key,tier:game.play_tier,note:(waiting?'未开放 · ':'')+(end?'截止 '+new Date(Date.parse(end)+9*3600000).toISOString().slice(0,16).replace('T',' '):'期限待确认'),url:o.source_url||undefined,deadlineMs:end&&o.verification==='CONFIRMED'&&Number.isFinite(Date.parse(end))?Date.parse(end):undefined,ops:o,disabled:!completed&&(waiting||!!end&&Date.parse(end)<now||o.verification!=='CONFIRMED')})
   }
   for(const a of actions)if(a.keys?.length)a.stateStamp=canonicalConfig(a.keys.map(key=>({key,value:done(key),meta:meta[key]??null})))
   return {actions,logs:(execution.time_logs||[]).filter(l=>!execution.time_logs_deleted?.[l.id]),refs:(config.refs||[]).filter(g=>g.enabled!==false),games:games.slice().sort((a,b)=>a.play_tier-b.play_tier||a.sort_order-b.sort_order),date,revision:execution.revision}
@@ -78,6 +78,19 @@ export function projectOrbit(config:Config, execution:Execution, routines:Routin
 function client(){if(!supabase)throw new Error('Supabase 尚未配置');return supabase as unknown as SupabaseClient}
 async function owner(uid:string){const {data,error}=await client().auth.getUser();if(error||data.user?.id!==uid)throw new Error('账号已变化，请重新登录')}
 async function rpc<T>(name:string,args:Record<string,unknown>={}):Promise<T>{const {data,error}=await client().rpc(name,args);if(error)throw error;return data as T}
+async function readActiveOps(uid:string,now=Date.now()):Promise<Ops[]>{
+  const c=client(),since=new Date(now+9*3600000).toISOString().slice(0,10)+'T00:00:00+09:00',rows=new Map<string,Ops>()
+  const columns='id,game,task_name,user_action,archived_at,updated_at,open_at,open_date,deadline_at,deadline_date,claim_end_at,gameplay_end_at,lifecycle_status,verification,source_url'
+  for(const recent of [false,true])for(let offset=0;;offset+=200){
+    const base=c.from('game_ops_tasks').select(columns).eq('user_id',uid)
+    const query=recent?base.eq('user_action','DONE').gte('archived_at',since):base.is('archived_at',null)
+    const {data,error}=await query.order('id').range(offset,offset+199)
+    if(error)throw error
+    for(const row of data as Ops[])rows.set(row.id,row)
+    if(data.length<200)break
+  }
+  return [...rows.values()]
+}
 export async function loadOrbit(uid:string):Promise<OrbitData>{
   await owner(uid)
   const c=client()
@@ -86,12 +99,12 @@ export async function loadOrbit(uid:string):Promise<OrbitData>{
     rpc<Execution>('get_taskring_execution_delta',{p_since:null}),
     rpc<{rows:Routine[]}|null>('get_game_routine_catalog'),
     c.from('game_play_policies').select('game_key,game_name,play_tier,sort_order').eq('user_id',uid),
-    c.from('game_ops_tasks').select('id,game,task_name,user_action,archived_at,updated_at,open_at,open_date,deadline_at,deadline_date,claim_end_at,gameplay_end_at,lifecycle_status,verification,source_url').eq('user_id',uid).order('id').limit(1000),
+    readActiveOps(uid),
   ])
-  if(pol.error)throw pol.error;if(ops.error)throw ops.error
+  if(pol.error)throw pol.error
   if(!head||!routine||!state||!Number.isSafeInteger(state.revision))throw new Error('旧版工作区未建立或读取不完整')
   await owner(uid)
-  const result=projectOrbit(head.configuration,state,routine.rows,pol.data as Policy[],ops.data as Ops[])
+  const result=projectOrbit(head.configuration,state,routine.rows,pol.data as Policy[],ops)
   for(const a of result.actions)a.configRevision=head.config_revision
   return {...result,workspace:head}
 }
