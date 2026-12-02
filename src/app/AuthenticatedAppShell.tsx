@@ -74,6 +74,7 @@ export function AuthenticatedAppShellView({
             <p className="app-wordmark">TaskRing</p>
             <p className="app-subtitle">AI Secretary</p>
           </div>
+          <a href={import.meta.env.BASE_URL + '?orbit=1'} className="orbit-preview-link">体验 ORBIT</a>
           <NetworkStatus online={online} compact />
         </header>
 

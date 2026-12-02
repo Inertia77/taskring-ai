@@ -1,3 +1,4 @@
+import { OrbitApp } from './features/orbit/OrbitApp'
 import { AuthenticatedAppShell } from './app/AuthenticatedAppShell'
 import { AuthScreen } from './components/AuthScreen'
 import { useAuthSession, type AuthSessionState } from './hooks/useAuthSession'
@@ -11,6 +12,8 @@ export interface AppViewAuth extends AuthSessionState {
 }
 
 export function AppView({ auth, supabaseHealth }: { auth: AppViewAuth; supabaseHealth: SupabaseHealth }) {
+  const orbit = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('orbit')
+  if (orbit === 'demo') return <OrbitApp demo />
   if (auth.status === 'loading') {
     return (
       <main className="auth-page">
@@ -34,6 +37,8 @@ export function AppView({ auth, supabaseHealth }: { auth: AppViewAuth; supabaseH
       />
     )
   }
+
+  if (orbit === '1') return <OrbitApp key={auth.session.user.id} userId={auth.session.user.id} online={supabaseHealth === 'online'} onSignOut={() => void auth.signOut()} />
 
   return (
     <AuthenticatedAppShell

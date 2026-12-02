@@ -1,0 +1,3 @@
+# ORBIT preview
+
+Opt-in preview via `?orbit=1` (authenticated workspace) or `?orbit=demo` (synthetic, no cloud writes). Classic repo unchanged. Original AI shell and API retained; ORBIT does not invoke AI planning or chat. Existing workspace/routine RPCs and owner-scoped operations reused; no database migration. Preview supports basic legacy daily/weekly tasks, learning sequence, game routine and confirmed open limited events. New task creation, fitness details, ledger, reference library, full editing/JSON, native manual project integration and offline writes are later work. Live writes use revision CAS and readback; offline writing is blocked. Do not treat preview as full replacement. Demo has no personal data.
