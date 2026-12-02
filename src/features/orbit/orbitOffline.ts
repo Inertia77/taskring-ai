@@ -48,7 +48,8 @@ export function readSnapshot(uid:string,store:Storage=sessionStorage):OrbitData|
  try{const x=JSON.parse(store.getItem(snapshotKey(uid))||'null') as OrbitData|null;return x&&typeof x.date==='string'&&Number.isSafeInteger(x.revision)&&Array.isArray(x.actions)&&Array.isArray(x.games)?x:undefined}catch{return undefined}
 }
 export function clearSnapshot(uid:string,store:Storage=sessionStorage){store.removeItem(snapshotKey(uid))}
-export function projectPending(data:OrbitData,pending:PendingAction[]):OrbitData{
+export function projectPending(data:OrbitData,pending:PendingAction[],now=Date.now()):OrbitData{
+ if(data.date!==businessDate(now))return data
  return {...data,actions:data.actions.map(a=>{const p=pending.find(p=>p.actionId===a.id&&p.date===data.date&&p.configRevision===a.configRevision&&p.stamp===a.stateStamp&&p.before===a.done);return p?{...a,done:p.value}:a})}
 }
 export function classifyPending(row:PendingAction,data:OrbitData,now=Date.now()):'ready'|'already'|'conflict'|'expired'{

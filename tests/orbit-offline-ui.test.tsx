@@ -29,9 +29,12 @@ describe('offline UI and recovery',()=>{
   fireEvent.click(cb)
   expect(cb.checked).toBe(true);expect(readPending(uid)).toHaveLength(1);expect(writeOrbit).not.toHaveBeenCalled()
   expect(screen.getByRole('region',{name:'待同步操作'})).toBeTruthy()
+  expect(screen.getByRole('img',{name:'核心完成 0/1'})).toBeTruthy()
+  expect(screen.getByText(/未计入云端完成度/)).toBeTruthy()
   app.rerender(view(true))
   await waitFor(()=>expect(readPending(uid)).toHaveLength(0))
-  expect(writeOrbit).toHaveBeenCalledTimes(1);expect(cb.checked).toBe(true)
+  expect(writeOrbit).toHaveBeenCalledTimes(1);expect(screen.getByRole('img',{name:'核心完成 1/1'})).toBeTruthy()
+  fireEvent.click(screen.getByRole('checkbox',{name:'显示已完成'}));expect((screen.getByRole('checkbox',{name:/离线测试任务/}) as HTMLInputElement).checked).toBe(true)
   qc.clear()
  })
  it('preserves a conflict for manual review and does not write',async()=>{

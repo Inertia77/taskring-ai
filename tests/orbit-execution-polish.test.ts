@@ -16,6 +16,16 @@ describe('Classic execution semantics',()=>{
  const r=gameProgress(rows,now)
  expect(r.regular).toEqual({done:1,total:2})
  expect(r.all).toEqual({done:1,total:6})
- expect(r.limited).toBe(3);expect(r.urgent.map(a=>a.id)).toEqual(['4'])
+ expect(r.limited).toBe(2);expect(r.blockedLimited).toBe(1);expect(r.urgent.map(a=>a.id)).toEqual(['4'])
+ })
+})
+
+describe('ORBIT activity readiness',()=>{
+ it('uses explicit start instead of a stale UPCOMING tag, and separates verification and expiry',()=>{
+ const g={game_key:'zzz',game_name:'game',play_tier:1,sort_order:1}
+ const base={id:'1',game:'ZZZ',task_name:'event',user_action:'NONE',archived_at:null,updated_at:'2026-12-02T00:00:00Z',open_at:'2026-12-02T01:00:00Z',open_date:null,deadline_at:'2026-12-03T01:00:00Z',deadline_date:null,claim_end_at:null,gameplay_end_at:null,lifecycle_status:'UPCOMING',verification:'CONFIRMED',source_url:null}
+ const result=projectOrbit({}, {revision:1,state_meta:{}},[],[g],[base,{...base,id:'2',open_at:'2026-12-03T01:00:00Z'},{...base,id:'3',verification:'TO_VERIFY'},{...base,id:'4',deadline_at:'2026-12-02T02:00:00Z'},{...base,id:'5',deadline_at:'invalid'}],now)
+ expect(result.actions.map(a=>[a.opsState,a.disabled])).toEqual([['ready',false],['upcoming',true],['verify',true],['expired',true],['verify',true]])
+ expect(gameProgress(result.actions,now).limited).toBe(1)
  })
 })
