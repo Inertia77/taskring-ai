@@ -3,15 +3,19 @@ import { supabase } from '../../lib/supabaseClient'
 
 export type Domain = '事务' | '成长' | '游戏' | '生活'
 type Meta = {value: string; updatedAt?: string; deviceId?: string; sequence?: {itemId: string; date: string}}
-type Execution = {revision: number; state_meta: Record<string, Meta>; states?: Record<string,string>}
-type LegacyTask = {id:string; code:string; title:string; enabled?:boolean; optional?:boolean; days?:number[]; plan_mode?:string; steps?:{id:string;code:string;enabled?:boolean}[]; time_category?:string; nextSchedule?:unknown; url?:string}
+type Execution = {time_logs?:TimeLog[];time_logs_deleted?:Record<string,string>;revision: number; state_meta: Record<string, Meta>; states?: Record<string,string>}
+export type LegacyTask = {id:string; code:string; title:string; note?:string; enabled?:boolean; optional?:boolean; days?:number[]; plan_mode?:string; steps?:{id:string;code:string;enabled?:boolean}[]; time_category?:string; nextSchedule?:unknown; url?:string}
 type Track = {items:{id:string;title:string;enabled?:boolean;url?:string}[]; paused?:boolean; end?:string}
-type Config = {tasks?:LegacyTask[]; sequences?:Record<string,Track>}
+export type TimeLog = {id:string;title:string;category:string;started_at:string;ended_at:string;duration_minutes:number}
+type RefGroup={id:string;title:string;enabled?:boolean;items?:{id:string;title:string;url?:string;note?:string;enabled?:boolean}[]}
+type FitnessItem={id:string;title:string;enabled?:boolean;optional?:boolean;kindOfContent?:string;note?:string;url?:string}
+export type Config = {tasks?:LegacyTask[]; sequences?:Record<string,Track>;fitness?:{sections?:{id:string;name:string;enabled?:boolean}[];days?:Record<string,Record<string,FitnessItem[]>>};refs?:RefGroup[];retired_task_codes?:string[];updatedAt?:string}
+export type Workspace = {configuration:Config;config_revision:number}
 type Routine = {game_key:string; board:string; task_key:string; title:string; enabled:boolean; lane:string; active_from:string|null; active_until:string|null; archived_at:string|null; sort_order:number; url:string|null}
 type Policy = {game_key:string;game_name:string;play_tier:number;sort_order:number}
 type Ops = {id:string;game:string;task_name:string;user_action:string;archived_at:string|null;updated_at:string;open_at:string|null;open_date:string|null;deadline_at:string|null;deadline_date:string|null;claim_end_at:string|null;gameplay_end_at:string|null;lifecycle_status:string;verification:string;source_url:string|null}
-export type Action = {id:string;title:string;domain:Domain;period:'daily'|'weekly'|'limited'|'sequence';required:boolean;optional:boolean;done:boolean;game?:string;tier?:number;lane?:string;note?:string;url?:string;keys?:string[];sequence?:{itemId:string;date:string};ops?:Ops;planned?:boolean;disabled?:boolean}
-export type OrbitData = {actions:Action[];games:Policy[];date:string;revision:number}
+export type Action = {id:string;title:string;domain:Domain;period:'daily'|'weekly'|'limited'|'sequence';required:boolean;optional:boolean;done:boolean;game?:string;tier?:number;lane?:string;note?:string;url?:string;keys?:string[];sequence?:{itemId:string;date:string};ops?:Ops;planned?:boolean;planKey?:string;definitionId?:string;disabled?:boolean}
+export type OrbitData = {actions:Action[];games:Policy[];date:string;revision:number;workspace?:Workspace;logs?:TimeLog[];refs?:RefGroup[]}
 const PREFIX='taskring_github_v2_'
 const aliases:Record<string,string>={ZZZ:'zzz',WUWA:'wuwa',NTE:'nte',HSR:'hsr',ONMYOJI:'onmyoji',ENF:'endfield',WWM:'wwm'}
 export function businessDate(now=Date.now()){return new Date(now+5*3600000).toISOString().slice(0,10)}
@@ -27,7 +31,15 @@ export function projectOrbit(config:Config, execution:Execution, routines:Routin
     if(!weekly&&(!t.days?.includes(day)||done(PREFIX+week+'_'+t.code+'_x'+day)))continue
     const domain:Domain=t.time_category==='body'||t.time_category==='life'?'生活':['language','science','creator','it_ai'].includes(t.time_category||'')?'成长':'事务'
     const steps=(t.steps||[]).filter(s=>s.enabled!==false).map(s=>PREFIX+week+'_'+t.code+'_'+(s.code||s.id)+(weekly?'_w':'_d'+day))
-    actions.push({id:key,title:t.title,domain,period:weekly?'weekly':'daily',required:!weekly&&!t.optional,optional:!!t.optional,done:done(key),keys:[key,...steps],url:t.url,planned:weekly&&done(PREFIX+week+'_'+t.code+'_next_plan_'+date)})
+    actions.push({id:key,title:t.title,domain,period:weekly?'weekly':'daily',required:!weekly&&!t.optional,optional:!!t.optional,done:done(key),keys:[key,...steps],url:t.url,note:t.note,definitionId:t.id,planKey:weekly?PREFIX+week+'_'+t.code+'_next_plan_'+date:undefined,planned:weekly&&done(PREFIX+week+'_'+t.code+'_next_plan_'+date)})
+  }
+  for(const section of config.fitness?.sections||[]){
+    if(section.enabled===false)continue
+    for(const item of config.fitness?.days?.[String(day)]?.[section.id]||[]){
+      if(item.enabled===false||!item.id||['indicator','reference','record'].includes(item.kindOfContent||''))continue
+      const key=PREFIX+week+'_fitness_d'+day+'_'+section.id+'_'+item.id
+      actions.push({id:key,title:item.title,domain:'生活',period:'daily',required:!item.optional,optional:!!item.optional,done:done(key),keys:[key],note:section.name+(item.note?' · '+item.note:''),url:item.url})
+    }
   }
   for(const [track,definition] of Object.entries(config.sequences||{})){
     if(!['LANGUAGE','KNOWLEDGE'].includes(track)||!definition?.items)continue
@@ -59,7 +71,7 @@ export function projectOrbit(config:Config, execution:Execution, routines:Routin
     const waiting=(!!start&&Date.parse(start)>now)||o.lifecycle_status==='UPCOMING'
     actions.push({id:o.id,title:o.task_name,domain:'游戏',period:'limited',required:false,optional:true,done:completed,game:game.game_key,tier:game.play_tier,note:(waiting?'未开放 · ':'')+(end?'截止 '+new Date(Date.parse(end)+9*3600000).toISOString().slice(0,16).replace('T',' '):'期限待确认'),url:o.source_url||undefined,ops:o,disabled:!completed&&(waiting||!!end&&Date.parse(end)<now||o.verification!=='CONFIRMED')})
   }
-  return {actions,games:games.slice().sort((a,b)=>a.play_tier-b.play_tier||a.sort_order-b.sort_order),date,revision:execution.revision}
+  return {actions,logs:(execution.time_logs||[]).filter(l=>!execution.time_logs_deleted?.[l.id]),refs:(config.refs||[]).filter(g=>g.enabled!==false),games:games.slice().sort((a,b)=>a.play_tier-b.play_tier||a.sort_order-b.sort_order),date,revision:execution.revision}
 }
 function client(){if(!supabase)throw new Error('Supabase 尚未配置');return supabase as unknown as SupabaseClient}
 async function owner(uid:string){const {data,error}=await client().auth.getUser();if(error||data.user?.id!==uid)throw new Error('账号已变化，请重新登录')}
@@ -68,7 +80,7 @@ export async function loadOrbit(uid:string):Promise<OrbitData>{
   await owner(uid)
   const c=client()
   const [head,state,routine,pol,ops]=await Promise.all([
-    rpc<{configuration:Config}|null>('get_taskring_workspace_head'),
+    rpc<Workspace|null>('get_taskring_workspace_head'),
     rpc<Execution>('get_taskring_execution_delta',{p_since:null}),
     rpc<{rows:Routine[]}|null>('get_game_routine_catalog'),
     c.from('game_play_policies').select('game_key,game_name,play_tier,sort_order').eq('user_id',uid),
@@ -77,7 +89,7 @@ export async function loadOrbit(uid:string):Promise<OrbitData>{
   if(pol.error)throw pol.error;if(ops.error)throw ops.error
   if(!head||!routine||!state||!Number.isSafeInteger(state.revision))throw new Error('旧版工作区未建立或读取不完整')
   await owner(uid)
-  return projectOrbit(head.configuration,state,routine.rows,pol.data as Policy[],ops.data as Ops[])
+  return {...projectOrbit(head.configuration,state,routine.rows,pol.data as Policy[],ops.data as Ops[]),workspace:head}
 }
 export async function writeOrbit(uid:string,selected:Action[],value:boolean,date:string){
   await owner(uid)
@@ -111,4 +123,51 @@ export function demoOrbit():OrbitData{
   const actions:Action[]=[{id:'a1',title:'确认今日安排',domain:'事务',period:'daily',required:true,optional:false,done:true},{id:'a2',title:'处理重要事务',domain:'事务',period:'daily',required:true,optional:false,done:false},{id:'l1',title:'语言学习',domain:'成长',period:'sequence',required:true,optional:false,done:false},{id:'l2',title:'知识学习',domain:'成长',period:'sequence',required:true,optional:false,done:false},{id:'f1',title:'生活改善',domain:'生活',period:'daily',required:true,optional:false,done:true}]
   for(const g of games)for(const [i,title] of ['每日签到与体力','每日常规挑战','本周挑战','当前限时活动'].entries())actions.push({id:g.game_key+i,title,domain:'游戏',period:i<2?'daily':i===2?'weekly':'limited',required:g.play_tier===1&&i<2,optional:i===3,done:i===0,game:g.game_key,tier:g.play_tier,lane:i<2?'must':i===2?'sprint':undefined,note:i===3?'示例活动 · 剩余 3 天':undefined})
   return {actions,games,date:businessDate(),revision:0}
+}
+
+export type TaskDraft={title:string;mode:'daily'|'scheduled'|'weekly';days:number[];optional:boolean;domain:Domain;url:string}
+export function patchTaskConfig(config:Config,draft:TaskDraft,id:string|null,executionKeys:string[]=[]):Config{
+  const title=draft.title.trim(),url=draft.url.trim()
+  if(!title||title.length>180||url&&!/^https?:\/\//i.test(url))throw new Error('请检查标题和链接')
+  const days=draft.mode==='daily'?[1,2,3,4,5,6,0]:Array.from(new Set(draft.days))
+  if(draft.mode==='scheduled'&&!days.length)throw new Error('请选择执行日期')
+  const tasks=config.tasks||[],existing=tasks.find(t=>t.id===id)
+  if(id&&!existing)throw new Error('任务不存在')
+  // Changing a task's period would reinterpret old completion keys. Preserve its schedule.
+  if(existing)return {...config,updatedAt:new Date().toISOString(),tasks:tasks.map(t=>t.id===id?{...t,title,url,optional:draft.optional}:t)}
+  const used=[...tasks.map(t=>t.code),...(Array.isArray(config.retired_task_codes)?config.retired_task_codes:[]),...executionKeys.flatMap(k=>k.match(/(?:^|_)t\d+(?=_|\||$)/g)?.map(x=>x.replace(/^_/,'') )||[])]
+  const code='t'+String(Math.max(0,...used.map(x=>/^t\d+$/.test(x)?Number(x.slice(1)):0))+1).padStart(3,'0')
+  const category=draft.domain==='成长'?'language':draft.domain==='生活'?'body':'life'
+  const task:LegacyTask={id:'orbit-'+crypto.randomUUID(),code,title,enabled:true,optional:draft.optional,days,plan_mode:draft.mode,steps:[],time_category:category,url,...{cat:category,core:!draft.optional,important:false,estimated_minutes:0,weekly_minutes:0}}
+  return {...config,updatedAt:new Date().toISOString(),tasks:[...tasks,task]}
+}
+export async function saveOrbitTask(uid:string,baseline:Workspace,draft:TaskDraft,id:string|null){
+  await owner(uid)
+  const current=await rpc<Workspace>('get_taskring_workspace_head')
+  if(current.config_revision!==baseline.config_revision)throw new Error('配置已在其他终端改变，请刷新后重试')
+  const state=await rpc<Execution>('get_taskring_execution_delta',{p_since:null})
+  const candidate=patchTaskConfig(current.configuration,draft,id,Object.keys(state.state_meta||{}))
+  const expected=id?candidate.tasks?.find(t=>t.id===id):candidate.tasks?.at(-1)
+  await owner(uid)
+  await rpc('save_taskring_workspace_config_compact',{p_expected_revision:current.config_revision,p_configuration:candidate,p_routine_revision:null,p_routine_changes:[],p_policy_changes:[],p_ops_changes:[]})
+  const verified=await loadOrbit(uid)
+  const saved=verified.workspace?.configuration.tasks?.find(t=>t.id===expected?.id)
+  if(!saved||saved.code!==expected?.code||saved.title!==expected.title||saved.optional!==expected.optional||saved.url!==expected.url)throw new Error('配置回读不一致，请刷新检查')
+  return verified
+}
+export async function setWeeklyPlan(uid:string,action:Action,value:boolean,date:string){
+  await owner(uid)
+  if(date!==businessDate()||!action.planKey)throw new Error('计划日期已变更')
+  const current=await loadOrbit(uid)
+  const match=current.actions.find(a=>a.id===action.id)
+  if(!match||match.planKey!==action.planKey||!!match.planned!==!!action.planned)throw new Error('计划已改变，请刷新')
+  const state=await rpc<Execution>('get_taskring_execution_delta',{p_since:null})
+  if(state.revision!==current.revision)throw new Error('其他设备正在同步')
+  const old=state.state_meta[action.planKey]
+  const record={value:value?'1':'0',updatedAt:new Date(Math.max(Date.now(),(Date.parse(old?.updatedAt||'')||0)+1)).toISOString(),deviceId:'orbit-web'}
+  await owner(uid)
+  await rpc('save_taskring_execution_delta',{p_expected_revision:state.revision,p_state_meta:{[action.planKey]:record},p_time_logs:null,p_time_logs_deleted:null})
+  const result=await loadOrbit(uid)
+  if(!!result.actions.find(a=>a.id===action.id)?.planned!==value)throw new Error('计划未确认')
+  return result
 }

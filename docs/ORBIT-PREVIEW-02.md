@@ -1,0 +1,3 @@
+# ORBIT preview 02
+
+Adds shared legacy fitness completion, read-only reference library and daily time ledger, task search, targeted legacy task definition create/edit, weekly plan-to-today toggle. Config changes use existing revision-checked RPC with empty game change arrays, keep existing IDs/periods and unknown fields; no SQL migration. JSON export is configuration only, not full backup. The original manual project/inbox tools remain linked; AI not invoked in ORBIT. Full editor, imports, timer, manual time correction, offline writes and real authenticated cross-version acceptance remain pending.
