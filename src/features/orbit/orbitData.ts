@@ -15,7 +15,7 @@ export type Workspace = {configuration:Config;config_revision:number}
 type Routine = {game_key:string; board:string; task_key:string; title:string; enabled:boolean; lane:string; active_from:string|null; active_until:string|null; archived_at:string|null; sort_order:number; url:string|null}
 type Policy = {game_key:string;game_name:string;play_tier:number;sort_order:number}
 type Ops = {id:string;game:string;task_name:string;user_action:string;archived_at:string|null;updated_at:string;open_at:string|null;open_date:string|null;deadline_at:string|null;deadline_date:string|null;claim_end_at:string|null;gameplay_end_at:string|null;lifecycle_status:string;verification:string;source_url:string|null}
-export type Action = {id:string;title:string;domain:Domain;period:'daily'|'weekly'|'limited'|'sequence';required:boolean;optional:boolean;done:boolean;game?:string;tier?:number;lane?:string;note?:string;url?:string;keys?:string[];sequence?:{itemId:string;date:string};ops?:Ops;planned?:boolean;planKey?:string;definitionId?:string;disabled?:boolean;stateStamp?:string;configRevision?:number;deadlineMs?:number;steps?:{key:string;title:string;done:boolean}[]}
+export type Action = {id:string;title:string;domain:Domain;period:'daily'|'weekly'|'limited'|'sequence';required:boolean;optional:boolean;done:boolean;game?:string;tier?:number;lane?:string;note?:string;url?:string;keys?:string[];sequence?:{itemId:string;date:string};ops?:Ops;planned?:boolean;planKey?:string;definitionId?:string;disabled?:boolean;stateStamp?:string;configRevision?:number;deadlineMs?:number;steps?:{key:string;title:string;done:boolean}[];stepStamp?:string}
 export type OrbitData = {actions:Action[];games:Policy[];date:string;revision:number;workspace?:Workspace;logs?:TimeLog[];refs?:RefGroup[]}
 const PREFIX='taskring_github_v2_'
 const aliases:Record<string,string>={ZZZ:'zzz',WUWA:'wuwa',NTE:'nte',HSR:'hsr',ONMYOJI:'onmyoji',ENF:'endfield',WWM:'wwm'}
@@ -72,7 +72,7 @@ export function projectOrbit(config:Config, execution:Execution, routines:Routin
     const waiting=(!!start&&Date.parse(start)>now)||o.lifecycle_status==='UPCOMING'
     actions.push({id:o.id,title:o.task_name,domain:'游戏',period:'limited',required:false,optional:true,done:completed,game:game.game_key,tier:game.play_tier,note:(waiting?'未开放 · ':'')+(end?'截止 '+new Date(Date.parse(end)+9*3600000).toISOString().slice(0,16).replace('T',' '):'期限待确认'),url:o.source_url||undefined,deadlineMs:end&&o.verification==='CONFIRMED'&&Number.isFinite(Date.parse(end))?Date.parse(end):undefined,ops:o,disabled:!completed&&(waiting||!!end&&Date.parse(end)<now||o.verification!=='CONFIRMED')})
   }
-  for(const a of actions)if(a.keys?.length)a.stateStamp=canonicalConfig(a.keys.map(key=>({key,value:done(key),meta:meta[key]??null})))
+  for(const a of actions)if(a.keys?.length){const stamp=(keys:string[])=>canonicalConfig(keys.map(key=>({key,value:done(key),meta:meta[key]??null})));a.stateStamp=stamp(a.keys);if(a.steps?.length)a.stepStamp=stamp([a.id,...a.steps.map(s=>s.key)])}
   return {actions,logs:(execution.time_logs||[]).filter(l=>!execution.time_logs_deleted?.[l.id]),refs:(config.refs||[]).filter(g=>g.enabled!==false),games:games.slice().sort((a,b)=>a.play_tier-b.play_tier||a.sort_order-b.sort_order),date,revision:execution.revision}
 }
 function client(){if(!supabase)throw new Error('Supabase 尚未配置');return supabase as unknown as SupabaseClient}
@@ -225,5 +225,29 @@ export async function saveOrbitConfigPatch(uid:string,baseline:Workspace,input:u
  await rpc('save_taskring_workspace_config_compact',{p_expected_revision:current.config_revision,p_configuration:configuration,p_routine_revision:null,p_routine_changes:[],p_policy_changes:[],p_ops_changes:[]})
  const result=await loadOrbit(uid)
  if(!result.workspace||canonicalConfig(result.workspace.configuration)!==canonicalConfig(configuration))throw new Error('配置回读与提交不一致，请刷新核对，不要重复提交')
+ return result
+}
+
+export function stepChanges(parent:Action,key:string,value:boolean):Record<string,boolean>{
+ if(!parent.definitionId||!['daily','weekly'].includes(parent.period)||!parent.steps?.some(s=>s.key===key)||parent.disabled)throw new Error('子任务不可执行')
+ const result:Record<string,boolean>={[key]:value}
+ if(parent.period==='daily')result[parent.id]=parent.steps.every(s=>s.key===key?value:s.done)
+ return result
+}
+export async function writeOrbitStep(uid:string,parent:Action,key:string,value:boolean,date:string){
+ await owner(uid)
+ if(date!==businessDate())throw new Error('业务日已变化，请刷新')
+ const latest=await loadOrbit(uid)
+ const current=latest.actions.find(a=>a.id===parent.id)
+ if(!current||current.disabled||current.configRevision!==parent.configRevision||!parent.stepStamp||current.stepStamp!==parent.stepStamp||JSON.stringify(current.steps)!==JSON.stringify(parent.steps))throw new Error('子任务状态已变化，请刷新')
+ const changes=stepChanges(current,key,value)
+ const state=await rpc<Execution>('get_taskring_execution_delta',{p_since:null})
+ if(state.revision!==latest.revision||businessDate()!==date)throw new Error('其他设备正在同步或业务日已变化')
+ const meta:Record<string,Meta>={}
+ for(const [k,v] of Object.entries(changes)){const previous=state.state_meta?.[k];meta[k]={value:v?'1':'0',updatedAt:new Date(Math.max(Date.now(),(Date.parse(previous?.updatedAt||'')||0)+1)).toISOString(),deviceId:'orbit-web'}}
+ await owner(uid)
+ await rpc('save_taskring_execution_delta',{p_expected_revision:state.revision,p_state_meta:meta,p_time_logs:null,p_time_logs_deleted:null})
+ const result=await loadOrbit(uid),confirmed=result.actions.find(a=>a.id===parent.id)
+ if(!confirmed||confirmed.steps?.find(s=>s.key===key)?.done!==value||(current.period==='daily'&&confirmed.done!==changes[parent.id]))throw new Error('子任务回读未确认')
  return result
 }
