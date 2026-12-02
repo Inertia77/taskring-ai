@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import {bucketZh,executionZh} from './todayLabels'
 import type { Task } from '../../data/models'
 import {
   TODAY_BUCKETS,
@@ -15,6 +16,7 @@ interface DraftPlanItem {
 }
 
 interface DailyPlanBuilderProps {
+  localized?: boolean
   currentPlan: ActiveTodayPlan | null
   candidates: Task[]
   loadingCandidates: boolean
@@ -82,6 +84,7 @@ function controlId(prefix: string, taskId: string) {
 }
 
 export function DailyPlanBuilder({
+  localized=false,
   currentPlan,
   candidates,
   loadingCandidates,
@@ -146,20 +149,20 @@ export function DailyPlanBuilder({
     <section className="today-builder" aria-labelledby="today-builder-title">
       <div className="today-builder-heading">
         <div>
-          <p className="page-kicker">Manual plan builder</p>
-          <h2 id="today-builder-title">{currentPlan ? 'Publish a new revision' : 'Build Today Plan'}</h2>
+          <p className="page-kicker">{localized?"手动计划":"Manual plan builder"}</p>
+          <h2 id="today-builder-title">{currentPlan ? (localized?"发布新版本":"Publish a new revision") : (localized?"创建今日计划":"Build Today Plan")}</h2>
         </div>
-        <button type="button" className="quiet-button" onClick={onClose} disabled={busy}>Close</button>
+        <button type="button" className="quiet-button" onClick={onClose} disabled={busy}>{localized?"关闭":"Close"}</button>
       </div>
 
       <p className="builder-help">
-        Select active tasks, place them in Today buckets, then publish. Publishing creates a new immutable plan revision.
+        {localized?'选择任务并分组后发布；每次发布会创建独立的计划版本。':'Select active tasks, place them in Today buckets, then publish. Publishing creates a new immutable plan revision.'}
       </p>
 
       {candidateError ? <p className="action-message error" role="alert">{candidateError}</p> : null}
 
       <div className="candidate-adder">
-        <label htmlFor="today-candidate-task">Add active task</label>
+        <label htmlFor="today-candidate-task">{localized?"选择任务":"Add active task"}</label>
         <div className="candidate-adder-controls">
           <select
             id="today-candidate-task"
@@ -167,18 +170,18 @@ export function DailyPlanBuilder({
             onChange={(event) => setCandidateId(event.target.value)}
             disabled={loadingCandidates || busy}
           >
-            <option value="">{loadingCandidates ? 'Loading active tasks…' : 'Choose a task'}</option>
+            <option value="">{loadingCandidates ? (localized?"读取任务…":"Loading active tasks…") : (localized?"选择任务":"Choose a task")}</option>
             {availableCandidates.map((task) => <option key={task.id} value={task.id}>{task.title}</option>)}
           </select>
-          <button type="button" className="secondary-button" onClick={addTask} disabled={!candidateId || busy}>Add Task</button>
+          <button type="button" className="secondary-button" onClick={addTask} disabled={!candidateId || busy}>{localized?"添加任务":"Add Task"}</button>
         </div>
       </div>
 
       <form className="today-builder-form" onSubmit={(event) => void submit(event)} noValidate>
         {items.length === 0 ? (
           <div className="builder-empty">
-            <strong>No tasks selected.</strong>
-            <p>You can publish an empty plan, or add an active task above.</p>
+            <strong>{localized?"尚未选择任务。":"No tasks selected."}</strong>
+            <p>{localized?"可以发布空计划，或先添加任务。":"You can publish an empty plan, or add an active task above."}</p>
           </div>
         ) : null}
 
@@ -187,7 +190,7 @@ export function DailyPlanBuilder({
           if (!bucketItems.length) return null
           return (
             <section className="builder-bucket" key={bucket} aria-labelledby={`builder-${bucket}`}>
-              <h3 id={`builder-${bucket}`}>{label}</h3>
+              <h3 id={`builder-${bucket}`}>{localized?bucketZh[bucket]:label}</h3>
               <div className="builder-item-list">
                 {bucketItems.map((item, bucketIndex) => {
                   const task = taskLookup.get(item.taskId)
@@ -197,27 +200,27 @@ export function DailyPlanBuilder({
                   return (
                     <article className="builder-item" key={item.taskId}>
                       <div className="builder-item-title">
-                        <strong>{task?.title ?? 'Unavailable task'}</strong>
-                        {task && task.status !== 'active' ? <span className="status-chip">{task.status}</span> : null}
+                        <strong>{task?.title ?? (localized?"任务不可用":"Unavailable task")}</strong>
+                        {task && task.status !== 'active' ? <span className="status-chip">{localized?executionZh[task.status]||task.status:task.status}</span> : null}
                       </div>
 
                       <div className="builder-item-fields">
                         <div>
-                          <label htmlFor={bucketControlId}>Bucket</label>
+                          <label htmlFor={bucketControlId}>{localized?"分组":"Bucket"}</label>
                           <select
                             id={bucketControlId}
                             value={item.bucket}
                             onChange={(event) => updateItem(item.taskId, { bucket: event.target.value as TodayBucket })}
                             disabled={busy}
                           >
-                            {TODAY_BUCKETS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                            {TODAY_BUCKETS.map((option) => <option key={option.value} value={option.value}>{localized?bucketZh[option.value]:option.label}</option>)}
                           </select>
                         </div>
                         <div>
-                          <label htmlFor={minutesControlId}>Planned minutes <span className="optional-label">Optional</span></label>
+                          <label htmlFor={minutesControlId}>{localized?'计划分钟数':'Planned minutes'} <span className="optional-label">{localized?"可选":"Optional"}</span></label>
                           <input
                             id={minutesControlId}
-                            aria-label="Planned minutes"
+                            aria-label={localized?"计划分钟数":"Planned minutes"}
                             type="number"
                             min="0"
                             step="1"
@@ -233,9 +236,9 @@ export function DailyPlanBuilder({
                       </div>
 
                       <div className="builder-item-actions">
-                        <button type="button" className="quiet-button" onClick={() => setItems((current) => moveWithinBucket(current, item.taskId, -1))} disabled={busy || bucketIndex === 0}>Move Up</button>
-                        <button type="button" className="quiet-button" onClick={() => setItems((current) => moveWithinBucket(current, item.taskId, 1))} disabled={busy || bucketIndex === bucketItems.length - 1}>Move Down</button>
-                        <button type="button" className="danger-button" onClick={() => removeTask(item.taskId)} disabled={busy}>Remove Task</button>
+                        <button type="button" className="quiet-button" onClick={() => setItems((current) => moveWithinBucket(current, item.taskId, -1))} disabled={busy || bucketIndex === 0}>{localized?"上移":"Move Up"}</button>
+                        <button type="button" className="quiet-button" onClick={() => setItems((current) => moveWithinBucket(current, item.taskId, 1))} disabled={busy || bucketIndex === bucketItems.length - 1}>{localized?"下移":"Move Down"}</button>
+                        <button type="button" className="danger-button" onClick={() => removeTask(item.taskId)} disabled={busy}>{localized?"移除":"Remove Task"}</button>
                       </div>
                     </article>
                   )
@@ -245,7 +248,7 @@ export function DailyPlanBuilder({
           )
         })}
 
-        <button type="submit" className="primary-button" disabled={busy}>{busy ? 'Publishing…' : 'Publish Plan'}</button>
+        <button type="submit" className="primary-button" disabled={busy}>{busy ? (localized?"发布中…":"Publishing…") : (localized?"发布计划":"Publish Plan")}</button>
       </form>
     </section>
   )
