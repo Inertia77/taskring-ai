@@ -16,14 +16,14 @@ export default defineConfig(({ mode }) => {
         injectRegister: 'script',
         includeAssets: ['pwa-192x192.png', 'pwa-512x512.png'],
         manifest: {
-          name: 'TaskRing AI Secretary',
+          name: 'TaskRing ORBIT',
           short_name: 'TaskRing',
           description: 'A private, execution-focused personal task companion.',
           start_url: base,
           scope: base,
           display: 'standalone',
-          background_color: '#f6f6f3',
-          theme_color: '#f6f6f3',
+          background_color: '#080f1d',
+          theme_color: '#080f1d',
           icons: [
             {
               src: 'pwa-192x192.png',

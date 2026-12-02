@@ -2,7 +2,7 @@ import type { Session } from '@supabase/supabase-js'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
-import { AppView, type AppViewAuth } from '../src/App'
+import { AppView, resolveOrbitEntry, type AppViewAuth } from '../src/App'
 import { AuthenticatedAppShellView } from '../src/app/AuthenticatedAppShell'
 import { createTaskRingQueryClient } from '../src/app/queryClient'
 import { PRIMARY_ROUTES, resolveAppRoute } from '../src/app/router'
@@ -43,10 +43,17 @@ function shellMarkup(pathname: string) {
 }
 
 describe('mobile application shell', () => {
+  it('opens ORBIT at the PWA root, preserves old deep links and supports explicit fallback',()=>{
+    expect(resolveOrbitEntry('/taskring-ai/','','/taskring-ai/')).toBe('orbit')
+    expect(resolveOrbitEntry('/taskring-ai','?orbit=0','/taskring-ai/')).toBe('legacy')
+    expect(resolveOrbitEntry('/taskring-ai/today','','/taskring-ai/')).toBe('legacy')
+    expect(resolveOrbitEntry('/taskring-ai/today','?orbit=1','/taskring-ai/')).toBe('orbit')
+    expect(resolveOrbitEntry('/taskring-ai/','?orbit=demo','/taskring-ai/')).toBe('demo')
+  })
   it('signed-out state still renders the AuthScreen', () => {
     const markup = renderToStaticMarkup(<AppView auth={authState('signed-out')} supabaseHealth="online" />)
     expect(markup).toContain('Sign in')
-    expect(markup).toContain('TaskRing AI Secretary')
+    expect(markup).toContain('TaskRing ORBIT')
     expect(markup).not.toContain('aria-label="Primary"')
   })
 

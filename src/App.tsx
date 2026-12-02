@@ -11,15 +11,21 @@ export interface AppViewAuth extends AuthSessionState {
   signOut: () => Promise<void>
 }
 
+export function resolveOrbitEntry(pathname:string,search:string,base=import.meta.env.BASE_URL){
+  const mode=new URLSearchParams(search).get('orbit')
+  const root=pathname.replace(/\/+$/,'')===base.replace(/\/+$/,'')||pathname==='/'
+  return mode==='demo'?'demo':mode==='1'||mode!=='0'&&root?'orbit':'legacy'
+}
+
 export function AppView({ auth, supabaseHealth }: { auth: AppViewAuth; supabaseHealth: SupabaseHealth }) {
-  const orbit = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('orbit')
+  const orbit = typeof window === 'undefined' ? 'legacy' : resolveOrbitEntry(window.location.pathname,window.location.search||'')
   if (orbit === 'demo') return <OrbitApp demo />
   if (auth.status === 'loading') {
     return (
       <main className="auth-page">
         <section className="auth-card" aria-live="polite">
           <p className="eyebrow">Session</p>
-          <h1>TaskRing AI Secretary</h1>
+          <h1>TaskRing ORBIT</h1>
           <p className="system-status">Restoring session…</p>
         </section>
       </main>
@@ -38,7 +44,7 @@ export function AppView({ auth, supabaseHealth }: { auth: AppViewAuth; supabaseH
     )
   }
 
-  if (orbit === '1') return <OrbitApp key={auth.session.user.id} userId={auth.session.user.id} online={supabaseHealth === 'online'} onSignOut={() => void auth.signOut()} />
+  if (orbit === 'orbit') return <OrbitApp key={auth.session.user.id} userId={auth.session.user.id} online={supabaseHealth === 'online'} onSignOut={() => void auth.signOut()} />
 
   return (
     <AuthenticatedAppShell
