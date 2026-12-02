@@ -1,0 +1,3 @@
+# ORBIT 2 time trajectory
+
+Actual time intervals clipped to JST business days (04:00). Union coverage and overlap are distinguished from summed activity duration; fixed category colors, 7/30-day history. Global running/pending timer indicator and persistent per-account local drafts, same-tab legacy session fallback and migration on write; stable ID/readback semantics retained. Local storage is not cross-device or encrypted; concurrent tabs guarded by expected-value comparisons, not a transactional lock. Editing/deletion of past records remains Classic. No DB/Classic modifications.

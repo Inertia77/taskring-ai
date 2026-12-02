@@ -1,51 +1,42 @@
 import { useEffect,useRef,useState } from 'react'
 import { TIME_CATEGORIES,buildTimeLog,type TimeDraft,type OrbitData } from './orbitData'
+import {ledgerEvent,manualKey,putLedger,readLedger,readRunning,timerKey,type Running} from './ledgerStorage'
 const labels:Record<string,string>={game:'游戏',language:'语言与音乐',it_ai:'IT / AI',science:'自然科学',creator:'创作',body:'身体',economy:'经济',life:'生活'}
-type Running={id:string;title:string;category:string;start:number;end?:number}
-function readStored(key:string):unknown{try{return JSON.parse(sessionStorage.getItem(key)||'null')}catch{return null}}
-function readRunning(key:string):Running|null{
- const r=readStored(key) as Running|null
- return r&&typeof r.id==='string'&&typeof r.title==='string'&&typeof r.category==='string'&&Number.isFinite(r.start)&&(r.end===undefined||Number.isFinite(r.end))?r:null
-}
-function readPending(key:string):TimeDraft|null{
- const r=readStored(key) as TimeDraft|null
+function readPending(key:string,demo:boolean):TimeDraft|null{
+ const r=readLedger(key,demo) as TimeDraft|null
  if(!r||r.source!=='manual')return null
  try{buildTimeLog(r,Math.max(Date.now(),r.end));return r}catch{return null}
 }
-function put(key:string,value:unknown){
- if(value===null)sessionStorage.removeItem(key)
- else sessionStorage.setItem(key,JSON.stringify(value))
- if(sessionStorage.getItem(key)!==(value===null?null:JSON.stringify(value)))throw new Error('本地记录保存未确认')
-}
 function dateInput(n:number){return new Date(n+9*3600000).toISOString().slice(0,16)}
 export function LedgerControls({uid,data,demo,online,busy,onSave}:{uid:string;data?:OrbitData;demo:boolean;online:boolean;busy:boolean;onSave:(draft:TimeDraft)=>Promise<boolean>}){
- const key='taskring-orbit-timer-v1:'+(demo?'demo':uid),pendingKey='taskring-orbit-manual-v1:'+(demo?'demo':uid)
- const [running,setRunning]=useState<Running|null>(()=>readRunning(key))
- const [pending,setPending]=useState<TimeDraft|null>(()=>readPending(pendingKey))
+ const key=timerKey(uid,demo),pendingKey=manualKey(uid,demo)
+ const [running,setRunning]=useState<Running|null>(()=>readRunning(key,demo))
+ const [pending,setPending]=useState<TimeDraft|null>(()=>readPending(pendingKey,demo))
  const [now,setNow]=useState(Date.now)
  const [title,setTitle]=useState('')
  const [category,setCategory]=useState('life')
- const [manual,setManual]=useState(()=>!!readPending(pendingKey))
+ const [manual,setManual]=useState(()=>!!readPending(pendingKey,demo))
  const [start,setStart]=useState(()=>dateInput(Date.now()-30*60000))
  const [end,setEnd]=useState(()=>dateInput(Date.now()))
  const [saving,setSaving]=useState(false)
  const [error,setError]=useState('')
  const inFlight=useRef(false)
  useEffect(()=>{if(!running||running.end!==undefined)return;const tick=setInterval(()=>setNow(Date.now()),1000);return ()=>clearInterval(tick)},[running])
- const persistRunning=(r:Running|null)=>{put(key,r);setRunning(r)}
+ const persistRunning=(r:Running|null,expected:Running|null=running)=>{putLedger(key,demo,r,expected);setRunning(r)}
+ useEffect(()=>{const refresh=()=>{if(inFlight.current)return;setRunning(readRunning(key,demo));const p=readPending(pendingKey,demo);setPending(p);if(p)setManual(true)};window.addEventListener('storage',refresh);window.addEventListener(ledgerEvent,refresh);return()=>{window.removeEventListener('storage',refresh);window.removeEventListener(ledgerEvent,refresh)}},[key,pendingKey,demo])
  const submit=async(d:TimeDraft,fromTimer:boolean)=>{
   if(inFlight.current||saving||busy||!online)return
   setError('')
   try{
    buildTimeLog(d)
    if(fromTimer)persistRunning({id:d.id,title:d.title,category:d.category,start:d.start,end:d.end})
-   else{put(pendingKey,d);setPending(d)}
+   else{putLedger(pendingKey,demo,d,pending);setPending(d)}
   }catch(e){setError(e instanceof Error?e.message:String(e));return}
   inFlight.current=true;setSaving(true)
   try{
    if(await onSave(d)){
-    if(fromTimer)persistRunning(null)
-    else{put(pendingKey,null);setPending(null);setManual(false)}
+    if(fromTimer)persistRunning(null,{id:d.id,title:d.title,category:d.category,start:d.start,end:d.end})
+    else{putLedger(pendingKey,demo,null,d);setPending(null);setManual(false)}
     setTitle('')
    }else setError('尚未确认，已保留原记录 ID。返回本页或刷新后可继续重试。')
   }catch(e){setError(e instanceof Error?e.message:String(e))}
@@ -66,6 +57,6 @@ export function LedgerControls({uid,data,demo,online,busy,onSave}:{uid:string;da
  {manual||pending?<><label>开始时间（JST）<input type="datetime-local" value={pending?dateInput(pending.start):start} disabled={!!pending} onChange={e=>setStart(e.target.value)}/></label><label>结束时间（JST）<input type="datetime-local" value={pending?dateInput(pending.end):end} disabled={!!pending} onChange={e=>setEnd(e.target.value)}/></label>
  {pending&&<p className="or-muted">待确认补记 · 原记录及时间已保留，请联网重试核对。</p>}
  <button disabled={disabled||!(pending||title.trim())} onClick={()=>void submit(pending||{id:'orbit-time-'+crypto.randomUUID(),title,category,start:Date.parse(start+'+09:00'),end:Date.parse(end+'+09:00'),source:'manual'},false)}>{pending?'重试保存':'保存补记'}</button></>:<button disabled={disabled||!title.trim()} onClick={()=>{try{const n=Date.now();persistRunning({id:'orbit-time-'+crypto.randomUUID(),title:title.trim(),category,start:n});setNow(n);setError('')}catch(e){setError(e instanceof Error?e.message:String(e))}}}>开始计时</button>}</>}
- {error&&<p role="alert" className="or-error">{error}</p>}<p className="or-muted">{demo?'模拟记录，不写入云端。':'计时和未确认补记保存在当前浏览器会话，切换页面或刷新后可以恢复；关闭标签页可能清除会话。云端回读成功后才清理。'}</p>
+ {error&&<p role="alert" className="or-error">{error}</p>}<p className="or-muted">{demo?'模拟记录，不写入云端。':'计时及未确认补记保存在本机浏览器的账号独立草稿中，关闭后可恢复。云端回读确认后才清理。清除站点数据会丢失本地草稿；不跨设备同步。'}</p>
  </section>
 }
