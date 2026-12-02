@@ -65,10 +65,10 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
   const qc=useQueryClient()
   const query=useQuery({queryKey:['orbit-preview',userId],queryFn:()=>loadOrbit(userId),enabled:!demo&&online,staleTime:0,refetchOnWindowFocus:true,refetchInterval:60000,retry:false})
   const [pending,setPending]=useState<PendingAction[]>(()=>{try{return demo?[]:readPending(userId)}catch{return []}})
-  const [cached,setCached]=useState<OrbitData|undefined>(()=>demo?undefined:readSnapshot(userId))
+  const [cached]=useState<OrbitData|undefined>(()=>demo?undefined:readSnapshot(userId))
   const [blocked,setBlocked]=useState<Record<string,string>>({})
   const autoAttempt=useRef(false)
-  useEffect(()=>{if(demo||!query.data)return;try{snapshotOrbit(userId,query.data);setCached(readSnapshot(userId))}catch{/* online remains usable */}},[demo,userId,query.data])
+  useEffect(()=>{if(demo||!query.data)return;try{snapshotOrbit(userId,query.data)}catch{/* online remains usable */}},[demo,userId,query.data])
   useEffect(()=>{if(demo)return;const update=()=>{try{setPending(readPending(userId))}catch{/* storage unavailable */}};window.addEventListener('storage',update);return()=>window.removeEventListener('storage',update)},[demo,userId])
   const baseData=demo?sample:query.data??(!online?cached:undefined)
   const data=baseData?projectPending(baseData,pending):undefined
