@@ -219,3 +219,24 @@ describe('Today Daily Plan surface', () => {
     expect(screen.getByRole('button', { name: 'Edit Today’s Plan' }).hasAttribute('disabled')).toBe(true)
   })
 })
+
+describe('ORBIT home native plan projection',()=>{
+ it('shows authoritative plan items with localized controls and independently hides completed rows',async()=>{
+  const repo=makeRepository({plan:plan(),items:[planItem(),planItem({id:'done-item',task_id:'done-task',task:task({id:'done-task',title:'Already finished'}),current_state:'done'})]})
+  const open=vi.fn(),qc=new QueryClient({defaultOptions:{queries:{retry:false}}})
+  render(<QueryClientProvider client={qc}><TodayPage userId="user-a" online repository={repo} offlineRepository={null} planningTimeZone="Asia/Tokyo" now={new Date('2026-08-28T00:30:00Z')} compact showCompleted={false} onOpenPlan={open}/></QueryClientProvider>)
+  expect(await screen.findByText('已确认 1/2')).toBeTruthy()
+  expect(screen.getByRole('checkbox',{name:'完成 Plan the launch'})).toBeTruthy()
+  expect(screen.queryByText('Already finished')).toBeNull()
+  await userEvent.click(screen.getByRole('button',{name:/管理计划/}))
+  expect(open).toHaveBeenCalledOnce()
+  expect(repo.publishPlan).not.toHaveBeenCalled()
+ })
+ it('does not invent a native task or auto-publish a missing plan',async()=>{
+  const repo=makeRepository(null),qc=new QueryClient({defaultOptions:{queries:{retry:false}}})
+  render(<QueryClientProvider client={qc}><TodayPage userId="user-a" online repository={repo} offlineRepository={null} planningTimeZone="Asia/Tokyo" now={new Date('2026-08-28T00:30:00Z')} compact/></QueryClientProvider>)
+  expect(await screen.findByText(/今日尚未发布单次任务计划/)).toBeTruthy()
+  expect(repo.publishPlan).not.toHaveBeenCalled()
+  expect(screen.queryByRole('checkbox')).toBeNull()
+ })
+})

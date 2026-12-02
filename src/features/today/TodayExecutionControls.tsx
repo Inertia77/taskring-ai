@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { TodayPlanItem } from '../../data/dailyPlans/models'
+import {executionZh} from './todayLabels'
 import type { TaskAction } from '../../data/execution/models'
 
 export interface ExecutionDetails {
@@ -15,6 +16,7 @@ interface TodayExecutionControlsProps {
   busy: boolean
   online: boolean
   blockedReason?: string | null
+  localized?: boolean
   onAction: (action: TaskAction, details?: ExecutionDetails) => Promise<void>
   onFeedback: (content: string) => Promise<void>
 }
@@ -26,6 +28,7 @@ export function TodayExecutionControls({
   busy,
   online,
   blockedReason = null,
+  localized=false,
   onAction,
   onFeedback,
 }: TodayExecutionControlsProps) {
@@ -107,7 +110,7 @@ export function TodayExecutionControls({
   }
 
   return (
-    <div className="execution-controls" aria-label={`Execution controls for ${item.task.title}`}>
+    <div className="execution-controls" aria-label={localized?'执行操作：'+item.task.title:`Execution controls for ${item.task.title}`}>
       <div className="execution-primary-row">
         {canDone || isDone ? (
           <label className="done-control">
@@ -116,12 +119,12 @@ export function TodayExecutionControls({
               checked={isDone}
               disabled={disabled || isDone || !canDone}
               onChange={() => void run('done')}
-              aria-label={`Mark ${item.task.title} done`}
+              aria-label={localized?'完成 '+item.task.title:`Mark ${item.task.title} done`}
             />
-            <span>{isDone ? 'Done' : 'Mark done'}</span>
+            <span>{localized?(isDone?'已完成':'完成'):(isDone ? 'Done' : 'Mark done')}</span>
           </label>
         ) : (
-          <span className="execution-state-label">{state}</span>
+          <span className="execution-state-label">{localized?executionZh[state]||state:state}</span>
         )}
 
         <button
@@ -135,23 +138,23 @@ export function TodayExecutionControls({
           }}
           disabled={disabled}
         >
-          Actions
+          {localized?'操作':'Actions'}
         </button>
       </div>
 
       {menuOpen ? (
         <div className="execution-action-panel">
           <div className="execution-action-grid">
-            {state === 'planned' ? <button type="button" onClick={() => void run('started')} disabled={disabled}>Start</button> : null}
+            {state === 'planned' ? <button type="button" onClick={() => void run('started')} disabled={disabled} >{localized?'开始':'Start'}</button> : null}
             {['planned', 'started', 'partial'].includes(state) ? (
-              <button type="button" onClick={() => setDetailMode('partial')} disabled={disabled}>Partial</button>
+              <button type="button" onClick={() => setDetailMode('partial')} disabled={disabled} >{localized?'部分完成':'Partial'}</button>
             ) : null}
-            {['planned', 'started'].includes(state) ? <button type="button" onClick={() => void run('skipped')} disabled={disabled}>Skip Today</button> : null}
-            {['planned', 'started', 'partial', 'blocked'].includes(state) ? <button type="button" onClick={() => void run('deferred')} disabled={disabled}>Defer</button> : null}
-            {['planned', 'started', 'partial'].includes(state) ? <button type="button" onClick={() => void run('blocked')} disabled={disabled}>Blocked</button> : null}
-            {['planned', 'started', 'partial', 'blocked'].includes(state) ? <button type="button" onClick={() => void run('cancelled')} disabled={disabled}>Cancel</button> : null}
-            {(isTerminal || state === 'blocked') ? <button type="button" onClick={() => void run('reopened')} disabled={disabled}>Reopen</button> : null}
-            <button type="button" onClick={() => setDetailMode('feedback')} disabled={disabled}>Add Feedback</button>
+            {['planned', 'started'].includes(state) ? <button type="button" onClick={() => void run('skipped')} disabled={disabled} >{localized?'今日跳过':'Skip Today'}</button> : null}
+            {['planned', 'started', 'partial', 'blocked'].includes(state) ? <button type="button" onClick={() => void run('deferred')} disabled={disabled} >{localized?'延期':'Defer'}</button> : null}
+            {['planned', 'started', 'partial'].includes(state) ? <button type="button" onClick={() => void run('blocked')} disabled={disabled} >{localized?'受阻':'Blocked'}</button> : null}
+            {['planned', 'started', 'partial', 'blocked'].includes(state) ? <button type="button" onClick={() => void run('cancelled')} disabled={disabled} >{localized?'取消任务':'Cancel'}</button> : null}
+            {(isTerminal || state === 'blocked') ? <button type="button" onClick={() => void run('reopened')} disabled={disabled} >{localized?'重新打开':'Reopen'}</button> : null}
+            <button type="button" onClick={() => setDetailMode('feedback')} disabled={disabled} >{localized?'添加备注':'Add Feedback'}</button>
           </div>
 
           {detailMode === 'partial' ? (
@@ -173,7 +176,7 @@ export function TodayExecutionControls({
                 <span>Note</span>
                 <textarea rows={2} value={note} onChange={(event) => setNote(event.target.value)} />
               </label>
-              <button type="button" className="primary-button" onClick={() => void submitPartial()}>Save Partial</button>
+              <button type="button" className="primary-button" onClick={() => void submitPartial()} >{localized?'保存进度':'Save Partial'}</button>
             </fieldset>
           ) : null}
 
@@ -184,7 +187,7 @@ export function TodayExecutionControls({
                 <span>What should TaskRing remember?</span>
                 <textarea rows={3} value={feedback} onChange={(event) => setFeedback(event.target.value)} />
               </label>
-              <button type="button" className="primary-button" onClick={() => void submitFeedback()}>Save Feedback</button>
+              <button type="button" className="primary-button" onClick={() => void submitFeedback()} >{localized?'保存备注':'Save Feedback'}</button>
             </fieldset>
           ) : null}
         </div>
