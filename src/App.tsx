@@ -1,3 +1,4 @@
+import { resolveOrbitEntry } from './app/orbitEntry'
 import { OrbitApp } from './features/orbit/OrbitApp'
 import { AuthenticatedAppShell } from './app/AuthenticatedAppShell'
 import { AuthScreen } from './components/AuthScreen'
@@ -9,12 +10,6 @@ export interface AppViewAuth extends AuthSessionState {
   signIn: (email: string, password: string) => Promise<void>
   signUp: (email: string, password: string) => Promise<void>
   signOut: () => Promise<void>
-}
-
-export function resolveOrbitEntry(pathname:string,search:string,base=import.meta.env.BASE_URL){
-  const mode=new URLSearchParams(search).get('orbit')
-  const root=pathname.replace(/\/+$/,'')===base.replace(/\/+$/,'')||pathname==='/'
-  return mode==='demo'?'demo':mode==='1'||mode!=='0'&&root?'orbit':'legacy'
 }
 
 export function AppView({ auth, supabaseHealth }: { auth: AppViewAuth; supabaseHealth: SupabaseHealth }) {
