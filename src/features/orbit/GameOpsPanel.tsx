@@ -38,7 +38,10 @@ export function GameOpsPanel(p:Props){
    const order=[['ready','可执行'],['upcoming','未开放'],['verify','待核验'],['expired','已过期'],['done','已完成']] as const
    return order.map(([state,title])=>{const rr=list.filter(a=>(a.opsState||(a.done?'done':a.disabled?'verify':'ready'))===state).sort((a,b)=>(a.deadlineMs??Infinity)-(b.deadlineMs??Infinity));return rr.length?<div className="or-lane" key={state} data-state={state}><h4>{title} <small>{rr.length}</small></h4>{p.rows(rr)}</div>:null})
   }
-  return lanes[p.period].map(([lane,title])=>{const rr=list.filter(a=>(a.lane||(a.optional?'optional':p.period==='daily'?'must':'sprint'))===lane);return rr.length?<div className="or-lane" key={lane} data-state={lane}><h4>{title} <small>{rr.length}</small></h4>{p.rows(rr)}</div>:null})
+  return lanes[p.period].map(([lane,title])=>{const rr=list.filter(a=>(a.lane||(a.optional?'optional':p.period==='daily'?'must':'sprint'))===lane);if(!rr.length)return null
+   if(lane==='optional')return <details key={lane} className="or-optional-group" open={hasSearch||undefined}><summary>可选任务 <span>{rr.filter(a=>!a.done).length} 待办 / {rr.length} 项</span></summary>{p.rows(rr)}</details>
+   return <div className="or-lane" key={lane} data-state={lane}><h4>{title} <small>{rr.length}</small></h4>{p.rows(rr)}</div>
+  })
  }
  return <section className="or-games or-ops-v2">
   <div className="or-ops-controls">
