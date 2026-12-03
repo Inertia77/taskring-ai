@@ -14,7 +14,7 @@ export default defineConfig(({ mode }) => {
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: 'script',
-        includeAssets: ['pwa-192x192.png', 'pwa-512x512.png'],
+        includeAssets: ['orbit-icon-v4.svg', 'orbit-icon-v4-32.png', 'orbit-icon-v4-192.png', 'orbit-icon-v4-512.png', 'orbit-icon-v4-apple-180.png', 'orbit-icon-v4-maskable-512.png'],
         manifest: {
           name: 'TaskRing ORBIT',
           short_name: 'TaskRing',
@@ -26,17 +26,18 @@ export default defineConfig(({ mode }) => {
           theme_color: '#080f1d',
           icons: [
             {
-              src: 'pwa-192x192.png',
+              src: 'orbit-icon-v4-192.png',
               sizes: '192x192',
               type: 'image/png',
-              purpose: 'any maskable',
+              purpose: 'any',
             },
             {
-              src: 'pwa-512x512.png',
+              src: 'orbit-icon-v4-512.png',
               sizes: '512x512',
               type: 'image/png',
-              purpose: 'any maskable',
+              purpose: 'any',
             },
+            { src: 'orbit-icon-v4-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
           ],
         },
         workbox: {

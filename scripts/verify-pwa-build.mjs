@@ -6,8 +6,8 @@ import { env } from 'node:process'
 const dist = 'dist'
 const manifestPath = join(dist, 'manifest.webmanifest')
 const swPath = join(dist, 'sw.js')
-const icon192Path = join(dist, 'pwa-192x192.png')
-const icon512Path = join(dist, 'pwa-512x512.png')
+const icon192Path = join(dist, 'orbit-icon-v4-192.png')
+const icon512Path = join(dist, 'orbit-icon-v4-512.png')
 
 assert.ok(existsSync(manifestPath), 'manifest.webmanifest must exist after build')
 assert.ok(existsSync(swPath), 'sw.js must exist after build')
@@ -25,6 +25,11 @@ function assertPngDimensions(path, expectedWidth, expectedHeight) {
 
 assertPngDimensions(icon192Path, 192, 192)
 assertPngDimensions(icon512Path, 512, 512)
+assertPngDimensions(join(dist,'orbit-icon-v4-maskable-512.png'),512,512)
+assertPngDimensions(join(dist,'orbit-icon-v4-32.png'),32,32)
+assertPngDimensions(join(dist,'orbit-icon-v4-apple-180.png'),180,180)
+assert.ok(existsSync(join(dist,'orbit-icon-v4.svg')))
+assert.ok(!readFileSync(icon512Path).equals(readFileSync(join(dist,'orbit-icon-v4-maskable-512.png'))),'maskable asset must be separately padded')
 
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
 const configuredBase = env.VITE_BASE_PATH || '/'
@@ -39,10 +44,13 @@ assert.equal(manifest.scope, expectedBase)
 const iconSizes = new Set((manifest.icons ?? []).map((icon) => icon.sizes))
 assert.ok(iconSizes.has('192x192'), 'manifest must declare a 192x192 icon')
 assert.ok(iconSizes.has('512x512'), 'manifest must declare a 512x512 icon')
-assert.ok(
-  (manifest.icons ?? []).every((icon) => String(icon.purpose ?? '').includes('maskable')),
-  'manifest icons must support maskable purpose',
-)
+assert.ok(manifest.icons.some(icon=>icon.purpose==='any'&&icon.sizes==='192x192'))
+assert.ok(manifest.icons.some(icon=>icon.purpose==='any'&&icon.sizes==='512x512'))
+assert.ok(manifest.icons.some(icon=>icon.purpose==='maskable'&&icon.sizes==='512x512'))
+for(const icon of manifest.icons)assert.ok(existsSync(join(dist,icon.src)), 'manifest icon exists: '+icon.src)
+const html=readFileSync(join(dist,'index.html'),'utf8')
+for(const name of ['orbit-icon-v4.svg','orbit-icon-v4-32.png','orbit-icon-v4-apple-180.png'])assert.ok(html.includes(expectedBase+name),'base-aware icon link: '+name)
+
 
 const assets = readdirSync(join(dist, 'assets'))
 assert.ok(assets.some((name) => name.endsWith('.js')), 'built JavaScript asset must exist')
@@ -50,6 +58,7 @@ assert.ok(assets.some((name) => name.endsWith('.css')), 'built CSS asset must ex
 assert.ok(existsSync(join(dist, 'index.html')), 'built index.html must exist')
 
 const sw = readFileSync(swPath, 'utf8')
+for(const name of ['orbit-icon-v4.svg','orbit-icon-v4-192.png','orbit-icon-v4-512.png','orbit-icon-v4-maskable-512.png'])assert.ok(sw.includes(name),'offline icon asset: '+name)
 assert.ok(sw.includes('index.html'), 'service worker must precache the application entry point for offline shell startup')
 for (const forbidden of ['supabase.co', '/rest/v1/', '/auth/v1/', '/storage/v1/']) {
   assert.ok(!sw.includes(forbidden), `service worker must not cache private endpoint marker: ${forbidden}`)
