@@ -17,6 +17,16 @@ try{
   page.on('pageerror',e=>errors.push(e.message))
   await page.goto(base+'?orbit=demo')
   await page.getByRole('heading',{name:'星环指挥中心'}).waitFor()
+  if(width===390){
+   for(const path of ['orbit-icon-v4.svg','orbit-icon-v4-32.png','orbit-icon-v4-192.png','orbit-icon-v4-512.png','orbit-icon-v4-apple-180.png','orbit-icon-v4-maskable-512.png']){
+    const res=await page.request.get(new URL(path,base).href);assert.ok(res.ok(),'icon HTTP failure: '+path)
+   }
+   const icon=await page.request.get(new URL('orbit-icon-v4-512.png',base).href)
+   const mask=await page.request.get(new URL('orbit-icon-v4-maskable-512.png',base).href)
+   const fs=await import('node:fs/promises')
+   await fs.writeFile('orbit-browser-results/orbit-icon-512.png',await icon.body())
+   await fs.writeFile('orbit-browser-results/orbit-icon-maskable-512.png',await mask.body())
+  }
   const checkLayout=async()=>{
    const dimensions=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,content:document.documentElement.scrollWidth}))
    assert.ok(dimensions.content<=dimensions.viewport+1,name+' horizontal overflow: '+JSON.stringify(dimensions))

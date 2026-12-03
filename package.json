@@ -8,13 +8,14 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "dev": "node scripts/generate-orbit-icons.mjs && vite",
+    "build": "node scripts/generate-orbit-icons.mjs && tsc --noEmit && vite build",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:pwa": "node scripts/verify-pwa-build.mjs",
-    "supabase:version": "supabase --version"
+    "supabase:version": "supabase --version",
+    "icons:generate": "node scripts/generate-orbit-icons.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.112.4",

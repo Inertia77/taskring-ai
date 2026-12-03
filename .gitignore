@@ -29,3 +29,7 @@ Thumbs.db
 .idea/
 
 !.env.test
+
+# Reproducible generated brand assets (generated before dev/build)
+public/orbit-icon-v4*.png
+public/orbit-icon-v4.svg
