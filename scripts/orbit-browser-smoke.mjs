@@ -66,6 +66,13 @@ try{
   const gamePosition=await page.getByRole('checkbox',{name:/每日常规挑战/}).first().boundingBox()
   await page.screenshot({path:'orbit-browser-results/'+name+'-games.png'})
   if(width<600)assert.ok(gamePosition.y<460,name+' game first task below target: '+gamePosition.y)
+  if(width>=1200){
+   const tierBox=await page.locator('.or-ops-tier').boundingBox()
+   const periodBox=await page.locator('.or-ops-period').boundingBox()
+   assert.ok(Math.abs(tierBox.y-periodBox.y)<=1&&tierBox.x+tierBox.width<=periodBox.x+1,name+' desktop controls not aligned horizontally')
+   const gridColumns=await page.locator('.or-ops-v2').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)
+   assert.equal(gridColumns,3,name+' wide fleet should use three columns')
+  }
   const tiers=page.getByRole('group',{name:'游戏分级'})
   assert.equal(await tiers.getByRole('button').count(),4)
   for(const button of await tiers.getByRole('button').all()){
