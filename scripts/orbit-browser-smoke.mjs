@@ -98,9 +98,11 @@ try{
   await corrected.waitFor()
   assert.equal(await record.count(),0)
   if(width>=850){
+   await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}))
+   const layout=await page.locator('.or-time-deck').evaluate(el=>({columns:getComputedStyle(el).gridTemplateColumns.split(' ').length,top:el.getBoundingClientRect().top}))
    const timerBox=await page.locator('.or-ledger-controls').boundingBox()
    const chartBox=await page.locator('.or-time-orbit').boundingBox()
-   assert.ok(chartBox.x>=timerBox.x+timerBox.width-1&&Math.abs(chartBox.y-timerBox.y)<20,name+' time console must be two columns')
+   assert.ok(layout.columns===2&&chartBox.x>=timerBox.x+timerBox.width-1&&Math.abs(chartBox.y-timerBox.y)<20,name+' time console must be two columns: '+JSON.stringify({layout,timerBox,chartBox}))
   }
   await page.screenshot({path:'orbit-browser-results/'+name+'-time-history.png'})
   await corrected.getByRole('button',{name:'删除',exact:true}).click()

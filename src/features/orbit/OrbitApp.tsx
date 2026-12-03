@@ -82,7 +82,8 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
   const [sample,setSample]=useState(demoOrbit)
   const [toastCollapsed,setToastCollapsed]=useState(false)
   const [undo,setUndo]=useState<{actions:Action[];value:boolean;date:string}|null>(null)
-  const [notice,setNotice]=useState('')
+  const [notice,setNoticeText]=useState('')
+  const setNotice=(message:string)=>{setNoticeText(message);setToastCollapsed(false)}
   const [editor,setEditor]=useState<string|null>(null)
   const [editorBaseline,setEditorBaseline]=useState<OrbitData['workspace']>(undefined)
   const [search,setSearch]=useState('')
@@ -125,7 +126,6 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
   const visible=(items:Action[])=>items.filter(a=>(showDone||!a.done||pendingIds.has(a.id))&&matchesSearch(a))
   const scrollPositions=useRef<Partial<Record<typeof page,number>>>({})
   const searchPositions=useRef<Partial<Record<typeof page,string>>>({})
-  useEffect(()=>{setToastCollapsed(false)},[notice])
   const move=(next:OrbitPage,reset=false)=>{
     if(next===page&&!reset)return
     if(!undo)setNotice('');else setToastCollapsed(true)
@@ -140,7 +140,7 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
       if(next===page)return
       scrollPositions.current[page]=window.scrollY;searchPositions.current[page]=search
       setEditor(null);setPage(next);setSearch(searchPositions.current[next]||'')
-      if(!undo)setNotice('');else setToastCollapsed(true)
+      if(!undo){setNoticeText('');setToastCollapsed(false)}else setToastCollapsed(true)
       requestAnimationFrame(()=>window.scrollTo({top:scrollPositions.current[next]||0,behavior:'instant'}))
     }
     window.addEventListener('popstate',restore)
