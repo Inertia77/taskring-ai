@@ -38,7 +38,10 @@ describe('offline UI and recovery',()=>{
   expect(screen.queryByRole('checkbox',{name:/离线测试任务/})).toBeNull()
   const cb=screen.getByRole('checkbox',{name:/第二项测试任务/}) as HTMLInputElement
   expect(cb.disabled).toBe(false)
+  expect(document.querySelector('.or-stellar-fx')?.getAttribute('data-sync')).toBe('pending')
   fireEvent.click(cb)
+  expect(document.querySelectorAll('.or-stellar-fx')).toHaveLength(1)
+  expect(document.querySelector('.or-stellar-copy')?.textContent).toContain('第二项测试任务')
   expect(screen.queryByRole('checkbox',{name:/第二项测试任务/})).toBeNull()
   await waitFor(()=>expect(writeOrbit).toHaveBeenCalledTimes(1))
   expect(server.actions.every(a=>!a.done)).toBe(true)
@@ -57,6 +60,7 @@ describe('offline UI and recovery',()=>{
   fireEvent.click(await screen.findByRole('checkbox',{name:/离线测试任务/}))
   expect(screen.queryByRole('checkbox',{name:/离线测试任务/})).toBeNull()
   await screen.findByText('同步未确认，请刷新核对')
+  expect(document.querySelector('.or-stellar-fx')).toBeNull()
   const restored=await screen.findByRole('checkbox',{name:/离线测试任务/}) as HTMLInputElement
   expect(restored.checked).toBe(false)
   expect(server.actions[0].done).toBe(false)

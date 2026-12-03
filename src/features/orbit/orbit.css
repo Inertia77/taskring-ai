@@ -179,3 +179,30 @@
 @media(max-width:359px){.or-resource-items{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:850px){.or-resource-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:8px}.or-resource-card{padding:6px 8px!important}.or-resource-search{max-width:700px}.or-resource-item{font-size:13px}}
 @media(min-width:1200px){.or-resource-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Stellar cut-in: a short, non-modal acknowledgement, independent of network latency. */
+.or-stellar-fx{position:fixed;inset:0;z-index:85;pointer-events:none;overflow:hidden;contain:layout style}
+.or-stellar-origin{position:absolute;width:0;height:0;pointer-events:none}
+.or-stellar-origin i{position:absolute;display:block;pointer-events:none}
+.or-stellar-wave{left:-16px;top:-16px;width:32px;height:32px;border:1.5px solid #f9db9e;border-radius:50%;box-shadow:0 0 12px #8edbff;animation:or-star-wave .56s ease-out both}
+.or-stellar-flash{left:-10px;top:-10px;width:20px;height:20px;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);background:#ecfaff;animation:or-star-flash .42s ease-out both}
+.or-stellar-particle{width:5px;height:5px;left:-2px;top:-2px;background:#c6ecff;border-radius:1px;box-shadow:0 0 7px #89bfff;animation:or-star-particle .58s var(--delay) ease-out both}
+.or-stellar-particle:nth-child(2n){background:#ffe2a4;box-shadow:0 0 7px #f8bf62}
+.or-stellar-card{position:absolute;right:12px;bottom:calc(88px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;width:min(245px,calc(100% - 24px));min-height:68px;padding:6px 11px 6px 5px;color:#e2efff;background:radial-gradient(ellipse at 0 50%,#4a3c7b66,transparent 70%),linear-gradient(115deg,#0b1527f5,#152b42f5);border:1px solid #bc9b66;border-left:3px solid #f4d197;border-radius:9px;box-shadow:0 5px 24px #0007,0 0 14px #78b2ff24;animation:or-star-cutin 1.6s ease both}
+.or-stellar-emblem{width:64px;height:64px;flex:none;filter:drop-shadow(0 0 5px #91d9ff70)}
+.or-stellar-orbit{transform-origin:40px 40px;animation:or-star-spin 1.6s ease-out both}
+.or-stellar-core{transform-origin:40px 40px;animation:or-star-core .55s ease-out both}
+.or-stellar-copy{display:grid;gap:2px;min-width:0}
+.or-stellar-copy>small{color:#a3b8d9;font-size:8px;letter-spacing:1.5px}
+.or-stellar-copy>strong{font-size:16px;line-height:1.2;color:#f3d59e;letter-spacing:.6px}
+.or-stellar-copy>strong b{font-size:13px;color:#a5e7ff;margin-left:5px}
+.or-stellar-copy>span{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.or-stellar-copy>em{font-size:10px;font-style:normal;color:#b0c5df}
+.or-stellar-fx[data-sync=confirmed] .or-stellar-copy>em{color:#87d9be}
+@keyframes or-star-wave{0%{transform:scale(.55);opacity:1}100%{transform:scale(2.8);opacity:0}}
+@keyframes or-star-flash{0%{transform:scale(.5);opacity:1}45%{transform:scale(1.7);opacity:1}100%{transform:scale(1);opacity:0}}
+@keyframes or-star-particle{0%{transform:rotate(var(--angle)) translateX(0);opacity:1}100%{transform:rotate(var(--angle)) translateX(var(--reach)) rotate(110deg);opacity:0}}
+@keyframes or-star-cutin{0%{transform:translateX(24px);opacity:0}12%,82%{transform:translateX(0);opacity:1}100%{transform:translateX(8px);opacity:0}}
+@keyframes or-star-spin{from{transform:rotate(-110deg)}to{transform:rotate(20deg)}}
+@keyframes or-star-core{0%{transform:scale(.55)}55%{transform:scale(1.2)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.or-stellar-origin{display:none}.or-stellar-card,.or-stellar-emblem *{animation:none!important;transform:none}}
