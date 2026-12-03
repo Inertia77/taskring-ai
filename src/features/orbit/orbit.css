@@ -154,3 +154,28 @@
 }
 /* Quiet completion feedback stays in the normal status row, not over the task list. */
 .or-status-tail{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}.or-app .or-quiet-undo{min-height:44px;padding:4px 8px;font-size:11px;border-color:#425a73;background:#14243a;color:#b4ddff}.or-status:has(.or-quiet-undo){align-items:center}.or-app .or-quiet-undo:hover{border-color:#80c7ec;color:#e6f7ff}
+/* Resource directory: whole-item links, responsive density and no duplicate page title. */
+.or-main>.or-queue.or-resource-deck{width:min(100%,1260px);margin:0 auto;gap:7px}
+.or-resource-toolbar{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.or-resource-toolbar button{min-height:44px;padding:4px 10px;font-size:12px}
+.or-resource-library,.or-resource-grid{display:grid;gap:6px;min-width:0}
+.or-resource-search{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+.or-resource-search .or-field{min-height:44px;padding:6px 9px;font-size:16px}
+.or-resource-search>span{font-size:11px;color:#a9bfd5;font-variant-numeric:tabular-nums;white-space:nowrap}
+.or-panel.or-resource-card{padding:4px 6px;align-self:start}
+.or-resource-card h2{margin:0;font-size:13px}
+.or-app .or-resource-heading{width:100%;min-height:44px;padding:4px 5px;justify-content:flex-start;border:0;border-radius:5px;background:transparent;color:#bcd2e9;font-size:13px;font-weight:700;text-align:left}
+.or-resource-heading>span:first-child{flex:1;overflow-wrap:anywhere}
+.or-resource-heading>small{font-variant-numeric:tabular-nums;color:#92abc5;font-size:11px}
+.or-resource-heading>span:last-child{color:#e6c88f;font-size:12px}
+.or-resource-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+.or-app .or-resource-item{display:flex;align-items:center;justify-content:space-between;gap:5px;min-height:44px;padding:5px 7px;text-align:left;background:#142238;border:1px solid #30465f;border-radius:5px;color:#dce8f5;font-size:12px;line-height:1.35}
+.or-app .or-resource-item:hover{border-color:#bba16b;background:#20314a}
+.or-resource-label{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.or-resource-label strong{font-weight:650}
+.or-resource-label small{color:#9fb5cb;font-size:11px;white-space:pre-wrap;overflow-wrap:anywhere}
+.or-resource-arrow{flex:none;color:#e1c58e;font-size:13px}
+.or-app .or-resource-static{color:#a6b8cc;cursor:default}
+@media(max-width:359px){.or-resource-items{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:850px){.or-resource-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:8px}.or-resource-card{padding:6px 8px!important}.or-resource-search{max-width:700px}.or-resource-item{font-size:13px}}
+@media(min-width:1200px){.or-resource-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
