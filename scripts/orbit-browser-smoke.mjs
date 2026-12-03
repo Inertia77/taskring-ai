@@ -127,6 +127,7 @@ try{
   assert.equal(await page.locator('.or-toast').count(),0)
   assert.equal(await stellar.getAttribute('data-sync'),'demo')
   assert.equal(await page.getByRole('checkbox',{name:/每日常规挑战/}).count(),0)
+  if(width===390)await stellar.waitFor({state:'detached',timeout:3000})
   await page.getByRole('button',{name:'选择 崩坏：星穹铁道'}).click()
   assert.equal(await page.getByRole('checkbox',{name:/每日常规挑战/}).count(),1)
   await page.getByRole('button',{name:'撤销',exact:true}).click()
