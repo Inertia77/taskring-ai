@@ -1,7 +1,8 @@
 import type {Action,Domain,OrbitData} from './orbitData'
 import {executionStats,gameProgress} from './orbitStats'
+import {tierLabels,tierDescriptions} from './gameConfigModel'
 import type {DeckPeriod} from './deckPrefs'
-export const tiers=[{id:1,label:'S 核心'},{id:2,label:'A 余力'},{id:3,label:'B 自由'},{id:4,label:'D 观察'}]
+export const tiers=[1,2,3,4].map(id=>({id,label:tierLabels[id]}))
 export function dashboardTiers(data:OrbitData){
  return tiers.map(t=>{const games=data.games.filter(g=>g.play_tier===t.id),actions=data.actions.filter(a=>a.domain==='游戏'&&a.tier===t.id),stats=gameProgress(actions);return {...t,games:games.length,stats,optional:actions.filter(a=>a.period!=='limited'&&a.optional&&!a.done).length}})
 }
@@ -16,11 +17,11 @@ export function Dashboard({data,today,onToday,onGame,onPlan,onTime,onDomains}:{d
  <section className="or-panel or-command-games"><div className="or-command-heading"><h2>游戏作战</h2><small>{games} 款管理中</small></div>
  <div className="or-command-game-table" aria-label="游戏分级统计">
  <div className="or-command-table-head"><span>分级 / 游戏</span><span>日常</span><span>周常</span><span>限时</span></div>
- {groups.map(t=><div className="or-command-tier" data-tier={t.id} key={t.id}><button className="or-command-tier-title" onClick={()=>onGame(t.id,'daily')} aria-label={t.label+' 全部游戏'}><strong>{t.label}</strong><small>{t.games} 款{t.stats.urgent.length?' · '+t.stats.urgent.length+' 临期':''}</small></button>
- <button className="or-command-meter" onClick={()=>onGame(t.id,'daily')} aria-label={t.label+(t.id===1?' 核心日常':t.id===2?' 余力日常':' 日常')}><b>{progress(t.stats.daily)}</b><i><em style={{width:(t.stats.daily.total?t.stats.daily.done/t.stats.daily.total*100:0)+'%'}}/></i></button>
+ {groups.map(t=><div className="or-command-tier" data-tier={t.id} key={t.id}><button className="or-command-tier-title" onClick={()=>onGame(t.id,'daily')} title={tierDescriptions[t.id]} aria-label={t.label+' 全部游戏'}><strong>{t.label}</strong><small>{t.games} 款{t.stats.urgent.length?' · '+t.stats.urgent.length+' 临期':''}</small></button>
+ <button className="or-command-meter" onClick={()=>onGame(t.id,'daily')} aria-label={t.label+(t.id===1?' 核心日常':t.id===2?' 次要日常':' 日常')}><b>{progress(t.stats.daily)}</b><i><em style={{width:(t.stats.daily.total?t.stats.daily.done/t.stats.daily.total*100:0)+'%'}}/></i></button>
  <button className="or-command-meter" onClick={()=>onGame(t.id,'weekly')} aria-label={t.label+' 周常'}><b>{progress(t.stats.weekly)}</b><i><em style={{width:(t.stats.weekly.total?t.stats.weekly.done/t.stats.weekly.total*100:0)+'%'}}/></i></button>
  <button className="or-command-limited" onClick={()=>onGame(t.id,'limited')} aria-label={t.label+' 限时'}><b>{t.stats.limited}</b>{t.stats.blockedLimited>0&&<small>{t.stats.blockedLimited} 待就绪</small>}</button></div>)}
- </div><p className="or-command-footnote">日常 / 周常为常规已完成数 · 限时为可执行数 · — 无配置</p></section>
+ </div><p className="or-command-footnote">S/A 常规必做 · S 优先 · A 次要 · 限时为可执行数 · — 无配置</p></section>
  <div className="or-command-shortcuts"><button onClick={onPlan}><strong>◇ 本周计划</strong><small>{progress(executionStats(weekly))} 已完成</small></button><button onClick={onTime}><strong>◷ 时间星环</strong><small>计时 / 统计</small></button><button onClick={onDomains}><strong>▦ 领域资料</strong><small>管理 / 历史</small></button></div>
  </section>
 }

@@ -5,6 +5,7 @@ const routine:GameRoutine={game_key:'game',board:'daily',task_key:'stable-id',ti
 describe('ORBIT game configuration',()=>{
  it('preserves full expected row and Classic tier policy mapping',()=>{
   expect(policyChange(policy,1)).toMatchObject({expected:policy,next:{game_key:'game',play_tier:1,routine_policy:'required',limited_event_policy:'priority',story_focus:true,sort_order:2}})
+  expect(policyChange({...policy,play_tier:3,routine_policy:'none'},2).next).toMatchObject({routine_policy:'required',limited_event_policy:'deferred'});
   expect(policyChange(policy,5).next).toMatchObject({routine_policy:'none',limited_event_policy:'none'})
   expect(()=>policyChange(policy,6)).toThrow();expect(()=>policyChange(policy,2)).toThrow()
  })

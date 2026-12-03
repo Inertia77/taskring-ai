@@ -1,0 +1,3 @@
+# A tier — 次要
+
+A is secondary mandatory, no longer spare-time play. All nonoptional daily and weekly routines should be done, with S ahead of A. Daily mandatory dashboard includes both S and A; weekly routines remain separate weekly obligations, not daily counts. A regular tasks use purple and 次要必做; optional remains optional. S limited events prioritized, A limited events selected as needed. A database routine_policy = required, limited_event_policy = deferred; no tier IDs, task keys, completion states or Classic source changed. Future tier changes use the same mapping. Legacy Classic may retain its older hard-coded labels.
