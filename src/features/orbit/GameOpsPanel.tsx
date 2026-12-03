@@ -33,7 +33,7 @@ export function GameOpsPanel(p:Props){
  const name=selectedGame?.game_name||tierNames[p.tier]+' · 全部游戏'
  const hasSearch=!!p.search.trim()
  const pickGame=(key:string)=>{p.onGame(key);setExpandedTier(null)}
- const bulk=(items:Action[],title:string)=>{if(!items.length)return;const gamesInBatch=[...new Set(items.map(a=>p.data.games.find(g=>g.game_key===a.game)?.game_name||a.game))];if(window.confirm('确认完成 '+title+' 的 '+items.length+' 项常规日常？\n'+gamesInBatch.join('、')+'\n仅处理当前游戏、筛选范围内的未完成常规任务（包括收起的常规任务）。'))p.apply(items,true)}
+ const bulk=(items:Action[],title:string)=>{if(!items.length)return;const gamesInBatch=[...new Set(items.map(a=>p.data.games.find(g=>g.game_key===a.game)?.game_name||a.game))];if(gamesInBatch.length<=1||window.confirm('确认完成 '+title+' 的 '+items.length+' 项常规日常？\n'+gamesInBatch.join('、')+'\n仅处理当前游戏、筛选范围内的未完成常规任务（包括收起的常规任务）。'))p.apply(items,true)}
  const metric=(label:string,x:{done:number;total:number})=><div><small>{label}</small><b>{x.done}/{x.total}</b><i><em style={{width:(x.total?x.done/x.total*100:0)+'%'}}/></i></div>
  const groups=(list:Action[])=>{
   if(p.period==='limited'){
