@@ -152,3 +152,5 @@
  .or-ops-v2[data-single=false]{grid-template-columns:repeat(3,minmax(0,1fr))}
  .or-ops-v2[data-single=true]{width:min(100%,1260px)}
 }
+/* Quiet completion feedback stays in the normal status row, not over the task list. */
+.or-status-tail{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}.or-app .or-quiet-undo{min-height:44px;padding:4px 8px;font-size:11px;border-color:#425a73;background:#14243a;color:#b4ddff}.or-status:has(.or-quiet-undo){align-items:center}.or-app .or-quiet-undo:hover{border-color:#80c7ec;color:#e6f7ff}
