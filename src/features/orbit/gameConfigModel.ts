@@ -3,13 +3,15 @@ export type GamePolicy={game_key:string;game_name:string;play_tier:number;story_
 export type GameRoutine={game_key:string;board:'daily'|'weekly';task_key:string;title:string;note:string|null;url:string|null;enabled:boolean;lane:string;unlock_hint:string|null;sort_order:number;active_from:string|null;active_until:string|null}
 export type GameConfig={policies:GamePolicy[];routines:{revision:number;rows:GameRoutine[]};operations:unknown[]}
 export type RoutineEdit={title:string;note:string;url:string;enabled:boolean;lane:string}
-export const tierLabels:Record<number,string>={1:'S 核心',2:'A 余力',3:'B 自由',4:'D 观察',5:'F 封存'}
+export const tierLabels:Record<number,string>={1:'S 核心',2:'A 次要',3:'B 自由',4:'D 观察',5:'F 封存'}
+export const isRequiredRoutineTier=(tier:number)=>tier===1||tier===2
+export const tierDescriptions:Record<number,string>={1:'核心优先 · 常规必做，限时活动优先',2:'次要优先 · 常规必做，限时活动按需',3:'自由游玩 · 无常规义务',4:'观察 · 无常规义务',5:'封存 · 停止常规及限时维护'}
 export const routineLanes={daily:['must','optional'],weekly:['sprint','steady','wait','optional']}
 export function policyChange(before:GamePolicy,tier:number){
  if(!Number.isInteger(tier)||!Object.hasOwn(tierLabels,tier)||before.play_tier===tier)throw new Error('无有效等级修改')
  // Preserve the full original row as the expected CAS value. Only authoritative policy fields are written.
  const {game_key,game_name,story_focus,game_kind,sort_order,effective_on}=before
- return {op:'upsert',game_key,expected:before,next:{game_key,game_name,play_tier:tier,story_focus,game_kind,sort_order,effective_on,routine_policy:tier===1?'required':tier===2?'deferred':'none',limited_event_policy:tier===1?'priority':tier===5?'none':'deferred'}}
+ return {op:'upsert',game_key,expected:before,next:{game_key,game_name,play_tier:tier,story_focus,game_kind,sort_order,effective_on,routine_policy:isRequiredRoutineTier(tier)?'required':'none',limited_event_policy:tier===1?'priority':tier===5?'none':'deferred'}}
 }
 export function routineChange(before:GameRoutine,edit:RoutineEdit){
  const title=edit.title.trim(),note=edit.note.trim(),url=edit.url.trim()

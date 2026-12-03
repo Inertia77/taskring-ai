@@ -11,7 +11,7 @@ afterEach(()=>{cleanup();vi.restoreAllMocks();localStorage.clear();window.histor
 function setup(){window.scrollTo=vi.fn();return render(<QueryClientProvider client={new QueryClient()}><OrbitApp demo/></QueryClientProvider>)}
 describe('ORBIT 2 command deck',()=>{
  it('opens A daily sweep in one tap',()=>{
-  setup();fireEvent.click(screen.getByRole('button',{name:/余力日常/}))
+  setup();fireEvent.click(screen.getByRole('button',{name:/次要日常/}))
   expect(screen.getByRole('heading',{name:'游戏作战'})).toBeTruthy()
   expect(screen.getAllByRole('checkbox',{name:/每日常规挑战/})).toHaveLength(4)
   expect(screen.getByRole('navigation',{name:'主导航'}).querySelectorAll('button')).toHaveLength(5)
@@ -43,11 +43,11 @@ describe('ORBIT 2 command deck',()=>{
   fireEvent.click(screen.getByRole('button',{name:'D 观察'}))
   expect(screen.getByRole('button',{name:'D 观察'}).getAttribute('aria-pressed')).toBe('true')
   expect(screen.getByText('此等级暂无游戏。')).toBeTruthy()
-  fireEvent.click(screen.getByRole('button',{name:'A 余力'}))
+  fireEvent.click(screen.getByRole('button',{name:'A 次要'}))
   fireEvent.click(screen.getByRole('button',{name:'选择 阴阳师'}))
   fireEvent.click(screen.getByRole('button',{name:'S 核心'}))
   expect(screen.getByRole('button',{name:'选择 鸣潮'}).getAttribute('aria-pressed')).toBe('true')
-  fireEvent.click(screen.getByRole('button',{name:'A 余力'}))
+  fireEvent.click(screen.getByRole('button',{name:'A 次要'}))
   expect(screen.getByRole('button',{name:'选择 阴阳师'}).getAttribute('aria-pressed')).toBe('true')
  })
  it('returns to a compact picker without hiding the selected overflow game',()=>{

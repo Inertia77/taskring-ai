@@ -7,5 +7,5 @@ describe('Orbit compatibility',()=>{
     expect(weekDate('2026-12-02')).toBe('2026-11-30')
     expect(routineKey('weekly','zzz','weekly-bounty','2026-12-02')).toBe('taskring_github_v2_gqv4_weekly_2026-11-30_zzz_weekly-bounty')
   })
-  it('keeps A tier out of demo core',()=>expect(demoOrbit().actions.some(a=>a.tier===2&&a.required)).toBe(false))
+  it('includes A regular daily tasks in the mandatory total, not weekly or optional tasks',()=>{const actions=demoOrbit().actions.filter(a=>a.tier===2);expect(actions.filter(a=>a.period==='daily'&&!a.optional).every(a=>a.required)).toBe(true);expect(actions.filter(a=>a.period!=='daily'||a.optional).every(a=>!a.required)).toBe(true)})
 })

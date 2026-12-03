@@ -1,10 +1,11 @@
 import {useState,type ReactNode} from 'react'
+import {tierLabels,tierDescriptions} from './gameConfigModel'
 import {GroupWindow} from './GroupWindow'
 import {gameProgress} from './orbitStats'
 import type {Action,OrbitData} from './orbitData'
 import type {DeckPeriod} from './deckPrefs'
 type Props={data:OrbitData;confirmed:OrbitData;tier:number;game:string;period:DeckPeriod;search:string;showDone:boolean;onTier:(v:number)=>void;onGame:(v:string)=>void;onPeriod:(v:DeckPeriod)=>void;onSearch:(v:string)=>void;onShowDone:(v:boolean)=>void;onConfig:()=>void;matches:(a:Action)=>boolean;visible:(rows:Action[])=>Action[];canAct:(a:Action)=>boolean;apply:(a:Action[],v:boolean)=>void;rows:(a:Action[])=>ReactNode}
-const tierNames:Record<number,string>={1:'S 核心',2:'A 余力',3:'B 自由',4:'D 观察'}
+const tierNames=tierLabels
 const periods:Record<DeckPeriod,string>={daily:'日常',weekly:'周常',limited:'限时'}
 const shortNames:Record<string,string>={hsr:'崩铁',endfield:'终末地',azur_promilia:'蓝色星原'}
 const compactGameCount=4
@@ -46,7 +47,7 @@ export function GameOpsPanel(p:Props){
  }
  return <section className="or-games or-ops-v2" data-single={!!selected}>
   <div className="or-ops-controls">
-   <div className="or-ops-tier" role="group" aria-label="游戏分级">{[1,2,3,4].map(t=><button key={t} data-tier={t} aria-pressed={p.tier===t} onClick={()=>{if(t!==p.tier)setExpandedTier(null);p.onTier(t)}}>{tierNames[t]}</button>)}</div>
+   <div className="or-ops-tier" role="group" aria-label="游戏分级">{[1,2,3,4].map(t=><button key={t} data-tier={t} title={tierDescriptions[t]} aria-pressed={p.tier===t} onClick={()=>{if(t!==p.tier)setExpandedTier(null);p.onTier(t)}}>{tierNames[t]}</button>)}</div>
    <div className="or-ops-picker" role="group" aria-label="选择游戏">
     <button aria-pressed={!selected} onClick={()=>pickGame('')}>全部</button>
     {(expanded?games:compactGames).map(g=>{const r=gameProgress(p.confirmed.actions.filter(a=>a.game===g.game_key));return <button key={g.game_key} aria-label={'选择 '+g.game_name} title={g.game_name} aria-pressed={selected===g.game_key} onClick={()=>pickGame(g.game_key)}><strong>{shortNames[g.game_key]||g.game_name}</strong><small>{p.period==='limited'?r.limited+' 可做':p.period==='daily'?r.daily.done+'/'+r.daily.total:r.weekly.done+'/'+r.weekly.total}</small></button>})}
