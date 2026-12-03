@@ -1,4 +1,4 @@
-/* global document */
+/* global document, window, getComputedStyle */
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { URL, pathToFileURL } from 'node:url'
