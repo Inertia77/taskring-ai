@@ -217,6 +217,44 @@ export async function appendOrbitTime(uid:string,draft:TimeDraft){
   return confirmed
 }
 
+
+export type TimeChange={original:TimeLog;replacement?:TimeLog;deletedAt:string}
+export function correctTimeLog(original:TimeLog,draft:{id:string;title:string;start:number;end:number},now=Date.now()):TimeLog{
+  if(!draft.id||draft.id===original.id)throw new Error('更正记录必须使用新 ID')
+  const normalized=buildTimeLog({...draft,category:'life',source:'manual'},now)
+  // Retain original task, source, category and any legacy metadata; only change time/title and derived fields.
+  return {...original,id:draft.id,title:normalized.title,started_at:normalized.started_at,ended_at:normalized.ended_at,duration_minutes:normalized.duration_minutes,duration_seconds:normalized.duration_seconds,cycle:normalized.cycle,day_id:normalized.day_id}
+}
+export function planTimeChange(state:Pick<Execution,'time_logs'|'time_logs_deleted'|'revision'>,change:TimeChange){
+  const {original,replacement,deletedAt}=change
+  if(!original.id||!Number.isFinite(Date.parse(deletedAt)))throw new Error('无效的历史操作')
+  if(replacement){
+    const expected=correctTimeLog(original,{id:replacement.id,title:replacement.title,start:Date.parse(replacement.started_at),end:Date.parse(replacement.ended_at)})
+    if(canonicalConfig(expected)!==canonicalConfig(replacement))throw new Error('更正内容不一致')
+  }
+  const logs=state.time_logs||[],deleted=state.time_logs_deleted||{}
+  const current=logs.find(l=>l.id===original.id),next=replacement&&logs.find(l=>l.id===replacement.id)
+  if(deleted[original.id]){
+    if(current||replacement&&(!next||deleted[replacement.id]||canonicalConfig(next)!==canonicalConfig(replacement)))throw new Error('原记录已被删除或更正，请刷新核对')
+    return null
+  }
+  if(!current||canonicalConfig(current)!==canonicalConfig(original))throw new Error('原记录已在其他终端变化，请刷新后重新编辑')
+  if(replacement&&(next||deleted[replacement.id]))throw new Error('更正记录 ID 冲突，请刷新核对')
+  return {p_expected_revision:state.revision,p_state_meta:{},p_time_logs:replacement?[replacement]:null,p_time_logs_deleted:{[original.id]:deletedAt}}
+}
+export async function changeOrbitTime(uid:string,change:TimeChange){
+  await owner(uid)
+  const state=await rpc<Execution>('get_taskring_execution_delta',{p_since:null})
+  const patch=planTimeChange(state,change)
+  if(patch){await owner(uid);await rpc('save_taskring_execution_delta',patch)}
+  await owner(uid)
+  const readback=await rpc<Execution>('get_taskring_execution_delta',{p_since:null})
+  if(planTimeChange(readback,change)!==null)throw new Error('历史操作尚未回读确认，请保留当前操作重试')
+  const confirmed=await loadOrbit(uid)
+  if(confirmed.logs?.some(l=>l.id===change.original.id)||change.replacement&&!confirmed.logs?.some(l=>canonicalConfig(l)===canonicalConfig(change.replacement)))throw new Error('账本已变化，请刷新核对')
+  return confirmed
+}
+
 export async function saveOrbitConfigPatch(uid:string,baseline:Workspace,input:unknown){
  await owner(uid)
  const current=await rpc<Workspace>('get_taskring_workspace_head')

@@ -70,3 +70,5 @@
  .or-ops-metrics b{font-size:13px}
  .or-ops-metrics i,.or-ops-count-caption{grid-column:1/-1}
 }
+
+.or-history-actions{display:flex;gap:4px;flex:none}.or-history-actions button{min-height:44px;padding:5px 8px;font-size:12px}.or-history-actions button:last-child{color:#eab0a8;border-color:#69505a}.or-time-record{flex-wrap:wrap}.or-time-record>span{min-width:0}.or-time-record>span strong{overflow-wrap:anywhere}@media(max-width:360px){.or-history-actions{margin-left:auto}.or-time-record>span{min-width:105px}}
