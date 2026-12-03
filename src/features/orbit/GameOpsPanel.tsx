@@ -48,11 +48,13 @@ export function GameOpsPanel(p:Props){
  return <section className="or-games or-ops-v2" data-single={!!selected}>
   <div className="or-ops-controls">
    <div className="or-ops-tier" role="group" aria-label="游戏分级">{[1,2,3,4].map(t=><button key={t} data-tier={t} title={tierDescriptions[t]} aria-pressed={p.tier===t} onClick={()=>{if(t!==p.tier)setExpandedTier(null);p.onTier(t)}}>{tierNames[t]}</button>)}</div>
+   <div className="or-ops-game-row">
    <div className="or-ops-picker" role="group" aria-label="选择游戏">
     <button aria-pressed={!selected} onClick={()=>pickGame('')}>全部</button>
     {(expanded?games:compactGames).map(g=>{const r=gameProgress(p.confirmed.actions.filter(a=>a.game===g.game_key));return <button key={g.game_key} aria-label={'选择 '+g.game_name} title={g.game_name} aria-pressed={selected===g.game_key} onClick={()=>pickGame(g.game_key)}><strong>{shortNames[g.game_key]||g.game_name}</strong><small>{p.period==='limited'?r.limited+' 可做':p.period==='daily'?r.daily.done+'/'+r.daily.total:r.weekly.done+'/'+r.weekly.total}</small></button>})}
    </div>
    {games.length>compactGameCount&&<button className="or-ops-expand" aria-expanded={expanded} onClick={()=>setExpandedTier(expanded?null:p.tier)}>{expanded?'收起游戏':'更多游戏 · '+(games.length-compactGameCount)}</button>}
+   </div>
    <div className="or-ops-period" role="group" aria-label="任务类型">{(['daily','weekly','limited'] as const).map(x=><button key={x} aria-pressed={p.period===x} onClick={()=>p.onPeriod(x)}>{periods[x]}{x==='limited'&&stats.limited>0?' '+stats.limited:''}</button>)}<button aria-label="搜索与筛选" aria-expanded={more} data-filter-active={hasSearch||undefined} onClick={()=>setMore(v=>!v)}>⌕ 筛选{hasSearch?' ·':''}</button></div>
    {more&&<div className="or-ops-more"><div className="or-search"><input aria-label="搜索当前任务" placeholder="搜索当前范围…" value={p.search} onChange={e=>p.onSearch(e.target.value)}/>{hasSearch&&<button onClick={()=>p.onSearch('')}>清除</button>}</div><button onClick={p.onConfig}>游戏配置</button></div>}
    {!more&&hasSearch&&<div className="or-ops-filter-summary"><span>正在筛选：{p.search.trim()}</span><button onClick={()=>p.onSearch('')}>清除筛选</button></div>}
