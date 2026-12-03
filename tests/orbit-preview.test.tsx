@@ -8,11 +8,13 @@ describe('ORBIT preview',()=>{
  it('completes a task, hides it, and can undo across navigation',()=>{
   window.scrollTo=vi.fn()
   render(<QueryClientProvider client={new QueryClient()}><OrbitApp demo/></QueryClientProvider>)
+  fireEvent.click(screen.getByRole('button',{name:/查看今日行动/}))
   fireEvent.click(screen.getByRole('checkbox',{name:/处理重要事务/}))
   expect(screen.queryByRole('checkbox',{name:/处理重要事务/})).toBeNull()
   fireEvent.click(screen.getByRole('button',{name:'作战'}))
   fireEvent.click(screen.getByRole('button',{name:'撤销'}))
   fireEvent.click(screen.getByRole('button',{name:'星环'}))
+  fireEvent.click(screen.getByRole('button',{name:/查看今日行动/}))
   expect((screen.getByRole('checkbox',{name:/处理重要事务/}) as HTMLInputElement).checked).toBe(false)
  })
  it('selects a game directly with stable five-item navigation',()=>{

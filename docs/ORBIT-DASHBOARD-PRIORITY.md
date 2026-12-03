@@ -1,0 +1,3 @@
+# Dashboard and priority
+
+Home becomes statistics-first, with separate Today action drilldown and direct per-tier period links. Counts use confirmed projection and include all configured S/A/B/D games, including zero-task games; no changes to routine eligibility or completion keys. Nonoptional S/life tasks visually gold, A regular distinct, optional subdued, limited/blocked separate. Long notes are collapsed by default; primary, conversation, archive and inline note HTTP(S) URLs preserved, deduplicated, rendered safely. Links do not invoke AI. Production configuration audited read-only (24 task definitions, 10 long notes and note URLs, 8 conversation URLs, 10 archive URLs, 3/4/3/6 S/A/B/D games). No DB/Classic writes.
