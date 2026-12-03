@@ -1,7 +1,7 @@
 import {useState} from 'react'
 import {correctTimeLog,type TimeLog,type TimeChange} from './orbitData'
 import {timeLabels} from './timeOrbitModel'
-const jst=(value:string)=>new Date(Date.parse(value)+9*3600000).toISOString().slice(0,19)
+const jst=(value:string)=>Number.isFinite(Date.parse(value))?new Date(Date.parse(value)+9*3600000).toISOString().slice(0,19):''
 export function TimeHistoryEditor({log,mode,busy,onClose,onCommit}:{log:TimeLog;mode:'edit'|'delete';busy:boolean;onClose:()=>void;onCommit:(change:TimeChange)=>Promise<void>}){
  const [title,setTitle]=useState(log.title),[start,setStart]=useState(()=>jst(log.started_at)),[end,setEnd]=useState(()=>jst(log.ended_at))
  const [attempt,setAttempt]=useState<TimeChange|null>(null),[saving,setSaving]=useState(false),[error,setError]=useState('')
