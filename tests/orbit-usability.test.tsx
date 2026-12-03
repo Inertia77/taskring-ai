@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
+import {useState} from 'react'
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query'
 import {render,fireEvent,screen,cleanup} from '@testing-library/react'
 import {afterEach,describe,it,expect,vi} from 'vitest'
 import {OrbitApp} from '../src/features/orbit/OrbitApp'
+import {GameOpsPanel} from '../src/features/orbit/GameOpsPanel'
+import {demoOrbit} from '../src/features/orbit/orbitData'
 import {readDeckPrefs,saveDeckPrefs,defaults} from '../src/features/orbit/deckPrefs'
 afterEach(()=>{cleanup();vi.restoreAllMocks();localStorage.clear();window.history.replaceState(null,'',window.location.pathname+window.location.search)})
 function setup(){window.scrollTo=vi.fn();return render(<QueryClientProvider client={new QueryClient()}><OrbitApp demo/></QueryClientProvider>)}
@@ -33,6 +36,48 @@ describe('ORBIT 2 command deck',()=>{
   expect(screen.getByRole('heading',{name:'绝区零'})).toBeTruthy()
   expect(screen.queryByRole('heading',{name:'鸣潮'})).toBeNull()
   expect(screen.getByRole('button',{name:'完成剩余 1 项常规'})).toBeTruthy()
+ })
+ it('shows all four tiers directly and keeps each tier’s game selection',()=>{
+  setup();fireEvent.click(screen.getByRole('button',{name:'作战'}))
+  fireEvent.click(screen.getByRole('button',{name:'选择 鸣潮'}))
+  fireEvent.click(screen.getByRole('button',{name:'D 观察'}))
+  expect(screen.getByRole('button',{name:'D 观察'}).getAttribute('aria-pressed')).toBe('true')
+  expect(screen.getByText('此等级暂无游戏。')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button',{name:'A 余力'}))
+  fireEvent.click(screen.getByRole('button',{name:'选择 阴阳师'}))
+  fireEvent.click(screen.getByRole('button',{name:'S 核心'}))
+  expect(screen.getByRole('button',{name:'选择 鸣潮'}).getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(screen.getByRole('button',{name:'A 余力'}))
+  expect(screen.getByRole('button',{name:'选择 阴阳师'}).getAttribute('aria-pressed')).toBe('true')
+ })
+ it('returns to a compact picker without hiding the selected overflow game',()=>{
+  const data=demoOrbit()
+  data.games.push({game_key:'azur_promilia',game_name:'蓝色星原：旅谣',play_tier:2,sort_order:7})
+  function Picker(){
+   const [game,setGame]=useState('')
+   return <GameOpsPanel data={data} confirmed={data} tier={2} game={game} period="daily" search="" showDone={false}
+    onTier={()=>{}} onGame={setGame} onPeriod={()=>{}} onSearch={()=>{}} onShowDone={()=>{}} onConfig={()=>{}}
+    matches={()=>true} visible={a=>a} canAct={()=>true} apply={()=>{}} rows={()=>null}/>
+  }
+  render(<Picker/>)
+  expect(screen.queryByRole('button',{name:'选择 蓝色星原：旅谣'})).toBeNull()
+  fireEvent.click(screen.getByRole('button',{name:/更多游戏/}))
+  fireEvent.click(screen.getByRole('button',{name:'选择 蓝色星原：旅谣'}))
+  expect(screen.getByRole('button',{name:'选择 蓝色星原：旅谣'}).getAttribute('aria-pressed')).toBe('true')
+  expect(screen.getByRole('button',{name:/更多游戏/}).getAttribute('aria-expanded')).toBe('false')
+  expect(screen.getByRole('group',{name:'选择游戏'}).querySelectorAll('button')).toHaveLength(4)
+ })
+ it('exposes an active search after closing filters and clears it explicitly',()=>{
+  setup();fireEvent.click(screen.getByRole('button',{name:'作战'}))
+  const filters=screen.getByRole('button',{name:'搜索与筛选'})
+  fireEvent.click(filters)
+  fireEvent.change(screen.getByRole('textbox',{name:'搜索当前任务'}),{target:{value:'绝区零'}})
+  fireEvent.click(filters)
+  expect(filters.getAttribute('aria-expanded')).toBe('false')
+  expect(screen.getByText('正在筛选：绝区零')).toBeTruthy()
+  expect(screen.queryByRole('heading',{name:'鸣潮'})).toBeNull()
+  fireEvent.click(screen.getByRole('button',{name:'清除筛选'}))
+  expect(screen.getByRole('heading',{name:'鸣潮'})).toBeTruthy()
  })
  it('keeps completed visibility independent in today and games',()=>{
   setup()
