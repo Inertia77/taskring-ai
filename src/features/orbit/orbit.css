@@ -238,3 +238,8 @@
  .or-ops-controls{gap:5px 12px}
  .or-ops-controls .or-ops-tier button,.or-ops-controls .or-ops-period button{min-width:80px}
 }
+
+@media(min-width:1200px){
+ .or-ops-controls:has(>.or-ops-more)>.or-ops-more,.or-ops-controls:has(>.or-ops-filter-summary)>.or-ops-filter-summary{grid-column:1;grid-row:3}
+ .or-ops-controls:has(>.or-ops-more)>.or-ops-metrics,.or-ops-controls:has(>.or-ops-filter-summary)>.or-ops-metrics{grid-column:2;grid-row:3;justify-self:end}
+}
