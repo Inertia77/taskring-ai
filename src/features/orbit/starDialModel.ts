@@ -1,0 +1,18 @@
+import type {Domain,OrbitData} from './orbitData'
+import {executionStats,gameProgress} from './orbitStats'
+export const dialDomains=[{key:'事务',color:'#82c9ff'},{key:'成长',color:'#baa5fc'},{key:'生活',color:'#72dbbc'}] as const
+export const dialTiers=[{key:1,label:'S',color:'#f0cc86'},{key:2,label:'A',color:'#bba1fc'},{key:3,label:'B',color:'#82bff2'},{key:4,label:'D',color:'#70d1b7'}] as const
+export function dialProgress(data:OrbitData){
+ const required=data.actions.filter(a=>a.required&&!a.optional)
+ const core=executionStats(required)
+ const domains=dialDomains.map(d=>({...d,...executionStats(required.filter(a=>a.domain===d.key as Domain))}))
+ const tiers=dialTiers.map(t=>{const rows=data.actions.filter(a=>a.domain==='游戏'&&a.tier===t.key),stats=gameProgress(rows);return {...t,...stats.daily,ready:stats.limited,blocked:stats.blockedLimited,urgent:stats.urgent.length}})
+ return {core,domains,tiers}
+}
+export function fraction(done:number,total:number){return total>0&&Number.isFinite(total)&&Number.isFinite(done)?Math.max(0,Math.min(1,done/total)):0}
+export function dialPoint(radius:number,angle:number){const rad=angle*Math.PI/180;return {x:120+Math.sin(rad)*radius,y:120-Math.cos(rad)*radius}}
+export function dialArc(radius:number,start:number,span:number){
+ if(!Number.isFinite(span)||span<=0)return ''
+ const end=Math.min(359.999,span),a=dialPoint(radius,start),b=dialPoint(radius,start+end)
+ return 'M '+a.x+' '+a.y+' A '+radius+' '+radius+' 0 '+(end>180?1:0)+' 1 '+b.x+' '+b.y
+}

@@ -1,0 +1,41 @@
+import {useEffect,useId,useState} from 'react'
+import type {Domain,OrbitData} from './orbitData'
+import {dialProgress,dialArc,dialPoint,fraction} from './starDialModel'
+import {ledgerEvent,manualKey,readLedger,readRunning,timerKey} from './ledgerStorage'
+type Props={data:OrbitData;compact:boolean;uid:string;demo:boolean;pending:number;urgent:number;onToday:(domain:Domain|'全部')=>void;onGame:(tier:number,period:'daily'|'limited')=>void;onTime:()=>void}
+export function StarDial({data,compact,uid,demo,pending,urgent,onToday,onGame,onTime}:Props){
+ const id=useId().replace(/:/g,'')
+ const {core,domains,tiers}=dialProgress(data)
+ const pct=Math.round(fraction(core.done,core.total)*100)
+ const [timer,setTimer]=useState<'running'|'draft'|'idle'>('idle')
+ useEffect(()=>{const refresh=()=>{const r=readRunning(timerKey(uid,demo),demo);setTimer(r&&r.end===undefined?'running':r||readLedger(manualKey(uid,demo),demo)?'draft':'idle')};refresh();window.addEventListener(ledgerEvent,refresh);window.addEventListener('storage',refresh);window.addEventListener('focus',refresh);return()=>{window.removeEventListener(ledgerEvent,refresh);window.removeEventListener('storage',refresh);window.removeEventListener('focus',refresh)}},[uid,demo])
+ const sector=(radius:number,start:number,span:number,color:string,ratio:number,width:number)=><g fill="none">
+  <path d={dialArc(radius,start,span)} stroke={color} strokeWidth={width} opacity=".13"/>
+  <path d={dialArc(radius,start,span)} stroke={color} strokeWidth="0.8" opacity=".65"/>
+  {ratio>0&&<><path className="or-hud-progress-glow" d={dialArc(radius,start,span*ratio)} stroke={color} strokeWidth={width+4} opacity=".17"/><path className="or-hud-progress" d={dialArc(radius,start,span*ratio)} stroke={color} strokeWidth={width-2} strokeLinecap="round"/></>}
+ </g>
+ const statuses=[{label:'临期',value:urgent,color:urgent?'#f1a68b':'#536d85',action:()=>onGame(tiers.find(t=>t.urgent)?.key||1,'limited')},{label:'待同步',value:pending,color:pending?'#efd18f':'#536d85',action:undefined},{label:'计时',value:timer==='running'?'运行':timer==='draft'?'待确认':'空闲',color:timer==='running'?'#7ce0d6':timer==='draft'?'#efd18f':'#536d85',action:onTime}]
+ return <div className={'or-hud-dial'+(compact?' is-compact':' is-expanded')}>
+  <svg className="or-hud-svg" viewBox="0 0 240 240" role="img" aria-label={'核心完成 '+core.done+'/'+core.total}>
+   <defs><radialGradient id={id+'bg'}><stop stopColor="#243c58"/><stop offset=".55" stopColor="#101e34"/><stop offset="1" stopColor="#0a1324"/></radialGradient><radialGradient id={id+'core'} cx=".38" cy=".3"><stop stopColor="#314a63"/><stop offset="1" stopColor="#0c1a2c"/></radialGradient><linearGradient id={id+'gold'}><stop stopColor="#b58d50"/><stop offset=".5" stopColor="#ffe6af"/><stop offset="1" stopColor="#e9b96c"/></linearGradient></defs>
+   <circle cx="120" cy="120" r="115" fill={'url(#'+id+'bg)'}/>
+   {Array.from({length:45},(_,i)=><circle key={i} cx={(i*37.71+7)%226+7} cy={(i*i*19.17+13)%226+7} r={i%13===0?.95:.45} fill="#d3e8ff" opacity={.08+i%5*.06}/>)}
+   <g fill="none" stroke="#5d7e9e"><circle cx="120" cy="120" r="113" strokeOpacity=".42"/><circle cx="120" cy="120" r="105" strokeOpacity=".22" strokeDasharray="1 4"/><circle cx="120" cy="120" r="78" strokeOpacity=".25"/><circle cx="120" cy="120" r="51" strokeOpacity=".3"/></g>
+   {Array.from({length:72},(_,i)=>{const a=dialPoint(i%6===0?109:111,i*5),b=dialPoint(115,i*5);return <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={i%6===0?'#a6c5dd':'#49657e'} strokeWidth={i%6===0?1.2:.65}/>})}
+   {tiers.map((t,i)=>{const start=i*90+5,angle=start+40,p=dialPoint(98,angle),progressTier=t.key<=2,ratio=progressTier?fraction(t.done,t.total):0;return <g key={t.key} className="or-hud-sector" onClick={()=>onGame(t.key,progressTier?'daily':'limited')}><title>{t.label} · {progressTier?(t.total?t.done+'/'+t.total:'无常规配置'):t.ready+' 项可执行限时'}</title>{sector(90,start,80,t.color,ratio,10)}
+    {!progressTier&&t.ready>0&&<path d={dialArc(90,start,80)} stroke={t.color} fill="none" strokeWidth="2" strokeDasharray="2 6" opacity=".9"/>}
+    <path d={dialArc(90,start,80)} stroke="transparent" strokeWidth="23" fill="none"/>
+    <text x={p.x} y={p.y+4} textAnchor="middle" fill={t.color} fontSize="12" fontWeight="750">{t.label}</text>
+   </g>})}
+   {domains.map((d,i)=>{const start=i*120-55,p=dialPoint(65,start+54);return <g key={d.key} className="or-hud-sector" onClick={()=>onToday(d.key)}><title>{d.key} · {d.done}/{d.total}</title>{sector(64,start,108,d.color,fraction(d.done,d.total),10)}<path d={dialArc(64,start,108)} stroke="transparent" fill="none" strokeWidth="22"/><rect x={p.x-16} y={p.y-8} width="32" height="16" rx="5" fill="#0d1a2b" stroke={d.color} strokeOpacity=".6"/><text x={p.x} y={p.y+3.7} fill={d.color} fontSize="10" fontWeight="700" textAnchor="middle">{d.key}</text></g>})}
+   <g className="or-hud-sector" onClick={()=>onToday('全部')}><title>查看今日行动</title>
+    <circle cx="120" cy="120" r="46" fill={'url(#'+id+'core)'} stroke="#668098" strokeWidth=".7"/>
+    <circle cx="120" cy="120" r="42" fill="none" stroke="#526073" strokeWidth="3"/>
+    {pct>0&&<circle className="or-hud-progress" cx="120" cy="120" r="42" fill="none" stroke={'url(#'+id+'gold)'} strokeWidth="3.5" strokeLinecap="round" strokeDasharray={fraction(core.done,core.total)*2*Math.PI*42+' '+2*Math.PI*42} transform="rotate(-90 120 120)"/>}
+    <text x="120" y="103" fill="#bbcee1" fontSize="10" textAnchor="middle">今日必做</text><text x="120" y="128" fill="#ffe4ac" fontWeight="750" fontSize="27" textAnchor="middle">{core.total?pct+'%':'—'}</text><text x="120" y="143" fill="#c3d4e5" fontSize="10" textAnchor="middle">{core.done}/{core.total} 已确认</text>
+   </g>
+   {statuses.map((s,i)=>{const angle=90+i*120,p=dialPoint(113,angle);return <g key={s.label} onClick={s.action} className={s.action?'or-hud-sector':undefined}><title>{s.label+' '+s.value}</title><circle cx={p.x} cy={p.y} r="5" fill="#0a1424" stroke={s.color}/><circle cx={p.x} cy={p.y} r="2.5" fill={s.color}/></g>})}
+  </svg>
+  {!compact&&<div className="or-hud-legend"><div className="or-hud-legend-group"><small>内环 · 今日必做</small>{domains.map(d=><button key={d.key} onClick={()=>onToday(d.key)}><i style={{background:d.color}}/>{d.key}<b>{d.total?d.done+'/'+d.total:'—'}</b></button>)}</div><div className="or-hud-legend-group"><small>外环 · 游戏态势</small>{tiers.map(t=><button key={t.key} onClick={()=>onGame(t.key,t.key<=2?'daily':'limited')}><i style={{background:t.color}}/>{t.label}<b>{t.key<=2?(t.total?t.done+'/'+t.total:'—'):t.ready+' 限时'}</b></button>)}</div><div className="or-hud-state-legend">{statuses.map(s=><span key={s.label}><i style={{background:s.color}}/>{s.label} {s.value}</span>)}</div></div>}
+ </div>
+}

@@ -1,0 +1,3 @@
+# ORBIT 04
+
+Preserve accepted ORBIT 03 game matrix, task groups, and data semantics. A nested HUD dial uses a gold confirmed required center, inner domain arcs, outer S/A daily progress, and B/D dashed actionable limited markers (not fabricated completion percentages). Status nodes reflect pending sync, urgent deadlines, actual local timer/draft. Click sectors for direct navigation; existing native dashboard buttons and expanded keyboard-accessible legend duplicate these routes. Compact and expanded layouts preserve prior preferences, 360/390 first-screen game matrix requirement, and four viewport acceptance. No Classic or production database changes. The center counts shared cyclic required tasks, not separate native plans.
