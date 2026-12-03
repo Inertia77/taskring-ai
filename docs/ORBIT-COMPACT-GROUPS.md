@@ -1,0 +1,3 @@
+# Compact group cards
+
+Preserves approved ORBIT 03 dashboard. Game and life groups show up to three priority rows at first, explicit remaining count and expand all, plus an independent group collapse control. Optional tasks retain disclosure. Search forces matching rows visible. Batch operations retain prior full filtered scope, confirmation explicitly includes collapsed regular tasks. Common links remain directly visible, note and extra-links summaries share a row. On wide desktop, selected game and Today groups use two task columns. Tests cover bounded preview, expand, collapse, and search; synthetic browser checks long weekly group at four viewport widths. No production or Classic changes.
