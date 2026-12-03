@@ -1,9 +1,11 @@
 import {useMemo,useState} from 'react'
-import type {OrbitData} from './orbitData'
+import type {OrbitData,TimeChange,TimeLog} from './orbitData'
+import {TimeHistoryEditor} from './TimeHistoryEditor'
 import {businessDate} from './orbitData'
 import {projectTimeDay,projectTimeRange,dateShift,durationLabel,jstClock,timeLabels,categoryColor} from './timeOrbitModel'
 const DAY=86400000
-export function TimeOrbit({data}:{data?:OrbitData}){
+export function TimeOrbit({data,busy=false,canEdit=false,onChangeLog}:{data?:OrbitData;busy?:boolean;canEdit?:boolean;onChangeLog?:(change:TimeChange)=>Promise<void>}){
+ const [editing,setEditing]=useState<{log:TimeLog;mode:'edit'|'delete'}|null>(null)
  const today=data?.date||businessDate(),[date,setDate]=useState(''),[range,setRange]=useState<1|7|30>(1)
  const chosen=date||today
  const logs=data?.logs
@@ -29,7 +31,8 @@ export function TimeOrbit({data}:{data?:OrbitData}){
  {overlap>0&&<p className="or-muted">橙色为同时存在多条记录的时段；覆盖时长按并集计算，分类记录合计可能重复。</p>}
  <p className="or-muted">业务日为 04:00 至次日 04:00；跨日记录按实际交集拆分，不修改原账本。未记录时间不推断为任何活动。</p>
  </section>
- {range===1&&<section className="or-panel"><h3>当日记录 · {model.records.length} 项</h3>{model.records.length?model.records.slice().reverse().map(r=><div className="or-task or-time-record" key={r.log.id}><i style={{background:categoryColor(r.log.category)}}/><span><strong>{r.log.title}</strong><small>{jstClock(r.from)}–{jstClock(r.to)} · {durationLabel(r.to-r.from)}{r.clipped?' · 跨业务日':''}</small></span></div>):<p className="or-muted">暂无记录</p>}</section>}
- <p className="or-muted">新旧终端共用原时间记录；历史更正或删除仍在 Classic 中执行。</p>
+ {range===1&&<section className="or-panel"><h3>当日记录 · {model.records.length} 项</h3>{model.records.length?model.records.slice().reverse().map(r=><div className="or-task or-time-record" key={r.log.id}><i style={{background:categoryColor(r.log.category)}}/><span><strong>{r.log.title}</strong><small>{jstClock(r.from)}–{jstClock(r.to)} · {durationLabel(r.to-r.from)}{r.clipped?' · 跨业务日':''}</small></span>{onChangeLog&&<div className="or-history-actions"><button disabled={!canEdit||busy} onClick={()=>setEditing({log:r.log,mode:'edit'})}>更正</button><button disabled={!canEdit||busy} onClick={()=>setEditing({log:r.log,mode:'delete'})}>删除</button></div>}</div>):<p className="or-muted">暂无记录</p>}</section>}
+ <p className="or-muted">新旧终端共用原时间记录。{canEdit?'更正或删除会同步至共享账本。':'联网并读取最新账本后可更正或删除。'}</p>
+ {editing&&onChangeLog&&<TimeHistoryEditor key={editing.log.id+editing.mode} log={editing.log} mode={editing.mode} busy={busy||!canEdit} onClose={()=>setEditing(null)} onCommit={onChangeLog}/>}
  </>
 }
