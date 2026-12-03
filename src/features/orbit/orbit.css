@@ -103,3 +103,52 @@
 .or-command-hero:has(.or-hud-dial){background:radial-gradient(ellipse at 30% 50%,#172a43,#0b1627 78%);border-color:#3c536c;position:relative}.or-hud-console{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:6px}.or-hud-dial{min-width:0;display:grid;align-items:center;gap:4px}.or-hud-dial .or-hud-svg{width:100%;height:auto;max-height:150px;display:block}.or-hud-sector{cursor:pointer}.or-hud-sector:hover{filter:brightness(1.18)}.or-hud-progress{animation:or-hud-reveal .32s ease-out}@keyframes or-hud-reveal{from{opacity:.25}to{opacity:1}}.or-hud-console-expanded{grid-template-columns:1fr}.or-hud-console-expanded .or-hud-dial .or-hud-svg{max-height:300px}.or-hud-console-expanded>.or-command-core-side{grid-template-columns:repeat(3,minmax(0,1fr))}.or-hud-console-expanded>.or-command-core-side button{display:grid;justify-items:start;min-height:48px;padding:4px 6px;gap:1px}.or-hud-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.or-hud-legend-group{display:grid;align-content:start;gap:3px}.or-hud-legend-group>small{font-size:10px;color:#adc3da;padding:2px 4px}.or-hud-legend-group button{display:flex;justify-content:flex-start;padding:4px 7px;min-height:44px;font-size:12px;background:#14253b}.or-hud-legend-group b{margin-left:auto;color:#e0eaf3;font-variant-numeric:tabular-nums;font-size:12px}.or-hud-legend i{display:inline-block;width:7px;height:7px;border-radius:50%;flex:none}.or-hud-state-legend{grid-column:1/-1;display:flex;justify-content:space-around;flex-wrap:wrap;gap:5px;padding:4px;font-size:10px;color:#b7cce0}.or-hud-state-legend span{display:flex;align-items:center;gap:4px}.or-command-domains button[data-domain=事务] b{color:#82c9ff}.or-command-domains button[data-domain=成长] b{color:#baa5fc}.or-command-domains button[data-domain=生活] b{color:#72dbbc}
 @media(max-width:600px){.or-main:has(.or-hud-dial){padding-block:4px;gap:4px}.or-command-hero:has(.or-hud-dial){padding:4px 6px!important}.or-hud-dial .or-hud-svg{max-height:145px}.or-hud-console-expanded .or-hud-dial .or-hud-svg{max-height:280px}.or-command-hero:has(.or-hud-dial) .or-command-hero-head{margin-bottom:-2px}.or-command-hero:has(.or-hud-dial) .or-command-core-side button{min-height:44px;padding:3px 6px}.or-command-hero:has(.or-hud-dial) .or-command-core-side small{font-size:11px}.or-main:has(.or-hud-dial) .or-command-domains,.or-main:has(.or-hud-dial) .or-command-games{padding:5px!important}.or-main:has(.or-hud-dial) .or-command-tier{padding-bottom:1px}.or-main:has(.or-hud-dial) .or-command-game-table{gap:2px}}
 @media(min-width:850px){.or-main:has(.or-hud-dial){grid-template-columns:minmax(320px,430px) minmax(0,1fr);gap:12px}.or-command-hero:has(.or-hud-dial){position:sticky;top:12px}.or-hud-console{grid-template-columns:1fr}.or-hud-dial .or-hud-svg{max-height:300px}.or-hud-console-expanded .or-hud-dial .or-hud-svg{max-height:360px}.or-hud-console>.or-command-core-side{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.or-hud-console>.or-command-core-side button{display:grid;justify-items:start;min-height:56px;padding:6px}.or-hud-console>.or-command-core-side b{font-size:22px}}
+
+/* ORBIT 05: compact command surfaces; preserve 44px touch targets and task semantics. */
+.or-ops-v2,.or-ops-card,.or-group-window,.or-group-body{min-width:0}
+.or-ops-card-head>span:nth-child(2){min-width:0}
+.or-ops-card-head h3,.or-ops-card-head small{overflow-wrap:anywhere}
+.or-ops-card-head button,.or-group-toggle{flex-shrink:0}
+.or-ops-card .or-task label>span{min-width:0;overflow-wrap:anywhere}
+.or-ops-card .or-task-wrap[data-priority=optional]{border-left:3px solid #51667c}
+.or-ops-card .or-task-wrap[data-priority=optional] .or-priority-label{color:#9eb3ca}
+.or-ops-card .or-task-wrap[data-priority=regular]:not([data-tier]) .or-priority-label{font-weight:650}
+.or-compact-group .or-group-body{gap:2px}
+.or-compact-group .or-lane h4{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.or-compact-group .or-lane h4 small{margin-left:auto;font-variant-numeric:tabular-nums}
+.or-compact-group .or-group-more{background:#182a40}
+.or-ops-toolbar{flex-wrap:wrap}
+.or-ops-toolbar .or-bulk{min-height:44px}
+.or-ops-controls .or-ops-picker button strong{line-height:1.25}
+@media(max-width:600px){
+ .or-ops-card.or-compact-group{padding:5px 6px!important}
+ .or-ops-card .or-group-header{gap:3px}
+ .or-ops-card .or-ops-card-head{gap:5px}
+ .or-ops-card .or-ops-card-head h3{font-size:14px;line-height:1.25;margin-bottom:1px}
+ .or-ops-card .or-ops-card-head small{font-size:10px;line-height:1.3}
+ .or-ops-card .or-mini-orbit{width:28px;height:28px;flex-shrink:0}
+ .or-ops-card .or-task-wrap .or-task label{gap:6px;padding-block:2px}
+ .or-ops-card .or-task strong{font-size:13px}
+ .or-ops-card .or-task-meta{font-size:10px}
+ .or-ops-card .or-group-more{padding-block:3px}
+ .or-ops-card .or-optional-group>summary{padding-block:2px}
+ .or-ops-controls .or-ops-metrics{gap:3px}
+}
+@media(min-width:850px){
+ .or-ops-v2{width:min(100%,1260px);align-items:start;gap:8px}
+ .or-ops-controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 10px}
+ .or-ops-controls>.or-ops-tier{grid-column:1;grid-row:1}
+ .or-ops-controls>.or-ops-period{grid-column:2;grid-row:1}
+ .or-ops-controls>.or-ops-picker,.or-ops-controls>.or-ops-expand,.or-ops-controls>.or-ops-more,.or-ops-controls>.or-ops-filter-summary,.or-ops-controls>.or-ops-metrics{grid-column:1/-1}
+ .or-ops-controls .or-ops-metrics>div{grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:3px}
+ .or-ops-controls .or-ops-metrics i,.or-ops-controls .or-ops-count-caption{grid-column:1/-1}
+ .or-ops-controls .or-ops-picker{grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}
+ .or-ops-card .or-task-list{min-width:0}
+ .or-main:has(.or-hud-dial){grid-template-columns:minmax(320px,400px) minmax(0,1fr);gap:10px}
+ .or-command-dashboard{gap:8px}
+ .or-command-domains,.or-command-games{padding:9px!important}
+}
+@media(min-width:1200px){
+ .or-ops-v2[data-single=false]{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .or-ops-v2[data-single=true]{width:min(100%,1260px)}
+}
