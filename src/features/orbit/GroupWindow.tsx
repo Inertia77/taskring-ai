@@ -1,0 +1,20 @@
+import {useId,useState,type ReactNode} from 'react'
+import type {Action} from './orbitData'
+export const GROUP_PREVIEW=3
+export function GroupWindow({title,header,items,secondary,secondaryCount=0,renderItems,forceExpanded=false}:{title:string;header:ReactNode;items:Action[];secondary?:ReactNode;secondaryCount?:number;renderItems:(items:Action[])=>ReactNode;forceExpanded?:boolean}){
+ const id=useId()
+ const [mode,setMode]=useState<'preview'|'all'|'collapsed'>('preview')
+ const collapsed=mode==='collapsed'&&!forceExpanded
+ const expanded=mode==='all'||forceExpanded
+ const shown=expanded?items:items.slice(0,GROUP_PREVIEW)
+ const extra=items.length-GROUP_PREVIEW
+ const total=items.length+secondaryCount
+ return <div className="or-group-window">
+  <div className="or-group-header">{header}{total>0&&!forceExpanded&&<button className="or-group-toggle" aria-label={(collapsed?'展开分组：':'收起分组：')+title} aria-expanded={!collapsed} aria-controls={id} onClick={()=>setMode(collapsed?'preview':'collapsed')}>{collapsed?'▸':'▾'}</button>}</div>
+  {collapsed?<div className="or-group-collapsed"><span>{items.filter(a=>!a.done).length} 项常规 / 当前事项未完成</span>{secondaryCount>0&&<span>{secondaryCount} 项可选</span>}</div>:<div className="or-group-body" id={id}>
+   {shown.length>0&&renderItems(shown)}
+   {extra>0&&!forceExpanded&&<button className="or-group-more" aria-label={(expanded?'精简分组：':'显示全部：')+title} aria-expanded={expanded} onClick={()=>setMode(expanded?'preview':'all')}>{expanded?'收起至前 '+GROUP_PREVIEW+' 项':'展开其余 '+extra+' 项'}<span>{expanded?items.length+' 项已显示':'当前 '+GROUP_PREVIEW+'/'+items.length}</span><b aria-hidden="true">{expanded?'⌃':'⌄'}</b></button>}
+   {secondary}
+  </div>}
+ </div>
+}

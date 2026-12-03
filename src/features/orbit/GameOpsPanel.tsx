@@ -1,4 +1,5 @@
 import {useState,type ReactNode} from 'react'
+import {GroupWindow} from './GroupWindow'
 import {gameProgress} from './orbitStats'
 import type {Action,OrbitData} from './orbitData'
 import type {DeckPeriod} from './deckPrefs'
@@ -31,7 +32,7 @@ export function GameOpsPanel(p:Props){
  const name=selectedGame?.game_name||tierNames[p.tier]+' · 全部游戏'
  const hasSearch=!!p.search.trim()
  const pickGame=(key:string)=>{p.onGame(key);setExpandedTier(null)}
- const bulk=(items:Action[],title:string)=>{if(!items.length)return;const gamesInBatch=[...new Set(items.map(a=>p.data.games.find(g=>g.game_key===a.game)?.game_name||a.game))];if(window.confirm('确认完成 '+title+' 的 '+items.length+' 项常规日常？\n'+gamesInBatch.join('、')+'\n仅处理当前游戏、筛选范围内的未完成常规任务。'))p.apply(items,true)}
+ const bulk=(items:Action[],title:string)=>{if(!items.length)return;const gamesInBatch=[...new Set(items.map(a=>p.data.games.find(g=>g.game_key===a.game)?.game_name||a.game))];if(window.confirm('确认完成 '+title+' 的 '+items.length+' 项常规日常？\n'+gamesInBatch.join('、')+'\n仅处理当前游戏、筛选范围内的未完成常规任务（包括收起的常规任务）。'))p.apply(items,true)}
  const metric=(label:string,x:{done:number;total:number})=><div><small>{label}</small><b>{x.done}/{x.total}</b><i><em style={{width:(x.total?x.done/x.total*100:0)+'%'}}/></i></div>
  const groups=(list:Action[])=>{
   if(p.period==='limited'){
@@ -43,7 +44,7 @@ export function GameOpsPanel(p:Props){
    return <div className="or-lane" key={lane} data-state={lane}><h4>{title} <small>{rr.length}</small></h4>{p.rows(rr)}</div>
   })
  }
- return <section className="or-games or-ops-v2">
+ return <section className="or-games or-ops-v2" data-single={!!selected}>
   <div className="or-ops-controls">
    <div className="or-ops-tier" role="group" aria-label="游戏分级">{[1,2,3,4].map(t=><button key={t} data-tier={t} aria-pressed={p.tier===t} onClick={()=>{if(t!==p.tier)setExpandedTier(null);p.onTier(t)}}>{tierNames[t]}</button>)}</div>
    <div className="or-ops-picker" role="group" aria-label="选择游戏">
@@ -59,6 +60,19 @@ export function GameOpsPanel(p:Props){
   <div className="or-ops-toolbar"><label><input type="checkbox" checked={p.showDone} onChange={e=>p.onShowDone(e.target.checked)}/> 已完成 {completedCount}</label>{p.period==='daily'&&<button className="or-bulk" disabled={!batch.length} onClick={()=>bulk(batch,name||'当前范围')}>完成剩余 {batch.length} 项常规</button>}{p.period==='limited'&&<small>{stats.urgent.length} 项临期 · {stats.blockedLimited} 项未就绪</small>}</div>
   {!games.length&&<p className="or-panel or-muted">此等级暂无游戏。</p>}
   {!!games.length&&!shown.length&&<p className="or-panel or-muted">{hasSearch?'当前范围没有匹配任务。':current.length?'当前范围未完成任务已清空。可展开已完成记录。':'当前范围暂无任务。'}</p>}
-  {games.filter(g=>!selected||g.game_key===selected).map(g=>{const rr=shown.filter(a=>a.game===g.game_key),all=current.filter(a=>a.game===g.game_key),done=confirmedScope.filter(a=>a.game===g.game_key&&a.period===p.period),r=gameProgress(done),gb=bulkCandidates(all,p.canAct);return rr.length?<section className="or-panel or-fleet-card or-ops-card" data-game={g.game_key} data-tier={p.tier} key={g.game_key}><div className="or-ops-card-head"><span className="or-mini-orbit" aria-hidden="true"><span>{g.game_key.slice(0,3).toUpperCase()}</span></span><span><h3>{g.game_name}</h3><small>{p.period==='limited'?r.limited+' 可执行 · '+r.blockedLimited+' 未就绪':(p.period==='daily'?r.daily.done+'/'+r.daily.total:r.weekly.done+'/'+r.weekly.total)+' 常规'}</small></span>{!selected&&p.period==='daily'&&gb.length>0&&<button onClick={()=>bulk(gb,g.game_name)}>完成 {gb.length}</button>}</div>{groups(rr)}</section>:null})}
+  {games.filter(g=>!selected||g.game_key===selected).map(g=>{
+   const rr=shown.filter(a=>a.game===g.game_key),all=current.filter(a=>a.game===g.game_key),done=confirmedScope.filter(a=>a.game===g.game_key&&a.period===p.period),r=gameProgress(done),gb=bulkCandidates(all,p.canAct)
+   const optional=p.period==='limited'?[]:rr.filter(a=>a.optional)
+   const primary=rr.filter(a=>p.period==='limited'||!a.optional).sort((a,b)=>{
+    if(p.period==='limited'){const rank=(x:Action)=>['ready','upcoming','verify','expired','done'].indexOf(x.opsState||(x.done?'done':x.disabled?'verify':'ready'));return rank(a)-rank(b)||(a.deadlineMs??Infinity)-(b.deadlineMs??Infinity)}
+    const lane=(x:Action)=>['must','sprint','steady','wait','optional'].indexOf(x.lane||'must')
+    return Number(a.done)-Number(b.done)||lane(a)-lane(b)
+   })
+   return rr.length?<section className="or-panel or-fleet-card or-ops-card or-compact-group" data-game={g.game_key} data-tier={p.tier} key={g.game_key+':'+p.period}>
+    <GroupWindow title={g.game_name} items={primary} secondaryCount={optional.length} forceExpanded={hasSearch}
+     header={<div className="or-ops-card-head"><span className="or-mini-orbit" aria-hidden="true"><span>{g.game_key.slice(0,3).toUpperCase()}</span></span><span><h3>{g.game_name}</h3><small>{p.period==='limited'?r.limited+' 可执行 · '+r.blockedLimited+' 未就绪':(p.period==='daily'?r.daily.done+'/'+r.daily.total:r.weekly.done+'/'+r.weekly.total)+' 常规'} · {rr.length} 项显示范围</small></span>{!selected&&p.period==='daily'&&gb.length>0&&<button onClick={()=>bulk(gb,g.game_name)}>完成 {gb.length}</button>}</div>}
+     renderItems={groups} secondary={optional.length>0?groups(optional):undefined}/>
+   </section>:null
+  })}
  </section>
 }

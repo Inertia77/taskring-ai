@@ -144,6 +144,7 @@ export function demoOrbit():OrbitData{
   const actions:Action[]=[{id:'a1',title:'确认今日安排',domain:'事务',period:'daily',required:true,optional:false,done:true},{id:'a2',title:'处理重要事务',note:'第一段说明：执行前阅读完整资料。\n第二段说明：保留原有链接。https://example.com/guide\n第三段说明：https://example.com/reference',links:[{label:'对话入口',url:'https://example.com/chat'},{label:'归档入口',url:'https://example.com/archive'}],domain:'事务',period:'daily',required:true,optional:false,done:false},{id:'l1',title:'语言学习',domain:'成长',period:'sequence',required:true,optional:false,done:false},{id:'l2',title:'知识学习',domain:'成长',period:'sequence',required:true,optional:false,done:false},{id:'f1',title:'生活改善',domain:'生活',period:'daily',required:true,optional:false,done:true}]
   for(const g of games)for(const [i,title] of ['每日签到与体力','每日常规挑战','本周挑战','当前限时活动'].entries())actions.push({id:g.game_key+i,title,domain:'游戏',period:i<2?'daily':i===2?'weekly':'limited',required:g.play_tier===1&&i<2,optional:i===3,done:i===0,game:g.game_key,tier:g.play_tier,lane:i<2?'must':i===2?'sprint':undefined,note:i===3?'示例活动 · 剩余 3 天':undefined})
   actions.push({id:'demo-optional',title:'示例可选任务',domain:'事务',period:'daily',required:false,optional:true,done:false},{id:'zzz-opt',title:'可选额外挑战',domain:'游戏',period:'daily',required:false,optional:true,done:false,game:'zzz',tier:1,lane:'optional'})
+  for(let i=1;i<=7;i++)actions.push({id:'zzz-week-preview-'+i,title:'周常示例 '+i,domain:'游戏',period:'weekly',required:false,optional:false,done:false,game:'zzz',tier:1,lane:'sprint'})
   return {actions,games,date:businessDate(),revision:0}
 }
 
