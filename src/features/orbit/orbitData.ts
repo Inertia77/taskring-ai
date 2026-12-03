@@ -145,7 +145,12 @@ export function demoOrbit():OrbitData{
   for(const g of games)for(const [i,title] of ['每日签到与体力','每日常规挑战','本周挑战','当前限时活动'].entries())actions.push({id:g.game_key+i,title,domain:'游戏',period:i<2?'daily':i===2?'weekly':'limited',required:isRequiredRoutineTier(g.play_tier)&&i<2,optional:i===3,done:i===0,game:g.game_key,tier:g.play_tier,lane:i<2?'must':i===2?'sprint':undefined,note:i===3?'示例活动 · 剩余 3 天':undefined})
   actions.push({id:'demo-optional',title:'示例可选任务',domain:'事务',period:'daily',required:false,optional:true,done:false},{id:'zzz-opt',title:'可选额外挑战',domain:'游戏',period:'daily',required:false,optional:true,done:false,game:'zzz',tier:1,lane:'optional'})
   for(let i=1;i<=7;i++)actions.push({id:'zzz-week-preview-'+i,title:'周常示例 '+i,domain:'游戏',period:'weekly',required:false,optional:false,done:false,game:'zzz',tier:1,lane:'sprint'})
-  return {actions,games,date:businessDate(),revision:0}
+  const refs:RefGroup[]=[
+    {id:'demo-core',title:'核心入口',items:[{id:'demo-ref1',title:'示例管理入口',url:'https://example.com/management'},{id:'demo-ref2',title:'示例研究资料与知识管理中心',url:'https://example.com/research'},{id:'demo-ref3',title:'示例资料',url:'https://example.com/library',note:'示例备注：完整保留'},{id:'demo-ref4',title:'示例未配置链接'}]},
+    {id:'demo-life',title:'生活与规划',items:[{id:'demo-ref5',title:'示例生活规划',url:'https://example.com/life'}]},
+    {id:'demo-study',title:'学习与成长',items:[{id:'demo-ref6',title:'示例学习资料',url:'https://example.com/study'}]},
+  ]
+  return {actions,games,date:businessDate(),revision:0,refs}
 }
 
 export type TaskDraft={title:string;mode:'daily'|'scheduled'|'weekly';days:number[];optional:boolean;domain:Domain;url:string}
