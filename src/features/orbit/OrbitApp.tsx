@@ -63,7 +63,7 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
   const [quickWrites,setQuickWrites]=useState<QuickWrite[]>([])
   const baseData=demo?sample:query.data??(!online?cached:undefined)
   const projected=baseData?projectPending(baseData,pending):undefined
-  const data=projected?quickWrites.reduce((state,w)=>w.date!==state.date?state:{...state,actions:state.actions.map(a=>{if(!w.actions.some(x=>x.id===a.id))return a;if(w.stepKey){const changes=stepChanges(a,w.stepKey,w.value);return {...a,done:changes[a.id]??a.done,steps:a.steps?.map(s=>({...s,done:changes[s.key]??s.done}))}}return {...a,done:w.value,steps:a.period==='daily'?a.steps?.map(s=>({...s,done:w.value})):a.steps}})},projected):undefined
+  const data=projected?quickWrites.reduce((state,w)=>w.date!==state.date?state:{...state,actions:state.actions.map(a=>{if(!w.actions.some(x=>x.id===a.id))return a;if(w.stepKey){const original=w.actions.find(x=>x.id===a.id)!;if(a.disabled||!a.steps?.some(s=>s.key===w.stepKey))return a;const changes=stepChanges(original,w.stepKey,w.value);return {...a,done:changes[a.id]??a.done,steps:a.steps.map(s=>({...s,done:changes[s.key]??s.done}))}}return {...a,done:w.value,steps:a.period==='daily'?a.steps?.map(s=>({...s,done:w.value})):a.steps}})},projected):undefined
   const confirmed=baseData
   const pendingIds=new Set(pending.map(p=>p.actionId))
   const quickIds=new Set(quickWrites.flatMap(w=>w.actions.map(a=>a.id)))
