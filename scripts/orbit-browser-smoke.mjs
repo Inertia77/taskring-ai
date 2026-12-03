@@ -18,11 +18,11 @@ try{
   await page.goto(base+'?orbit=demo')
   await page.getByRole('heading',{name:'星环指挥中心'}).waitFor()
   if(width===390){
-   for(const path of ['orbit-icon-v4.svg','orbit-icon-v4-32.png','orbit-icon-v4-192.png','orbit-icon-v4-512.png','orbit-icon-v4-apple-180.png','orbit-icon-v4-maskable-512.png']){
+   for(const path of ['orbit-icon-v5.svg','orbit-icon-v5-32.png','orbit-icon-v5-192.png','orbit-icon-v5-512.png','orbit-icon-v5-apple-180.png','orbit-icon-v5-maskable-512.png']){
     const res=await page.request.get(new URL(path,base).href);assert.ok(res.ok(),'icon HTTP failure: '+path)
    }
-   const icon=await page.request.get(new URL('orbit-icon-v4-512.png',base).href)
-   const mask=await page.request.get(new URL('orbit-icon-v4-maskable-512.png',base).href)
+   const icon=await page.request.get(new URL('orbit-icon-v5-512.png',base).href)
+   const mask=await page.request.get(new URL('orbit-icon-v5-maskable-512.png',base).href)
    const fs=await import('node:fs/promises')
    await fs.writeFile('orbit-browser-results/orbit-icon-512.png',await icon.body())
    await fs.writeFile('orbit-browser-results/orbit-icon-maskable-512.png',await mask.body())
@@ -66,7 +66,7 @@ try{
   assert.ok(await details.locator('.or-note-text').isVisible())
   await details.locator('summary').click()
   await page.screenshot({path:'orbit-browser-results/'+name+'-home.png'})
-  await task.click();await task.waitFor({state:'detached'});assert.equal(await task.count(),0)
+  await task.click();await task.waitFor({state:'detached'});assert.equal(await task.count(),0);assert.equal(await page.locator('.or-toast').count(),0)
   await page.getByRole('button',{name:'撤销',exact:true}).click();assert.equal(await task.isChecked(),false)
   await page.getByRole('button',{name:'星环',exact:true}).click()
   await page.getByRole('button',{name:/次要日常/}).click()
@@ -117,8 +117,8 @@ try{
   assert.equal(await page.getByRole('heading',{name:'蓝色星原：旅谣',exact:true}).count(),1)
   await page.getByRole('button',{name:'选择 阴阳师'}).click()
   assert.equal(await page.getByRole('checkbox',{name:/每日常规挑战/}).count(),1)
-  page.once('dialog',async dialog=>{assert.ok(dialog.message().includes('阴阳师'));await dialog.accept()})
   await page.getByRole('button',{name:'完成剩余 1 项常规'}).click()
+  assert.equal(await page.locator('.or-toast').count(),0)
   assert.equal(await page.getByRole('checkbox',{name:/每日常规挑战/}).count(),0)
   await page.getByRole('button',{name:'选择 崩坏：星穹铁道'}).click()
   assert.equal(await page.getByRole('checkbox',{name:/每日常规挑战/}).count(),1)

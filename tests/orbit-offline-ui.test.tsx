@@ -21,6 +21,47 @@ beforeEach(()=>{
 })
 afterEach(()=>{cleanup();window.history.replaceState(null,'',window.location.pathname+window.location.search)})
 describe('offline UI and recovery',()=>{
+ it('projects independent online checks immediately, serializes writes, and keeps successful operations quiet',async()=>{
+  const second={...server.actions[0],id:'taskring_github_v2_second',keys:['taskring_github_v2_second'],title:'第二项测试任务'}
+  server={...server,actions:[...server.actions,second]}
+  let release:()=>void=()=>{}
+  const gate=new Promise<void>(resolve=>{release=resolve})
+  vi.mocked(writeOrbit).mockImplementation(async(_uid,actions,value)=>{
+   if(actions[0].id===id)await gate
+   server={...server,revision:server.revision+1,actions:server.actions.map(a=>actions.some(x=>x.id===a.id)?{...a,done:value,stateStamp:'updated'}:a)}
+   return server
+  })
+  const qc=query()
+  render(<QueryClientProvider client={qc}><OrbitApp userId={uid} online/></QueryClientProvider>)
+  fireEvent.click(await screen.findByRole('button',{name:/查看今日行动/}))
+  fireEvent.click(await screen.findByRole('checkbox',{name:/离线测试任务/}))
+  expect(screen.queryByRole('checkbox',{name:/离线测试任务/})).toBeNull()
+  const cb=screen.getByRole('checkbox',{name:/第二项测试任务/}) as HTMLInputElement
+  expect(cb.disabled).toBe(false)
+  fireEvent.click(cb)
+  expect(screen.queryByRole('checkbox',{name:/第二项测试任务/})).toBeNull()
+  await waitFor(()=>expect(writeOrbit).toHaveBeenCalledTimes(1))
+  expect(server.actions.every(a=>!a.done)).toBe(true)
+  release()
+  await waitFor(()=>expect(server.actions.every(a=>a.done)).toBe(true))
+  await waitFor(()=>expect(screen.queryByText(/同步中 · 2 项|同步中 · 1 项/)).toBeNull())
+  expect(writeOrbit).toHaveBeenCalledTimes(2)
+  expect(document.querySelector('.or-toast')).toBeNull()
+  qc.clear()
+ })
+ it('restores an unconfirmed online check after a failed write',async()=>{
+  vi.mocked(writeOrbit).mockRejectedValueOnce(new Error('network'))
+  const qc=query()
+  render(<QueryClientProvider client={qc}><OrbitApp userId={uid} online/></QueryClientProvider>)
+  fireEvent.click(await screen.findByRole('button',{name:/查看今日行动/}))
+  fireEvent.click(await screen.findByRole('checkbox',{name:/离线测试任务/}))
+  expect(screen.queryByRole('checkbox',{name:/离线测试任务/})).toBeNull()
+  await screen.findByText('同步未确认，请刷新核对')
+  const restored=await screen.findByRole('checkbox',{name:/离线测试任务/}) as HTMLInputElement
+  expect(restored.checked).toBe(false)
+  expect(server.actions[0].done).toBe(false)
+  qc.clear()
+ })
  it('shows pending completion offline and automatically verifies after reconnection',async()=>{
   const qc=query(),view=(online:boolean)=><QueryClientProvider client={qc}><OrbitApp userId={uid} online={online}/></QueryClientProvider>
   const app=render(view(true))
