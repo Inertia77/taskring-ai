@@ -72,3 +72,9 @@
 }
 
 .or-history-actions{display:flex;gap:4px;flex:none}.or-history-actions button{min-height:44px;padding:5px 8px;font-size:12px}.or-history-actions button:last-child{color:#eab0a8;border-color:#69505a}.or-time-record{flex-wrap:wrap}.or-time-record>span{min-width:0}.or-time-record>span strong{overflow-wrap:anywhere}@media(max-width:360px){.or-history-actions{margin-left:auto}.or-time-record>span{min-width:105px}}
+
+/* Final time console: keep the clock visible alongside the actual trajectory on desktop. */
+.or-time-details{display:grid;gap:8px;min-width:0}.or-time-deck>.or-section-back{justify-self:start;min-width:96px}.or-time-deck .or-ledger-controls{min-width:0}.or-time-deck .or-ledger-controls input,.or-time-deck .or-ledger-controls select,.or-time-deck .or-editor input{font-size:16px;width:100%}.or-app .or-toast.or-toast-minimized{left:auto;right:12px;transform:none;max-width:calc(100% - 24px);font-size:11px;padding:4px 5px 4px 8px;opacity:.95}.or-toast-minimized>span{max-width:110px}.or-time-deck .or-date-nav label{min-width:0}.or-time-deck .or-date-nav input{min-width:0}.or-time-deck .or-date-nav button{flex:none;padding-inline:8px}
+@media(min-width:850px){.or-main>.or-time-deck{width:min(100%,1180px);grid-template-columns:minmax(290px,360px) minmax(0,1fr);align-items:start;gap:12px}.or-time-deck>.or-section-back{grid-column:1/-1}.or-time-deck>.or-ledger-controls{position:sticky;top:12px;grid-column:1;grid-row:2}.or-time-deck>.or-time-details{grid-column:2;grid-row:2}.or-time-deck .or-time-ring-v2{max-height:350px}}
+
+@media(min-width:850px){.or-main>.or-queue.or-time-deck:not(.or-main:has(.or-hero) .or-queue){width:min(100%,1180px);margin-inline:auto;align-self:start}}

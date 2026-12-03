@@ -1,4 +1,4 @@
-/* global document */
+/* global document, window, getComputedStyle */
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { URL, pathToFileURL } from 'node:url'
@@ -83,6 +83,38 @@ try{
   await page.getByRole('heading',{name:'星环指挥中心'}).waitFor()
   await checkLayout()
   await page.getByRole('button',{name:/计时中.*browser test timer/}).waitFor()
+  await page.getByRole('button',{name:/计时中.*browser test timer/}).click()
+  await page.getByRole('heading',{name:'时间星环',exact:true}).waitFor()
+  await page.waitForTimeout(1200)
+  await page.getByRole('button',{name:'结束并保存',exact:true}).click()
+  const record=page.locator('.or-time-record').filter({hasText:'browser test timer'})
+  await record.waitFor()
+  await record.getByRole('button',{name:'更正',exact:true}).click()
+  const editor=page.getByRole('dialog',{name:'更正时间记录'})
+  await editor.getByLabel('记录标题').fill('corrected browser timer')
+  await editor.getByRole('button',{name:'确认更正'}).click()
+  await editor.waitFor({state:'detached'})
+  const corrected=page.locator('.or-time-record').filter({hasText:'corrected browser timer'})
+  await corrected.waitFor()
+  assert.equal(await record.count(),0)
+  if(width>=850){
+   await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}))
+   const layout=await page.locator('.or-time-deck').evaluate(el=>({columns:getComputedStyle(el).gridTemplateColumns.split(' ').length,top:el.getBoundingClientRect().top}))
+   const timerBox=await page.locator('.or-ledger-controls').boundingBox()
+   const chartBox=await page.locator('.or-time-orbit').boundingBox()
+   assert.ok(layout.columns===2&&chartBox.x>=timerBox.x+timerBox.width-1&&Math.abs(chartBox.y-timerBox.y)<20,name+' time console must be two columns: '+JSON.stringify({layout,timerBox,chartBox}))
+  }
+  await page.screenshot({path:'orbit-browser-results/'+name+'-time-history.png'})
+  await corrected.getByRole('button',{name:'删除',exact:true}).click()
+  const deletion=page.getByRole('dialog',{name:'删除时间记录'})
+  await deletion.getByRole('button',{name:'关闭'}).click()
+  await corrected.waitFor()
+  await corrected.getByRole('button',{name:'删除',exact:true}).click()
+  await deletion.getByRole('button',{name:'确认删除'}).click()
+  await corrected.waitFor({state:'detached'})
+  await page.getByRole('button',{name:'星环',exact:true}).click()
+  await page.getByRole('heading',{name:'星环指挥中心'}).waitFor()
+  await checkLayout()
   await page.getByRole('button',{name:/新增/}).click()
   await page.getByRole('heading',{name:'选择新增类型'}).waitFor()
   await page.getByRole('button',{name:/单次任务/}).click()
