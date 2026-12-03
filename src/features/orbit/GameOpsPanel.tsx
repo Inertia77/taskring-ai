@@ -6,7 +6,7 @@ type Props={data:OrbitData;confirmed:OrbitData;tier:number;game:string;period:De
 const tierNames:Record<number,string>={1:'S 核心',2:'A 余力',3:'B 自由',4:'D 观察'}
 const periods:Record<DeckPeriod,string>={daily:'日常',weekly:'周常',limited:'限时'}
 const shortNames:Record<string,string>={hsr:'崩铁',endfield:'终末地',azur_promilia:'蓝色星原'}
-const compactGameCount=3
+const compactGameCount=4
 const lanes={daily:[['must','常规'],['optional','可选']],weekly:[['sprint','速攻'],['steady','中速'],['wait','等待'],['optional','可选']]} as const
 function bulkCandidates(actions:Action[],canAct:(a:Action)=>boolean){return actions.filter(a=>a.period==='daily'&&!a.optional&&!a.done&&canAct(a))}
 export function GameOpsPanel(p:Props){

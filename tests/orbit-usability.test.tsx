@@ -13,7 +13,7 @@ describe('ORBIT 2 command deck',()=>{
  it('opens A daily sweep in one tap',()=>{
   setup();fireEvent.click(screen.getByRole('button',{name:/余力日常/}))
   expect(screen.getByRole('heading',{name:'游戏作战'})).toBeTruthy()
-  expect(screen.getAllByRole('checkbox',{name:/每日常规挑战/})).toHaveLength(3)
+  expect(screen.getAllByRole('checkbox',{name:/每日常规挑战/})).toHaveLength(4)
   expect(screen.getByRole('navigation',{name:'主导航'}).querySelectorAll('button')).toHaveLength(5)
  })
  it('uses filtered visible scope for confirmed batch completion, not other games',()=>{
@@ -52,7 +52,7 @@ describe('ORBIT 2 command deck',()=>{
  })
  it('returns to a compact picker without hiding the selected overflow game',()=>{
   const data=demoOrbit()
-  data.games.push({game_key:'azur_promilia',game_name:'蓝色星原：旅谣',play_tier:2,sort_order:7})
+  data.games.push({game_key:'sample_extra',game_name:'额外游戏',play_tier:2,sort_order:8})
   function Picker(){
    const [game,setGame]=useState('')
    return <GameOpsPanel data={data} confirmed={data} tier={2} game={game} period="daily" search="" showDone={false}
@@ -60,12 +60,12 @@ describe('ORBIT 2 command deck',()=>{
     matches={()=>true} visible={a=>a} canAct={()=>true} apply={()=>{}} rows={()=>null}/>
   }
   render(<Picker/>)
-  expect(screen.queryByRole('button',{name:'选择 蓝色星原：旅谣'})).toBeNull()
+  expect(screen.queryByRole('button',{name:'选择 额外游戏'})).toBeNull()
   fireEvent.click(screen.getByRole('button',{name:/更多游戏/}))
-  fireEvent.click(screen.getByRole('button',{name:'选择 蓝色星原：旅谣'}))
-  expect(screen.getByRole('button',{name:'选择 蓝色星原：旅谣'}).getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(screen.getByRole('button',{name:'选择 额外游戏'}))
+  expect(screen.getByRole('button',{name:'选择 额外游戏'}).getAttribute('aria-pressed')).toBe('true')
   expect(screen.getByRole('button',{name:/更多游戏/}).getAttribute('aria-expanded')).toBe('false')
-  expect(screen.getByRole('group',{name:'选择游戏'}).querySelectorAll('button')).toHaveLength(4)
+  expect(screen.getByRole('group',{name:'选择游戏'}).querySelectorAll('button')).toHaveLength(5)
  })
  it('exposes an active search after closing filters and clears it explicitly',()=>{
   setup();fireEvent.click(screen.getByRole('button',{name:'作战'}))

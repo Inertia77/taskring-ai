@@ -55,6 +55,7 @@
 .or-ops-tier,.or-ops-picker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
 .or-ops-tier button,.or-ops-picker button{min-width:0;min-height:44px;padding-inline:4px}
 .or-ops-picker{overflow:visible;scroll-snap-type:none}
+.or-ops-picker:has(>button:nth-child(5)){grid-template-columns:repeat(5,minmax(0,1fr))}
 .or-ops-picker button{width:100%;max-width:none;align-content:center}
 .or-ops-picker button strong,.or-ops-picker button small{font-variant-numeric:tabular-nums}
 .or-ops-controls .or-ops-expand{justify-self:end;min-height:44px}
