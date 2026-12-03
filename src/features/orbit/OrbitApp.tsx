@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { demoOrbit, businessDate, loadOrbit, writeOrbit, writeOrbitStep, stepChanges, saveOrbitTask, setWeeklyPlan, appendOrbitTime, changeOrbitTime, planTimeChange, buildTimeLog, saveOrbitConfigPatch, type Workspace, type TimeDraft, type TimeChange, type TaskDraft, type Action, type Domain, type OrbitData } from './orbitData'
 import {Dashboard} from './Dashboard'
+import {StarDial} from './StarDial'
 import {GroupWindow} from './GroupWindow'
 import {TaskDetails} from './TaskDetails'
 import {actionPriority,priorityLabel} from './taskDetailsModel'
@@ -25,49 +26,6 @@ import './orbit.css'
 const domains:Domain[]=['事务','成长','游戏','生活']
 const colors=['#efcb8a','#70dbc9','#b4a0f6','#84bce9']
 const periodLabel={daily:'日常',weekly:'周常',limited:'限时周期',sequence:'学习序列'}
-function Starcore({data}:{data:OrbitData}){
- const core=data.actions.filter(a=>a.required),done=core.filter(a=>a.done).length,pct=core.length?Math.round(100*done/core.length):0
- const circumference=2*Math.PI*54
- return <svg className="or-star" viewBox="0 0 360 224" role="img" aria-label={'核心完成 '+done+'/'+core.length}>
-  <defs>
-   <radialGradient id="or-space" cx=".5" cy=".45"><stop stopColor="#263d61"/><stop offset=".55" stopColor="#101e35"/><stop offset="1" stopColor="#070e1b"/></radialGradient>
-   <radialGradient id="or-planet" cx=".33" cy=".23"><stop stopColor="#4e7294"/><stop offset=".52" stopColor="#243f60"/><stop offset=".85" stopColor="#0b192d"/><stop offset="1" stopColor="#07101d"/></radialGradient>
-   <linearGradient id="or-halo"><stop stopColor="#335176"/><stop offset=".5" stopColor="#c6ebff"/><stop offset="1" stopColor="#47617f"/></linearGradient>
-   <linearGradient id="or-metal"><stop stopColor="#80603d"/><stop offset=".3" stopColor="#f1c887"/><stop offset=".6" stopColor="#fff1cb"/><stop offset="1" stopColor="#be9057"/></linearGradient>
-   <clipPath id="or-disc"><circle cx="180" cy="110" r="62"/></clipPath>
-  </defs>
-  <rect width="360" height="224" rx="8" fill="url(#or-space)"/>
-  {Array.from({length:95},(_,i)=><circle key={i} cx={(i*73.71+7)%360} cy={(i*i*19.17+13)%224} r={i%17===0?1.25:.48} fill="#d5e9ff" opacity={.12+i%6*.095}/>)}
-  <g fill="none" stroke="#799bbc" opacity=".28"><path d="M12 36V12H38M322 12h26v24M12 188v24h26M322 212h26v-24"/><path d="M180 12v7M180 205v7M12 110h8M340 110h8"/></g>
-  <g transform="rotate(-22 180 110)" fill="none">
-   <ellipse cx="180" cy="110" rx="166" ry="60" stroke="#92b9e1" opacity=".34" strokeDasharray="1 6"/>
-   <ellipse cx="180" cy="110" rx="153" ry="49" stroke="#75a7c9" opacity=".35"/>
-   <ellipse cx="180" cy="110" rx="146" ry="43" stroke="#719fc8" strokeWidth="13" opacity=".08"/>
-   <ellipse cx="180" cy="110" rx="146" ry="43" stroke="url(#or-halo)" opacity=".7"/>
-   <ellipse cx="180" cy="110" rx="125" ry="34" stroke="#f0bb70" strokeWidth="18" opacity=".065"/>
-   <ellipse cx="180" cy="110" rx="125" ry="34" stroke="url(#or-metal)" strokeWidth="2.5" opacity=".74"/>
-   <ellipse cx="180" cy="110" rx="117" ry="30" stroke="#dbb47a" strokeWidth=".8" opacity=".55"/>
-  </g>
-  <circle cx="180" cy="110" r="73" stroke="#84b0d7" opacity=".25" fill="none" strokeDasharray="1 5"/>
-  <circle cx="180" cy="110" r="67" stroke="url(#or-halo)" opacity=".4" fill="none" strokeWidth="4"/>
-  <circle cx="180" cy="110" r="62" fill="url(#or-planet)" stroke="#aacbe0" strokeOpacity=".64"/>
-  <g clipPath="url(#or-disc)" fill="none" stroke="#a9c7e6" opacity=".13" transform="rotate(-22 180 110)">
-   {Array.from({length:6},(_,i)=><ellipse key={i} cx="180" cy="110" rx={15+i*11} ry="62"/>)}
-   {[-43,-25,0,25,43].map(y=><ellipse key={y} cx="180" cy={110+y} rx={Math.sqrt(62*62-y*y)} ry="12"/>)}
-  </g>
-  <circle cx="180" cy="110" r="54" stroke="#e8c58b" strokeWidth="3.5" opacity=".18" fill="none"/>
-  {pct>0&&<circle cx="180" cy="110" r="54" fill="none" stroke="url(#or-metal)" strokeWidth="3.5" strokeDasharray={(circumference*pct/100)+' '+circumference} strokeLinecap="round" transform="rotate(-90 180 110)"/>}
-  <g transform="rotate(-22 180 110)" fill="none">
-   <path d="M55 110A125 34 0 0 0 305 110" stroke="#f7c681" strokeWidth="14" opacity=".10"/>
-   <path d="M55 110A125 34 0 0 0 305 110" stroke="url(#or-metal)" strokeWidth="5"/>
-   <path d="M63 110A117 30 0 0 0 297 110" stroke="#ffdfa4" strokeWidth=".9"/>
-   <path d="M34 110A146 43 0 0 0 326 110" stroke="url(#or-halo)" strokeWidth="1.8"/>
-  </g>
-  {[[285,56],[52,143],[291,143],[90,53]].map(([x,y],i)=>{const rows=data.actions.filter(a=>a.required&&a.domain===domains[i]),n=rows.filter(a=>a.done).length;return <g key={i}><circle cx={x} cy={y} r="13" fill={colors[i]} opacity=".08"/><circle cx={x} cy={y} r="8" stroke={colors[i]} fill="#101e32" strokeWidth="1"/><circle cx={x} cy={y} r="3.5" fill={colors[i]} opacity={rows.length&&n===rows.length?1:.65}/><text x={x} y={y<110?y-14:y+19} fill={colors[i]} textAnchor="middle" fontSize="10" fontWeight="600">{domains[i]}</text><text x={x} y={y<110?y-25:y+31} fill="#b8cde0" textAnchor="middle" fontSize="8">{n}/{rows.length}</text></g>})}
-  <g><rect x="135" y="81" width="90" height="58" rx="24" fill="#0b192d" fillOpacity=".88"/><text x="180" y="94" fill="#acc4db" textAnchor="middle" fontSize="8" letterSpacing="2">STARCORE</text><text x="180" y="119" fill="#ffe6ae" textAnchor="middle" fontSize="27" fontWeight="750">{core.length?pct+'%':'—'}</text><text x="180" y="133" fill="#c7d8e9" textAnchor="middle" fontSize="9">{done}/{core.length} 必做行动</text></g>
-  <text x="20" y="25" fill="#8aa8c5" fontSize="8" letterSpacing="1.5">ORBIT / 01</text><text x="20" y="201" fill="#8aa8c5" fontSize="8" letterSpacing="1.2">JST · 04:00 RESET</text><text x="340" y="201" textAnchor="end" fill="#8aa8c5" fontSize="8" letterSpacing="1">PERSONAL SECTOR</text>
- </svg>
-}
 export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:string;demo?:boolean;online?:boolean;onSignOut?:()=>void}){
   const [page,setPage]=useState<OrbitPage>(()=>typeof window==='undefined'?'orbit':parseOrbitPage(window.location.hash))
   const [filter,setFilter]=useState<Domain|'全部'>('全部')
@@ -161,8 +119,7 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
   const openToday=(domain:Domain|'全部')=>{setFilter(domain);move('today',true)}
   const matchesSearch=(a:Action)=>!search.trim()||[a.title,a.note,...(a.links||[]).flatMap(l=>[l.label,l.url]),data?.games.find(g=>g.game_key===a.game)?.game_name,...(a.steps||[]).map(s=>s.title)].join(' ').toLowerCase().includes(search.trim().toLowerCase())
   const todayActions=confirmed?.actions.filter(a=>a.domain!=='游戏'&&(a.required||a.planned||a.period==='daily'&&a.tier===undefined||a.period==='sequence'))||[]
-  const core=confirmed?.actions.filter(a=>a.required)||[],coreDone=core.filter(a=>a.done).length,corePercent=core.length?Math.round(coreDone/core.length*100):0
-  return <div className="or-app"><header className="or-header"><div><small>TASKRING // ORBIT 03</small><h1>{page==='orbit'?'星环指挥中心':page==='today'?'今日行动':page==='games'?'游戏作战':page==='plan'?'计划轨道':page==='resources'?'资料库':page==='time'?'时间星环':page==='manage'?'任务管理':page==='projects'?'项目与单次任务':page==='config'?'配置工作台':page==='todayPlan'?'手动每日计划':page==='history'?'执行历史':page==='settings'?'系统设置':page==='gameConfig'?'游戏配置与备份':page==='create'?'新增行动':page==='newTask'?'新增单次任务':page==='newProject'?'新增项目':'领域空间'}</h1></div><div className="or-head-actions"><button onClick={()=>move('create',true)} disabled={busy||!demo&&!online}>＋ 新增</button>{!demo&&<button onClick={()=>void query.refetch()} disabled={query.isFetching||!online||busy}>刷新</button>}{demo?<a href={legacy('?orbit=1')}>连接账户</a>:<button onClick={()=>move('settings')} aria-label="系统设置">设置</button>}</div></header>
+  return <div className="or-app"><header className="or-header"><div><small>TASKRING // ORBIT 04</small><h1>{page==='orbit'?'星环指挥中心':page==='today'?'今日行动':page==='games'?'游戏作战':page==='plan'?'计划轨道':page==='resources'?'资料库':page==='time'?'时间星环':page==='manage'?'任务管理':page==='projects'?'项目与单次任务':page==='config'?'配置工作台':page==='todayPlan'?'手动每日计划':page==='history'?'执行历史':page==='settings'?'系统设置':page==='gameConfig'?'游戏配置与备份':page==='create'?'新增行动':page==='newTask'?'新增单次任务':page==='newProject'?'新增项目':'领域空间'}</h1></div><div className="or-head-actions"><button onClick={()=>move('create',true)} disabled={busy||!demo&&!online}>＋ 新增</button>{!demo&&<button onClick={()=>void query.refetch()} disabled={query.isFetching||!online||busy}>刷新</button>}{demo?<a href={legacy('?orbit=1')}>连接账户</a>:<button onClick={()=>move('settings')} aria-label="系统设置">设置</button>}</div></header>
     <div className="or-status" role="status">{demo?'演示模式 · 不连接数据库':!online?'离线 · '+(baseData?'本地快照':'无可用快照'):query.isError?'读取失败 · 请刷新':query.isFetching?'读取中':data?'已读取共享工作区':'连接工作区中'}<span>{data?.date||''} · JST</span></div>
     {page!=='time'&&<LedgerIndicator key={userId} uid={userId} demo={demo} onOpen={()=>move('time',true)}/>}
     {!demo&&query.isError&&<p className="or-error">无法读取工作区。确认与 Classic 使用同一账户；{query.error instanceof Error?query.error.message:String(query.error)}</p>}
@@ -174,15 +131,10 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
     {page==='orbit'&&data&&confirmed&&<>
      <section className="or-hero or-command-hero">
       <div className="or-command-hero-head"><small>ORBIT / 指挥台</small><button aria-label={compact?'展开星环':'收起星环'} onClick={()=>setCompact(!compact)}>{compact?'展开星环':'收起星环'}</button></div>
-      {compact?<div className="or-command-core"><svg viewBox="0 0 192 138" role="img" aria-label={'核心完成 '+coreDone+'/'+core.length}>
-       <defs><radialGradient id="cmd-core"><stop stopColor="#365370"/><stop offset="1" stopColor="#102035"/></radialGradient><linearGradient id="cmd-gold"><stop stopColor="#9e7944"/><stop offset=".5" stopColor="#ffe2a1"/><stop offset="1" stopColor="#b89155"/></linearGradient></defs>
-       {Array.from({length:38},(_,i)=><circle key={i} cx={(i*37.41+4)%192} cy={(i*i*13.51+2)%138} r={i%9===0?1:.45} fill="#c8dded" opacity={.15+i%5*.1}/>)}
-       <ellipse cx="96" cy="69" rx="91" ry="27" transform="rotate(-22 96 69)" stroke="#6384a8" strokeDasharray="2 5" fill="none"/><ellipse cx="96" cy="69" rx="80" ry="21" transform="rotate(-22 96 69)" stroke="#a88a57" fill="none"/>
-       <circle cx="96" cy="69" r="49" fill="url(#cmd-core)" stroke="#59708a"/><circle cx="96" cy="69" r="43" stroke="#344b64" strokeWidth="4" fill="none"/>
-       {corePercent>0&&<circle cx="96" cy="69" r="43" stroke="url(#cmd-gold)" strokeWidth="4" strokeLinecap="round" fill="none" strokeDasharray={corePercent/100*270.18+' 270.18'} transform="rotate(-90 96 69)"/>}
-       <path d="M16 69A80 21 0 0 0 176 69" transform="rotate(-22 96 69)" stroke="url(#cmd-gold)" strokeWidth="2" fill="none"/>
-       <text x="96" y="53" fontSize="10" fill="#b9cde1" textAnchor="middle">今日必做</text><text x="96" y="80" fontSize="27" fontWeight="750" fill="#ffe5b0" textAnchor="middle">{core.length?corePercent+'%':'—'}</text><text x="96" y="95" fontSize="10" fill="#bed2e6" textAnchor="middle">{coreDone}/{core.length} 已确认</text>
-      </svg><div className="or-command-core-side"><button onClick={()=>openToday('全部')}><small>生活必做剩余</small><b>{todayActions.filter(a=>!a.optional&&!a.done).length}</b></button><button onClick={()=>openToday('全部')}><small>生活可选剩余</small><b>{todayActions.filter(a=>a.optional&&!a.done).length}</b></button><button onClick={()=>urgent.length?openGame(urgent[0]):quickFleet(1,'limited')} className="or-command-urgent"><small>游戏临期</small><b>{urgent.length}</b></button></div></div>:<Starcore data={confirmed}/>}
+      <div className={'or-command-core or-hud-console'+(compact?'':' or-hud-console-expanded')}>
+       <StarDial data={confirmed} compact={compact} uid={userId} demo={demo} pending={pending.length} urgent={urgent.length} onToday={openToday} onGame={quickFleet} onTime={()=>move('time',true)}/>
+       <div className="or-command-core-side"><button onClick={()=>openToday('全部')}><small>生活必做剩余</small><b>{todayActions.filter(a=>!a.optional&&!a.done).length}</b></button><button onClick={()=>openToday('全部')}><small>生活可选剩余</small><b>{todayActions.filter(a=>a.optional&&!a.done).length}</b></button><button onClick={()=>urgent.length?openGame(urgent[0]):quickFleet(1,'limited')} className="or-command-urgent"><small>游戏临期</small><b>{urgent.length}</b></button></div>
+      </div>
       {pending.length>0&&<small className="or-pending-text">{pending.length} 项待同步，未计入云端完成度</small>}
       {urgent.length>0&&<details className="or-command-alerts"><summary>{urgent.length} 项活动将在48小时内截止</summary>{urgent.map(a=><button key={a.id} onClick={()=>openGame(a)}><span>{a.title}<small>{data.games.find(g=>g.game_key===a.game)?.game_name} · {a.note}</small></span><b>›</b></button>)}</details>}
      </section>
