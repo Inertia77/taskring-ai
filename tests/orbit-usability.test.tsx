@@ -80,11 +80,11 @@ describe('ORBIT 2 command deck',()=>{
   expect(screen.getByRole('heading',{name:'鸣潮'})).toBeTruthy()
  })
  it('keeps completed visibility independent in today and games',()=>{
-  setup()
+  setup();fireEvent.click(screen.getByRole('button',{name:/查看今日行动/}))
   expect(screen.queryByRole('checkbox',{name:/确认今日安排/})).toBeNull()
   fireEvent.click(screen.getByRole('checkbox',{name:'显示已完成'}))
   expect(screen.getByRole('checkbox',{name:/确认今日安排/})).toBeTruthy()
-  fireEvent.click(screen.getByRole('button',{name:/核心日常/}))
+  fireEvent.click(screen.getByRole('button',{name:'星环'}));fireEvent.click(screen.getByRole('button',{name:/核心日常/}))
   expect((screen.getByRole('checkbox',{name:/已完成/}) as HTMLInputElement).checked).toBe(false)
  })
  it('stores preferences per account and isolates the demo',()=>{

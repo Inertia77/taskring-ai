@@ -19,27 +19,30 @@ beforeEach(()=>{
  vi.mocked(loadOrbit).mockImplementation(async()=>server)
  vi.mocked(writeOrbit).mockImplementation(async(_uid,_actions,value)=>{server={...server,revision:2,actions:[{...server.actions[0],done:value,stateStamp:'updated'}]};return server})
 })
-afterEach(()=>cleanup())
+afterEach(()=>{cleanup();window.history.replaceState(null,'',window.location.pathname+window.location.search)})
 describe('offline UI and recovery',()=>{
  it('shows pending completion offline and automatically verifies after reconnection',async()=>{
   const qc=query(),view=(online:boolean)=><QueryClientProvider client={qc}><OrbitApp userId={uid} online={online}/></QueryClientProvider>
   const app=render(view(true))
+  fireEvent.click(await screen.findByRole('button',{name:/查看今日行动/}))
   const cb=await screen.findByRole('checkbox',{name:/离线测试任务/}) as HTMLInputElement
   app.rerender(view(false))
   fireEvent.click(cb)
   expect(cb.checked).toBe(true);expect(readPending(uid)).toHaveLength(1);expect(writeOrbit).not.toHaveBeenCalled()
   expect(screen.getByRole('region',{name:'待同步操作'})).toBeTruthy()
+  fireEvent.click(screen.getByRole('button',{name:'星环'}))
   expect(screen.getByRole('img',{name:'核心完成 0/1'})).toBeTruthy()
   expect(screen.getByText(/未计入云端完成度/)).toBeTruthy()
   app.rerender(view(true))
   await waitFor(()=>expect(readPending(uid)).toHaveLength(0))
   expect(writeOrbit).toHaveBeenCalledTimes(1);expect(screen.getByRole('img',{name:'核心完成 1/1'})).toBeTruthy()
-  fireEvent.click(screen.getByRole('checkbox',{name:'显示已完成'}));expect((screen.getByRole('checkbox',{name:/离线测试任务/}) as HTMLInputElement).checked).toBe(true)
+  fireEvent.click(screen.getByRole('button',{name:/查看今日行动/}));fireEvent.click(screen.getByRole('checkbox',{name:'显示已完成'}));expect((screen.getByRole('checkbox',{name:/离线测试任务/}) as HTMLInputElement).checked).toBe(true)
   qc.clear()
  })
  it('preserves a conflict for manual review and does not write',async()=>{
   const qc=query(),view=(online:boolean)=><QueryClientProvider client={qc}><OrbitApp userId={uid} online={online}/></QueryClientProvider>
   const app=render(view(true))
+  fireEvent.click(await screen.findByRole('button',{name:/查看今日行动/}))
   const cb=await screen.findByRole('checkbox',{name:/离线测试任务/})
   app.rerender(view(false));fireEvent.click(cb)
   server={...server,revision:2,actions:[{...server.actions[0],stateStamp:'changed elsewhere'}]}

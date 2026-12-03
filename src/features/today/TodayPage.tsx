@@ -39,6 +39,7 @@ interface TodayPageProps {
   actionClock?: () => Date
   idFactory?: () => string
   compact?: boolean
+  summaryOnly?: boolean
   localized?: boolean
   showCompleted?: boolean
   onOpenPlan?: () => void
@@ -133,7 +134,7 @@ function TodayPlan({ plan, timeZone, online, busy, commands, onEdit, onAction, o
                 const itemCommands = commandsForPlanItem(commands, item.id)
                 const conflict = itemCommands.find((command) => command.sync_state === 'conflict')
                 return (
-                  <article className={`today-item execution-state-${item.current_state}`} key={item.id}>
+                  <article className={`today-item execution-state-${item.current_state}`} data-priority={item.current_state==='done'?'done':item.bucket==='must'?'must':item.bucket==='bonus'?'optional':'regular'} key={item.id}>
                     <div className="today-item-heading">
                       <div>
                         <h3>{item.task.title}</h3>
@@ -200,6 +201,7 @@ export function TodayPage({
   actionClock = () => new Date(),
   idFactory = () => crypto.randomUUID(),
   compact=false,
+  summaryOnly=false,
   localized=false,
   showCompleted=true,
   onOpenPlan,
@@ -441,7 +443,7 @@ export function TodayPage({
     {!online&&<p className="or-muted">离线快照；未同步操作不计入已确认完成数。</p>}
     {todayCommands.length>0&&<div className="or-native-sync"><span>{todayCommands.length} 项本地操作 · {todayCommands.some(x=>x.sync_state==='conflict')?'需处理冲突':'待同步'}</span>{syncNow&&<button disabled={!online||syncBusy} onClick={()=>void trySync(true)}>同步</button>}</div>}
     {actionMessage&&<p className={'action-message '+actionMessage.kind} role={actionMessage.kind==='error'?'alert':'status'}>{actionMessage.text}</p>}
-    {loading?<p className="or-muted">读取今日计划…</p>:loadError?<div role="alert"><p className="or-muted">今日计划读取失败。</p><button disabled={!online} onClick={()=>void serverTodayQuery.refetch()}>重试</button></div>:loaded&&!authoritativePlan?<p className="or-muted">{online?'今日尚未发布单次任务计划。点击管理计划进行手动安排。':'本机没有今日计划的离线快照。'}</p>:loaded&&displayedPlan?<TodayPlan plan={displayedPlan} timeZone={timeZone} online={online} busy={queueBusy||syncBusy} commands={todayCommands} compact showCompleted={showCompleted} onEdit={()=>onOpenPlan?.()} onAction={recordAction} onFeedback={addFeedback} onDiscard={discardCommand}/>:null}
+    {loading?<p className="or-muted">读取今日计划…</p>:loadError?<div role="alert"><p className="or-muted">今日计划读取失败。</p><button disabled={!online} onClick={()=>void serverTodayQuery.refetch()}>重试</button></div>:loaded&&!authoritativePlan?<p className="or-muted">{online?'今日尚未发布单次任务计划。点击管理计划进行手动安排。':'本机没有今日计划的离线快照。'}</p>:loaded&&displayedPlan&&!summaryOnly?<TodayPlan plan={displayedPlan} timeZone={timeZone} online={online} busy={queueBusy||syncBusy} commands={todayCommands} compact showCompleted={showCompleted} onEdit={()=>onOpenPlan?.()} onAction={recordAction} onFeedback={addFeedback} onDiscard={discardCommand}/>:null}
     {loaded&&authoritativePlan?.items.length===0&&<p className="or-muted">今日计划为空。</p>}
     <p className="or-native-plan-note">单次任务保留原计划日期与执行历史；循环任务仍按 04:00 业务日重置。</p>
   </section>

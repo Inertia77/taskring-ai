@@ -1,22 +1,23 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../../lib/supabaseClient'
+import {taskLinks,type TaskLink} from './taskDetailsModel'
 import { applyConfigPatch,canonicalConfig } from './configPatch'
 import {policyChange,routineChange,routineEqual,type GameConfig,type GamePolicy,type GameRoutine,type RoutineEdit} from './gameConfigModel'
 
 export type Domain = '事务' | '成长' | '游戏' | '生活'
 type Meta = {value: string; updatedAt?: string; deviceId?: string; sequence?: {itemId: string; date: string}}
 type Execution = {time_logs?:TimeLog[];time_logs_deleted?:Record<string,string>;revision: number; state_meta: Record<string, Meta>; states?: Record<string,string>}
-export type LegacyTask = {id:string; code:string; title:string; note?:string; enabled?:boolean; optional?:boolean; days?:number[]; plan_mode?:string; steps?:{id:string;code:string;title?:string;enabled?:boolean}[]; time_category?:string; nextSchedule?:unknown; url?:string}
+export type LegacyTask = {id:string; code:string; title:string; note?:string; ai_chat_url?:string; ai_archive_url?:string; core?:boolean; important?:boolean; enabled?:boolean; optional?:boolean; days?:number[]; plan_mode?:string; steps?:{id:string;code:string;title?:string;enabled?:boolean;url?:string;note?:string}[]; time_category?:string; nextSchedule?:unknown; url?:string}
 type Track = {items:{id:string;title:string;enabled?:boolean;url?:string}[]; paused?:boolean; end?:string}
 export type TimeLog = {id:string;title:string;category:string;started_at:string;ended_at:string;duration_minutes:number;duration_seconds?:number;kind?:string;task_id?:string;task_code?:string;cycle?:string;day_id?:number;source?:string;status?:string}
 type RefGroup={id:string;title:string;enabled?:boolean;items?:{id:string;title:string;url?:string;note?:string;enabled?:boolean}[]}
 type FitnessItem={id:string;title:string;enabled?:boolean;optional?:boolean;kindOfContent?:string;note?:string;url?:string}
 export type Config = {tasks?:LegacyTask[]; sequences?:Record<string,Track>;fitness?:{sections?:{id:string;name:string;enabled?:boolean}[];days?:Record<string,Record<string,FitnessItem[]>>};refs?:RefGroup[];retired_task_codes?:string[];updatedAt?:string}
 export type Workspace = {configuration:Config;config_revision:number}
-type Routine = {game_key:string; board:string; task_key:string; title:string; enabled:boolean; lane:string; active_from:string|null; active_until:string|null; archived_at:string|null; sort_order:number; url:string|null}
+type Routine = {note?:string|null;game_key:string; board:string; task_key:string; title:string; enabled:boolean; lane:string; active_from:string|null; active_until:string|null; archived_at:string|null; sort_order:number; url:string|null}
 type Policy = {game_key:string;game_name:string;play_tier:number;sort_order:number}
 type Ops = {id:string;game:string;task_name:string;user_action:string;archived_at:string|null;updated_at:string;open_at:string|null;open_date:string|null;deadline_at:string|null;deadline_date:string|null;claim_end_at:string|null;gameplay_end_at:string|null;lifecycle_status:string;verification:string;source_url:string|null}
-export type Action = {id:string;title:string;domain:Domain;period:'daily'|'weekly'|'limited'|'sequence';required:boolean;optional:boolean;done:boolean;game?:string;tier?:number;lane?:string;note?:string;url?:string;keys?:string[];sequence?:{itemId:string;date:string};ops?:Ops;planned?:boolean;planKey?:string;definitionId?:string;disabled?:boolean;stateStamp?:string;configRevision?:number;deadlineMs?:number;opsState?:'ready'|'upcoming'|'verify'|'expired'|'done';steps?:{key:string;title:string;done:boolean}[];stepStamp?:string}
+export type Action = {id:string;title:string;domain:Domain;period:'daily'|'weekly'|'limited'|'sequence';required:boolean;optional:boolean;core?:boolean;important?:boolean;links?:TaskLink[];done:boolean;game?:string;tier?:number;lane?:string;note?:string;url?:string;keys?:string[];sequence?:{itemId:string;date:string};ops?:Ops;planned?:boolean;planKey?:string;definitionId?:string;disabled?:boolean;stateStamp?:string;configRevision?:number;deadlineMs?:number;opsState?:'ready'|'upcoming'|'verify'|'expired'|'done';steps?:{key:string;title:string;done:boolean;note?:string;url?:string;links?:TaskLink[]}[];stepStamp?:string}
 export type OrbitData = {actions:Action[];games:Policy[];date:string;revision:number;workspace?:Workspace;logs?:TimeLog[];refs?:RefGroup[]}
 const PREFIX='taskring_github_v2_'
 const aliases:Record<string,string>={ZZZ:'zzz',WUWA:'wuwa',NTE:'nte',HSR:'hsr',ONMYOJI:'onmyoji',ENF:'endfield',WWM:'wwm'}
@@ -32,15 +33,15 @@ export function projectOrbit(config:Config, execution:Execution, routines:Routin
     const weekly=t.plan_mode==='weekly', key=PREFIX+week+'_'+t.code+(weekly?'_next_week_done':'_d'+day)
     if(!weekly&&(!t.days?.includes(day)||done(PREFIX+week+'_'+t.code+'_x'+day)))continue
     const domain:Domain=t.time_category==='body'||t.time_category==='life'?'生活':['language','science','creator','it_ai'].includes(t.time_category||'')?'成长':'事务'
-    const steps=(t.steps||[]).filter(s=>s.enabled!==false).map(s=>{const key=PREFIX+week+'_'+t.code+'_'+(s.code||s.id)+(weekly?'_w':'_d'+day);return {key,title:s.title||s.id,done:done(key)}})
-    actions.push({id:key,title:t.title,domain,period:weekly?'weekly':'daily',required:!weekly&&!t.optional,optional:!!t.optional,done:done(key),keys:weekly?[key]:[key,...steps.map(s=>s.key)],steps,url:t.url,note:t.note,definitionId:t.id,planKey:weekly?PREFIX+week+'_'+t.code+'_next_plan_'+date:undefined,planned:weekly&&done(PREFIX+week+'_'+t.code+'_next_plan_'+date)})
+    const steps=(t.steps||[]).filter(s=>s.enabled!==false).map(s=>{const key=PREFIX+week+'_'+t.code+'_'+(s.code||s.id)+(weekly?'_w':'_d'+day);return {key,title:s.title||s.id,done:done(key),note:s.note,url:s.url,links:taskLinks(s)}})
+    actions.push({id:key,title:t.title,domain,period:weekly?'weekly':'daily',required:!weekly&&!t.optional,optional:!!t.optional,done:done(key),keys:weekly?[key]:[key,...steps.map(s=>s.key)],steps,url:t.url,note:t.note,links:taskLinks(t),core:t.core,important:t.important,definitionId:t.id,planKey:weekly?PREFIX+week+'_'+t.code+'_next_plan_'+date:undefined,planned:weekly&&done(PREFIX+week+'_'+t.code+'_next_plan_'+date)})
   }
   for(const section of config.fitness?.sections||[]){
     if(section.enabled===false)continue
     for(const item of config.fitness?.days?.[String(day)]?.[section.id]||[]){
       if(item.enabled===false||!item.id||['indicator','reference','record'].includes(item.kindOfContent||''))continue
       const key=PREFIX+week+'_fitness_d'+day+'_'+section.id+'_'+item.id
-      actions.push({id:key,title:item.title,domain:'生活',period:'daily',required:!item.optional,optional:!!item.optional,done:done(key),keys:[key],note:section.name+(item.note?' · '+item.note:''),url:item.url})
+      actions.push({id:key,title:item.title,domain:'生活',period:'daily',required:!item.optional,optional:!!item.optional,done:done(key),keys:[key],note:section.name+(item.note?' · '+item.note:''),url:item.url,links:taskLinks(item)})
     }
   }
   for(const [track,definition] of Object.entries(config.sequences||{})){
@@ -60,7 +61,7 @@ export function projectOrbit(config:Config, execution:Execution, routines:Routin
     const game=games.find(g=>g.game_key===r.game_key)
     if(!game||game.play_tier>2||!r.enabled||r.archived_at||!['daily','weekly'].includes(r.board)||(r.active_from&&r.active_from>date)||(r.active_until&&r.active_until<date))continue
     const key=routineKey(r.board,r.game_key,r.task_key,date),optional=r.lane==='optional'
-    actions.push({id:key,title:r.title,domain:'游戏',period:r.board==='daily'?'daily':'weekly',required:game.play_tier===1&&r.board==='daily'&&!optional,optional,done:done(key),game:r.game_key,tier:game.play_tier,lane:r.lane,keys:[key],url:r.url||undefined})
+    actions.push({id:key,title:r.title,domain:'游戏',period:r.board==='daily'?'daily':'weekly',required:game.play_tier===1&&r.board==='daily'&&!optional,optional,done:done(key),game:r.game_key,tier:game.play_tier,lane:r.lane,keys:[key],url:r.url||undefined,note:r.note||undefined,links:taskLinks(r)})
   }
   const jst=new Date(now+9*3600000).toISOString().slice(0,10)
   for(const o of ops){
@@ -140,8 +141,9 @@ export async function writeOrbit(uid:string,selected:Action[],value:boolean,date
 }
 export function demoOrbit():OrbitData{
   const games=[{game_key:'zzz',game_name:'绝区零',play_tier:1,sort_order:1},{game_key:'wuwa',game_name:'鸣潮',play_tier:1,sort_order:2},{game_key:'nte',game_name:'异环',play_tier:1,sort_order:3},{game_key:'hsr',game_name:'崩坏：星穹铁道',play_tier:2,sort_order:4},{game_key:'endfield',game_name:'明日方舟：终末地',play_tier:2,sort_order:5},{game_key:'onmyoji',game_name:'阴阳师',play_tier:2,sort_order:6},{game_key:'azur_promilia',game_name:'蓝色星原：旅谣',play_tier:2,sort_order:7}]
-  const actions:Action[]=[{id:'a1',title:'确认今日安排',domain:'事务',period:'daily',required:true,optional:false,done:true},{id:'a2',title:'处理重要事务',domain:'事务',period:'daily',required:true,optional:false,done:false},{id:'l1',title:'语言学习',domain:'成长',period:'sequence',required:true,optional:false,done:false},{id:'l2',title:'知识学习',domain:'成长',period:'sequence',required:true,optional:false,done:false},{id:'f1',title:'生活改善',domain:'生活',period:'daily',required:true,optional:false,done:true}]
+  const actions:Action[]=[{id:'a1',title:'确认今日安排',domain:'事务',period:'daily',required:true,optional:false,done:true},{id:'a2',title:'处理重要事务',note:'第一段说明：执行前阅读完整资料。\n第二段说明：保留原有链接。https://example.com/guide\n第三段说明：https://example.com/reference',links:[{label:'对话入口',url:'https://example.com/chat'},{label:'归档入口',url:'https://example.com/archive'}],domain:'事务',period:'daily',required:true,optional:false,done:false},{id:'l1',title:'语言学习',domain:'成长',period:'sequence',required:true,optional:false,done:false},{id:'l2',title:'知识学习',domain:'成长',period:'sequence',required:true,optional:false,done:false},{id:'f1',title:'生活改善',domain:'生活',period:'daily',required:true,optional:false,done:true}]
   for(const g of games)for(const [i,title] of ['每日签到与体力','每日常规挑战','本周挑战','当前限时活动'].entries())actions.push({id:g.game_key+i,title,domain:'游戏',period:i<2?'daily':i===2?'weekly':'limited',required:g.play_tier===1&&i<2,optional:i===3,done:i===0,game:g.game_key,tier:g.play_tier,lane:i<2?'must':i===2?'sprint':undefined,note:i===3?'示例活动 · 剩余 3 天':undefined})
+  actions.push({id:'demo-optional',title:'示例可选任务',domain:'事务',period:'daily',required:false,optional:true,done:false},{id:'zzz-opt',title:'可选额外挑战',domain:'游戏',period:'daily',required:false,optional:true,done:false,game:'zzz',tier:1,lane:'optional'})
   return {actions,games,date:businessDate(),revision:0}
 }
 
