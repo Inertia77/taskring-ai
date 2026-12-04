@@ -362,3 +362,12 @@
 .or-native .or-project-workbench .management-message{margin:0;padding:8px 10px;color:#bfe8d3;background:#15342f;border:1px solid #376758;border-radius:8px;font-size:12px}
 .or-native .or-project-workbench .management-message.error{background:#392629;color:#ffc2b3;border-color:#86564e}
 @media(min-width:850px){.or-native .or-project-workbench .management-list{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.or-native .or-project-workbench .management-list>.management-card:only-child{grid-column:1/-1}}
+
+/* Bulk resource visibility: keep search and controls on one desktop row, wrap on small screens. */
+.or-resource-search{max-width:none;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.or-resource-controls,.or-resource-bulk{display:flex;align-items:center;gap:5px}
+.or-resource-controls>span{font-size:11px;color:#a9bfd5;white-space:nowrap;font-variant-numeric:tabular-nums}
+.or-app .or-resource-bulk button{min-height:44px;padding:4px 9px;font-size:12px;white-space:nowrap;gap:4px}
+.or-resource-bulk button>span{font-size:16px;line-height:1;color:#b3cce5}
+.or-resource-search-hint{font-size:11px;color:#a9bfd5;padding:0 2px}
+@media(max-width:600px){.or-resource-search{grid-template-columns:minmax(0,1fr)}.or-resource-controls{justify-content:space-between}.or-resource-bulk{margin-left:auto}.or-app .or-resource-bulk button{padding-inline:6px}}

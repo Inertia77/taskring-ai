@@ -25,8 +25,11 @@ export function ResourceLibrary({data}:{data?:OrbitData}){
  const term=query.trim().toLowerCase()
  const groups=(data?.refs||[]).filter(g=>g.enabled!==false).map(g=>({...g,items:(g.items||[]).filter(i=>i.enabled!==false&&[g.title,i.title,i.note].join(' ').toLowerCase().includes(term))})).filter(g=>g.items.length)
  const count=groups.reduce((sum,g)=>sum+g.items.length,0)
+ const allExpanded=groups.length>0&&groups.every(g=>!collapsed[g.id])
+ const allCollapsed=groups.length>0&&groups.every(g=>!!collapsed[g.id])
+ const setAll=(close:boolean)=>setCollapsed(old=>({...old,...Object.fromEntries(groups.map(g=>[g.id,close]))}))
  return <section className="or-resource-library" aria-label="资料目录">
-  <div className="or-resource-search"><input className="or-field" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="搜索资料、分类、备注" aria-label="搜索资料"/><span aria-live="polite">{groups.length} 类 · {count} 项</span></div>
+  <div className="or-resource-search"><input className="or-field" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="搜索资料、分类、备注" aria-label="搜索资料"/><div className="or-resource-controls"><span aria-live="polite">{groups.length} 类 · {count} 项</span><div className="or-resource-bulk" role="group" aria-label="资料分类批量操作"><button type="button" disabled={!!term||!groups.length||allExpanded} onClick={()=>setAll(false)}><span aria-hidden="true">⊞</span> 全部展开</button><button type="button" disabled={!!term||!groups.length||allCollapsed} onClick={()=>setAll(true)}><span aria-hidden="true">⊟</span> 全部收起</button></div></div></div>{term&&<small className="or-resource-search-hint">搜索结果自动展开；清除搜索后恢复原折叠状态。</small>}
   {!groups.length&&<p className="or-panel or-muted">{term?'没有匹配资料':data?'暂无资料':'正在读取资料'}</p>}
   <div className="or-resource-grid">{groups.map(g=>{
    const open=!!term||!collapsed[g.id]
