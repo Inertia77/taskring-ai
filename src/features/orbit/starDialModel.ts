@@ -1,8 +1,8 @@
 import type {Domain,OrbitData} from './orbitData'
 import {executionStats,gameProgress} from './orbitStats'
-import {tierSymbols} from './gameConfigModel'
+import {tierSymbols,tierColors,tierFullLabel} from './gameConfigModel'
 export const dialDomains=[{key:'事务',color:'#82c9ff'},{key:'成长',color:'#baa5fc'},{key:'生活',color:'#72dbbc'}] as const
-export const dialTiers=[{key:1,label:tierSymbols[1],color:'#f0cc86'},{key:2,label:tierSymbols[2],color:'#bba1fc'},{key:3,label:tierSymbols[3],color:'#82bff2'},{key:4,label:tierSymbols[4],color:'#70d1b7'}] as const
+export const dialTiers=[{key:1,label:tierSymbols[1],color:tierColors[1],fullLabel:tierFullLabel(1)},{key:2,label:tierSymbols[2],color:tierColors[2],fullLabel:tierFullLabel(2)},{key:3,label:tierSymbols[3],color:tierColors[3],fullLabel:tierFullLabel(3)},{key:4,label:tierSymbols[4],color:tierColors[4],fullLabel:tierFullLabel(4)}] as const
 export function dialProgress(data:OrbitData){
  const required=data.actions.filter(a=>a.required&&!a.optional)
  const core=executionStats(required)
