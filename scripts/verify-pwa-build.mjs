@@ -82,3 +82,6 @@ if (env.VITE_APP_RELEASE) {
 assert.ok(sw.includes('orbit-navigation.js'), 'worker must import network-first navigation handler')
 assert.ok(existsSync(join(dist,'orbit-navigation.js')), 'navigation handler must exist in release')
 assert.match(viteConfig,/injectRegister:\s*false/, 'only explicit registration controls worker cache policy')
+
+assert.match(sw,/skipWaiting\s*\(/, 'generated worker must activate without closing all old clients')
+assert.match(sw,/clientsClaim\s*\(/, 'generated worker must claim existing clients')
