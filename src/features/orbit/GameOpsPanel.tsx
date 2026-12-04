@@ -1,5 +1,5 @@
 import {useState,type ReactNode} from 'react'
-import {tierLabels,tierDescriptions} from './gameConfigModel'
+import {tierLabels,tierDescriptions,tierSymbols,tierGreekNames,tierFullLabel} from './gameConfigModel'
 import {GroupWindow} from './GroupWindow'
 import {gameProgress} from './orbitStats'
 import type {Action,OrbitData} from './orbitData'
@@ -46,8 +46,8 @@ export function GameOpsPanel(p:Props){
   })
  }
  return <section className="or-games or-ops-v2" data-single={!!selected}>
-  <div className="or-ops-controls">
-   <div className="or-ops-tier" role="group" aria-label="游戏分级">{[1,2,3,4].map(t=><button key={t} data-tier={t} title={tierDescriptions[t]} aria-pressed={p.tier===t} onClick={()=>{if(t!==p.tier)setExpandedTier(null);p.onTier(t)}}>{tierNames[t]}</button>)}</div>
+  <div className="or-ops-controls or-five-constellation">
+   <div className="or-ops-tier" role="group" aria-label="游戏分级">{[1,2,3,4].map(t=><button key={t} data-tier={t} title={tierFullLabel(t)+' · '+tierDescriptions[t]} aria-label={tierNames[t]} aria-pressed={p.tier===t} onClick={()=>{if(t!==p.tier)setExpandedTier(null);p.onTier(t)}}><span className="or-five-sigil" aria-hidden="true">{tierSymbols[t]}</span><span className="or-five-tier-copy"><strong>{tierNames[t].slice(2)}</strong><small lang="el" aria-hidden="true">{tierGreekNames[t]}</small></span></button>)}</div>
    <div className="or-ops-game-row">
    <div className="or-ops-picker" role="group" aria-label="选择游戏">
     <button aria-pressed={!selected} onClick={()=>pickGame('')}>全部</button>

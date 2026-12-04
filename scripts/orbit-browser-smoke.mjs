@@ -95,7 +95,9 @@ try{
    const bounds=await button.boundingBox()
    assert.ok(bounds.height>=44&&bounds.x>=0&&bounds.x+bounds.width<=width+1,name+' tier button is not fully reachable')
   }
-  await tiers.getByRole('button',{name:'α 天枢'}).click()
+  assert.equal(await tiers.locator('.or-five-sigil').count(),4)
+   assert.equal(await tiers.locator('[lang="el"]').first().textContent(),'Πυρήνας')
+   await tiers.getByRole('button',{name:'α 天枢'}).click()
   await page.getByRole('button',{name:'选择 绝区零'}).click()
   await page.getByRole('group',{name:'任务类型'}).getByRole('button',{name:'周常',exact:true}).click()
   const longGroup=page.locator('.or-ops-card[data-game="zzz"]')

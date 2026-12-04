@@ -6,6 +6,7 @@ export type RoutineEdit={title:string;note:string;url:string;enabled:boolean;lan
 export const tierLabels:Record<number,string>={1:'α 天枢',2:'β 辅弼',3:'γ 游曜',4:'δ 候辰',5:'ε 藏曜'}
 // ORBIT-5 is a display contract only: stable numeric policies and execution semantics.
 export const tierGreekNames:Record<number,string>={1:'Πυρήνας',2:'Συνοδός',3:'Ελευθερία',4:'Παρατήρηση',5:'Αδράνεια'}
+export const tierColors:Record<number,string>={1:'#EAB94E',2:'#A478E8',3:'#4B91E8',4:'#36B986',5:'#8894A8'}
 export const tierSymbols:Record<number,string>={1:'α',2:'β',3:'γ',4:'δ',5:'ε'}
 export const tierFullLabel=(tier:number)=>tierLabels[tier]+' · '+tierGreekNames[tier]
 export const isRequiredRoutineTier=(tier:number)=>tier===1||tier===2
