@@ -303,3 +303,29 @@
 
 /* Optical filaments: keep labels legible and the track geometry visible beneath the soft light. */
 .or-hud-sector:hover{filter:none}.or-hud-sector:hover .or-hud-light-core{opacity:1}.or-hud-tier-label{paint-order:stroke fill;stroke:#0b1728;stroke-width:1.25px;stroke-linejoin:round;letter-spacing:.1px}.or-hud-light{isolation:isolate}.or-hud-light-halo,.or-hud-light-aura,.or-hud-light-core{pointer-events:none}.or-hud-dial[data-full-ring=true] .or-hud-tier-label{stroke-width:1px}@media(prefers-reduced-motion:reduce){.or-hud-progress{animation:none}}
+
+/* ORBIT design foundations: a consistent control-center rhythm without altering
+   existing task grouping, semantic tier colors or the luminous dial. */
+.or-app{--or-space-1:4px;--or-space-2:8px;--or-space-3:12px;--or-radius-control:8px;--or-radius-panel:11px;--or-text:#dce8f5;--or-muted:#a9bfd5;--or-touch:44px;--or-tool-bg:#15253a;--or-tool-border:#344b65}
+.or-app .or-glyph{width:23px;height:23px;flex:none;display:block}
+.or-app .or-nav button{display:grid;grid-template-rows:24px 14px;justify-items:center;align-content:center;align-items:center;gap:3px;line-height:14px;padding:5px 4px;font-size:11px;border-radius:var(--or-radius-control)}
+.or-app .or-nav button .or-glyph{width:23px;height:23px;align-self:center}
+.or-app .or-nav button[aria-current=page] .or-glyph{filter:drop-shadow(0 0 3px #efcb8a75)}
+.or-app .or-nav button span{line-height:14px;white-space:nowrap}
+.or-domain-deck{gap:var(--or-space-2);width:min(100%,1180px)!important}
+.or-domain-module{display:grid;gap:var(--or-space-2);padding:var(--or-space-2)}
+.or-module-heading{display:flex;align-items:baseline;justify-content:space-between;gap:var(--or-space-1);padding:0 2px}
+.or-module-heading h2{order:-1;font-size:15px;margin:0;line-height:1.25}
+.or-module-heading>small{font-size:9px;letter-spacing:1.2px;color:var(--or-muted)}
+.or-domain-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--or-space-1)}
+.or-app .or-module-tile{display:grid;grid-template-columns:23px minmax(0,1fr) 7px;gap:6px;align-items:center;justify-content:stretch;text-align:left;min-height:54px;padding:6px 7px;background:var(--or-tool-bg);border-color:var(--or-tool-border);border-radius:var(--or-radius-control)}
+.or-module-tile>.or-glyph,.or-module-classic>.or-glyph{color:#b9d5f1}
+.or-module-tile>span:nth-child(2){display:grid;gap:2px}
+.or-module-tile strong{font-size:12px;font-weight:650;line-height:1.3;overflow-wrap:anywhere}
+.or-module-tile small{font-size:10px;color:var(--or-muted);line-height:1.25;overflow-wrap:anywhere}
+.or-module-tile>span:last-child{color:#8da9c4;font-size:16px}
+.or-app .or-module-classic{display:flex;justify-content:flex-start;gap:8px;min-height:var(--or-touch);border-style:dashed;background:#101d30;padding:6px 8px}
+.or-module-classic small{margin-left:auto;color:var(--or-muted);font-size:11px;text-align:right}
+@media(min-width:850px){.or-domain-deck{grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);align-items:start}.or-domain-module{padding:var(--or-space-3)}.or-domain-grid{gap:var(--or-space-2)}.or-app .or-module-tile{min-height:60px;padding:8px 10px}.or-module-tile strong{font-size:14px}.or-module-tile small{font-size:11px}}
+@media(min-width:1200px){.or-domain-module[aria-label="管理工具"] .or-domain-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:359px){.or-app .or-module-tile{grid-template-columns:20px minmax(0,1fr);gap:4px;padding:5px}.or-module-tile>.or-glyph{width:20px;height:20px}.or-module-tile>span:last-child{display:none}}
