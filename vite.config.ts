@@ -14,7 +14,7 @@ export default defineConfig(({ mode }) => {
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: false,
-        includeAssets: ['orbit-icon-v5.svg', 'orbit-icon-v5-32.png', 'orbit-icon-v5-192.png', 'orbit-icon-v5-512.png', 'orbit-icon-v5-apple-180.png', 'orbit-icon-v5-maskable-512.png'],
+        includeAssets: ['orbit-icon-v6.svg', 'orbit-icon-v6-16.png', 'orbit-icon-v6-32.png', 'orbit-icon-v6-192.png', 'orbit-icon-v6-512.png', 'orbit-icon-v6-apple-180.png', 'orbit-icon-v6-maskable-512.png'],
         manifest: {
           name: 'TaskRing ORBIT',
           short_name: 'TR ORBIT',
@@ -26,18 +26,18 @@ export default defineConfig(({ mode }) => {
           theme_color: '#080f1d',
           icons: [
             {
-              src: 'orbit-icon-v5-192.png',
+              src: 'orbit-icon-v6-192.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: 'orbit-icon-v5-512.png',
+              src: 'orbit-icon-v6-512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
-            { src: 'orbit-icon-v5-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+            { src: 'orbit-icon-v6-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
           ],
         },
         workbox: {
