@@ -37,6 +37,21 @@ try{
   const tableBox=await page.locator('.or-command-game-table').boundingBox()
   const navBox=await page.getByRole('navigation',{name:'主导航'}).boundingBox()
   if(width>=360&&width<600)assert.ok(tableBox.y+tableBox.height<=navBox.y+1,name+' game dashboard below first viewport: '+JSON.stringify({tableBox,navBox}))
+  // Grid tracks and tier text must share their left edge, regardless of label length.
+  const alignment=await page.locator('.or-command-game-table').evaluate(el=>{
+    const headers=[...el.querySelectorAll('.or-command-table-head > span')].map(n=>n.getBoundingClientRect().left)
+    return [...el.querySelectorAll('.or-command-tier')].map(row=>{
+      const cells=[...row.children].map(n=>n.getBoundingClientRect().left)
+      const title=row.querySelector('.or-command-tier-title')
+      const text=[...title.children].filter(n=>getComputedStyle(n).display!=='none').map(n=>n.getBoundingClientRect().left)
+      return {cells,text,headers}
+    })
+  })
+  for(const row of alignment){
+    assert.ok(row.text.every(x=>Math.abs(x-row.text[0])<=1),name+' tier text not left-aligned: '+JSON.stringify(row))
+    assert.ok(row.cells.every((x,i)=>Math.abs(x-row.headers[i])<=1),name+' column header tracks drift')
+    assert.ok(Math.abs(row.text[0]-alignment[0].text[0])<=1,name+' tier rows drift')
+  }
   assert.equal(await page.locator('.or-hud-svg').count(),1)
   const dialBox=await page.locator('.or-hud-svg').boundingBox()
   assert.ok(dialBox.height>=120&&dialBox.width>=120,name+' compact dial too small')

@@ -255,3 +255,9 @@
 .or-app .or-command-tier[data-tier] .or-command-tier-title strong{color:color-mix(in srgb,var(--five-tone) 80%,#eff5ff)}
 @media(min-width:1200px){.or-five-tier-copy small,.or-five-greek{display:block}.or-ops-controls .or-ops-tier button[data-tier]{padding:4px 8px;min-width:100px}}
 @media(max-width:379px){.or-five-sigil{width:20px;height:20px;font-size:15px}.or-app .or-ops-tier button[data-tier]{gap:3px;padding-inline:3px}}
+
+/* Dashboard grid: shared left edge for all tier names and decorative inscriptions. */
+.or-app .or-command-table-head{padding-inline:0}
+.or-app .or-command-table-head span:first-child{padding-left:10px}
+.or-app .or-command-tier .or-command-tier-title{display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;justify-items:start;align-content:center;text-align:left;padding-inline:7px;gap:2px}
+.or-app .or-command-tier-title>strong,.or-app .or-command-tier-title>small,.or-app .or-command-tier-title>.or-five-greek{margin:0;max-width:100%;text-align:left}
