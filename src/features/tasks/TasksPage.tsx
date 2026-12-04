@@ -348,7 +348,7 @@ function ProjectCard({ project, busy, onEdit, onCancel,localized=false,now=Date.
       </div>
       <div className="metadata-row">{project.priority_hint ? <span>{localized?managementZh[project.priority_hint]||project.priority_hint:project.priority_hint}</span> : <span>{localized?"无优先级":"No priority"}</span>}</div>
       {project.notes ? (localized?<details className="management-description"><summary>查看备注</summary><p className="card-description">{project.notes}</p></details>:<p className="card-description">{project.notes}</p>) : null}
-      {localized&&ended?<p className="management-history-note">历史记录 · 只读</p>:<div className="card-actions">
+      {localized&&project.status==='cancelled'?<p className="management-history-note">历史记录 · 只读</p>:localized&&ended?<div className="card-actions"><button type="button" className="quiet-button" onClick={onEdit} disabled={busy}>编辑 / 重新开启项目</button></div>:<div className="card-actions">
         <button type="button" className="quiet-button" onClick={onEdit} disabled={busy || project.status === 'cancelled'}>{localized?"编辑":"Edit"}</button>
         <button type="button" className="danger-button" onClick={onCancel} disabled={busy || project.status === 'cancelled'}>{localized?"取消项目":"Cancel"}</button>
       </div>}
@@ -441,6 +441,7 @@ export function TasksPage({ userId, online, repositories, initialCreate,localize
       if (taskEditor?.mode === 'edit') await updateTask.mutateAsync({ id: taskEditor.task.id, input: input as TaskUpdateInput })
       else await createTask.mutateAsync(input as TaskCreateInput)
       await invalidateTasks()
+      if(localized&&taskEditor?.mode==='create')clearFilters()
       setTaskEditor(null)
       setActionMessage({ kind: 'success', text: (localized?"任务已保存。":"Task saved from the server.") })
     } catch (error) {
@@ -454,6 +455,7 @@ export function TasksPage({ userId, online, repositories, initialCreate,localize
       if (projectEditor?.mode === 'edit') await updateProject.mutateAsync({ id: projectEditor.project.id, input: input as ProjectUpdateInput })
       else await createProject.mutateAsync(input as ProjectCreateInput)
       await invalidateProjects()
+      if(localized&&projectEditor?.mode==='create')clearFilters()
       setProjectEditor(null)
       setActionMessage({ kind: 'success', text: (localized?"项目已保存。":"Project saved from the server.") })
     } catch (error) {
