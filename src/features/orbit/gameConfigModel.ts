@@ -3,9 +3,13 @@ export type GamePolicy={game_key:string;game_name:string;play_tier:number;story_
 export type GameRoutine={game_key:string;board:'daily'|'weekly';task_key:string;title:string;note:string|null;url:string|null;enabled:boolean;lane:string;unlock_hint:string|null;sort_order:number;active_from:string|null;active_until:string|null}
 export type GameConfig={policies:GamePolicy[];routines:{revision:number;rows:GameRoutine[]};operations:unknown[]}
 export type RoutineEdit={title:string;note:string;url:string;enabled:boolean;lane:string}
-export const tierLabels:Record<number,string>={1:'S 核心',2:'A 次要',3:'B 自由',4:'D 观察',5:'F 封存'}
+export const tierLabels:Record<number,string>={1:'α 天枢',2:'β 辅弼',3:'γ 游曜',4:'δ 候辰',5:'ε 藏曜'}
+// ORBIT-5 is a display contract only: stable numeric policies and execution semantics.
+export const tierGreekNames:Record<number,string>={1:'Πυρήνας',2:'Συνοδός',3:'Ελευθερία',4:'Παρατήρηση',5:'Αδράνεια'}
+export const tierSymbols:Record<number,string>={1:'α',2:'β',3:'γ',4:'δ',5:'ε'}
+export const tierFullLabel=(tier:number)=>tierLabels[tier]+' · '+tierGreekNames[tier]
 export const isRequiredRoutineTier=(tier:number)=>tier===1||tier===2
-export const tierDescriptions:Record<number,string>={1:'核心优先 · 常规必做，限时活动优先',2:'次要优先 · 常规必做，限时活动按需',3:'自由游玩 · 无常规义务',4:'观察 · 无常规义务',5:'封存 · 停止常规及限时维护'}
+export const tierDescriptions:Record<number,string>={1:'天枢 · 核心优先，常规必做，限时活动优先',2:'辅弼 · 次要长期，常规必做，限时活动按需',3:'游曜 · 自由游玩，无常规义务',4:'候辰 · 观测，无常规义务',5:'藏曜 · 休眠，停止常规及限时维护'}
 export const routineLanes={daily:['must','optional'],weekly:['sprint','steady','wait','optional']}
 export function policyChange(before:GamePolicy,tier:number){
  if(!Number.isInteger(tier)||!Object.hasOwn(tierLabels,tier)||before.play_tier===tier)throw new Error('无有效等级修改')

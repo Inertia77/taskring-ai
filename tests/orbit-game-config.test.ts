@@ -19,3 +19,12 @@ describe('ORBIT game configuration',()=>{
   expect(()=>routineChange(routine,{title:'x',note:'',url:'javascript:alert(1)',enabled:true,lane:'must'})).toThrow()
  })
 })
+
+import {tierLabels as orbitLabels,tierGreekNames as orbitGreek,tierSymbols as orbitSymbols,isRequiredRoutineTier as orbitRequired} from '../src/features/orbit/gameConfigModel'
+import {expect as orbitExpect,it as orbitIt} from 'vitest'
+orbitIt('maps all five existing numeric policies to ORBIT-5 without changing routine semantics',()=>{
+ orbitExpect([1,2,3,4,5].map(n=>orbitLabels[n])).toEqual(['α 天枢','β 辅弼','γ 游曜','δ 候辰','ε 藏曜'])
+ orbitExpect([1,2,3,4,5].map(n=>orbitGreek[n])).toEqual(['Πυρήνας','Συνοδός','Ελευθερία','Παρατήρηση','Αδράνεια'])
+ orbitExpect([1,2,3,4,5].map(n=>orbitSymbols[n])).toEqual(['α','β','γ','δ','ε'])
+ orbitExpect([1,2,3,4,5].map(orbitRequired)).toEqual([true,true,false,false,false])
+})

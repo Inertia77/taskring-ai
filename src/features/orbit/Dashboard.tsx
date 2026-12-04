@@ -21,7 +21,7 @@ export function Dashboard({data,today,onToday,onGame,onPlan,onTime,onDomains}:{d
  <button className="or-command-meter" onClick={()=>onGame(t.id,'daily')} aria-label={t.label+(t.id===1?' 核心日常':t.id===2?' 次要日常':' 日常')}><b>{progress(t.stats.daily)}</b><i><em style={{width:(t.stats.daily.total?t.stats.daily.done/t.stats.daily.total*100:0)+'%'}}/></i></button>
  <button className="or-command-meter" onClick={()=>onGame(t.id,'weekly')} aria-label={t.label+' 周常'}><b>{progress(t.stats.weekly)}</b><i><em style={{width:(t.stats.weekly.total?t.stats.weekly.done/t.stats.weekly.total*100:0)+'%'}}/></i></button>
  <button className="or-command-limited" onClick={()=>onGame(t.id,'limited')} aria-label={t.label+' 限时'}><b>{t.stats.limited}</b>{t.stats.blockedLimited>0&&<small>{t.stats.blockedLimited} 待就绪</small>}</button></div>)}
- </div><p className="or-command-footnote">S/A 常规必做 · 限时为可执行数 · — 无配置</p></section>
+ </div><p className="or-command-footnote">α/β 常规必做 · 限时为可执行数 · — 无配置</p></section>
  <div className="or-command-shortcuts"><button onClick={onPlan}><strong>◇ 本周计划</strong><small>{progress(executionStats(weekly))} 已完成</small></button><button onClick={onTime}><strong>◷ 时间星环</strong><small>计时 / 统计</small></button><button onClick={onDomains}><strong>▦ 领域资料</strong><small>管理 / 历史</small></button></div>
  </section>
 }
