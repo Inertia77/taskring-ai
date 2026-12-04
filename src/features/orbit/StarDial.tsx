@@ -14,10 +14,10 @@ export function StarDial({data,compact,uid,demo,pending,urgent,onToday,onGame,on
  const light=(radius:number,start:number,span:number,color:string,standby=false)=>{
   const d=dialArc(radius,start,span),quiet=standby&&!complete
   return <g className="or-hud-light" data-light={quiet?'standby':complete?'complete':'active'} fill="none" strokeLinecap="round" pointerEvents="none">
-   <path className="or-hud-light-halo" d={d} stroke={color} strokeWidth="3.6" filter={'url(#'+id+'farGlow)'} opacity={complete?.68:quiet?.28:.48}/>
-   <path className="or-hud-light-aura" d={d} stroke={color} strokeWidth="2.6" filter={'url(#'+id+'nearGlow)'} opacity={complete?.95:quiet?.42:.72}/>
-   <path className="or-hud-progress" d={d} stroke={color} strokeWidth={quiet?1.65:2.3} opacity={quiet?.82:1}/>
-   <path className="or-hud-light-core" d={d} stroke="#f0faff" strokeWidth={quiet?.45:.72} opacity={complete?.95:quiet?.4:.76}/>
+   <path className="or-hud-light-halo" d={d} stroke={color} strokeWidth="3.6" filter={'url(#'+id+'farGlow)'} opacity={complete ? .68 : quiet ? .28 : .48}/>
+   <path className="or-hud-light-aura" d={d} stroke={color} strokeWidth="2.6" filter={'url(#'+id+'nearGlow)'} opacity={complete ? .95 : quiet ? .42 : .72}/>
+   <path className="or-hud-progress" d={d} stroke={color} strokeWidth={quiet?1.65:2.3} opacity={quiet ? .82 : 1}/>
+   <path className="or-hud-light-core" d={d} stroke="#f0faff" strokeWidth={quiet ? .45 : .72} opacity={complete ? .95 : quiet ? .4 : .76}/>
   </g>
  }
  const sector=(radius:number,start:number,span:number,color:string,ratio:number,standby=false)=><g className="or-hud-track" fill="none">
