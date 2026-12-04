@@ -50,7 +50,7 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
   useEffect(()=>{if(!demo)saveDeckPrefs(userId,{tier,gameByTier,period,doneVisibility,compact})},[userId,demo,tier,gameByTier,period,doneVisibility,compact])
   const [sample,setSample]=useState(demoOrbit)
   const [radarNow,setRadarNow]=useState(()=>Date.now())
-  useEffect(()=>{const refresh=()=>setRadarNow(Date.now());const timer=window.setInterval(refresh,60000);window.addEventListener('focus',refresh);return()=>{window.clearInterval(timer);window.removeEventListener('focus',refresh)}},[])
+  useEffect(()=>{const refresh=()=>setRadarNow(Date.now());const timer=window.setInterval(refresh,60000);window.addEventListener('focus',refresh);window.addEventListener('pageshow',refresh);document.addEventListener('visibilitychange',refresh);return()=>{window.clearInterval(timer);window.removeEventListener('focus',refresh);window.removeEventListener('pageshow',refresh);document.removeEventListener('visibilitychange',refresh)}},[])
   const [toastCollapsed,setToastCollapsed]=useState(false)
   const [stellar,setStellar]=useState<StellarPulse|null>(null)
   const stellarId=stellar?.id
@@ -99,6 +99,13 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
   },onError:()=>setNotice('待同步队列无法读取，请检查本地存储')})
   const otherBusy=editing.isPending||planning.isPending||timeSaving.isPending||timeChanging.isPending||configSaving.isPending||reconciliation.isPending
   const busy=otherBusy||quickWrites.length>0||mutation.isPending
+  // Do not silently discard in-memory writes during ordinary navigation/reload.
+  useEffect(()=>{
+    if(demo||!busy)return
+    const protect=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue=''}
+    window.addEventListener('beforeunload',protect)
+    return()=>window.removeEventListener('beforeunload',protect)
+  },[demo,busy])
   const syncNow=reconciliation.mutate
   useEffect(()=>{if(!online){autoAttempt.current=false;return}if(!demo&&pending.length&&query.isSuccess&&!busy&&!autoAttempt.current){autoAttempt.current=true;syncNow()}},[online,demo,pending.length,query.isSuccess,busy,syncNow])
   const cancelPending=(row:PendingAction)=>{try{setPending(removePending(userId,row));setNotice('已清除本地待同步操作；不会撤销已发生的云端写入')}catch{setNotice('本地撤回未确认')}}
