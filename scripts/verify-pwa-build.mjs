@@ -78,3 +78,7 @@ if (env.VITE_APP_RELEASE) {
   assert.ok(assets.filter(n=>n.endsWith('.js')).some(n=>readFileSync(join(dist,'assets',n),'utf8').includes(env.VITE_APP_RELEASE)), 'built app must contain release identity')
   assert.ok(!sw.includes('release.json'), 'release identity must not be precached')
 }
+
+assert.ok(sw.includes('orbit-navigation.js'), 'worker must import network-first navigation handler')
+assert.ok(existsSync(join(dist,'orbit-navigation.js')), 'navigation handler must exist in release')
+assert.match(viteConfig,/injectRegister:\s*false/, 'only explicit registration controls worker cache policy')

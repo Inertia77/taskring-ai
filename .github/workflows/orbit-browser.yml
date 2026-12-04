@@ -11,6 +11,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -25,7 +27,8 @@ jobs:
           /tmp/orbit-browser/node_modules/.bin/playwright install --with-deps chromium
       - name: Build and start local preview
         run: |
-          VITE_BASE_PATH=/taskring-ai/ pnpm build
+          VITE_BASE_PATH=/taskring-ai/ VITE_APP_RELEASE=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb pnpm build
+          printf '{"sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}' > dist/release.json
           VITE_BASE_PATH=/taskring-ai/ pnpm exec vite preview --host 127.0.0.1 --port 4173 > /tmp/orbit-preview.log 2>&1 &
           for n in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:4173/taskring-ai/ >/dev/null; then exit 0; fi
@@ -38,6 +41,16 @@ jobs:
           ORBIT_PLAYWRIGHT_ENTRY: /tmp/orbit-browser/node_modules/playwright/index.mjs
           ORBIT_BROWSER_URL: http://127.0.0.1:4173/taskring-ai/
         run: node scripts/orbit-browser-smoke.mjs
+      - name: Build real pre-fix cached release
+        run: |
+          git worktree add --detach /tmp/orbit-old e7b52981f45d3ca283c26fdf00d439b276196163
+          ln -s "$PWD/node_modules" /tmp/orbit-old/node_modules
+          (cd /tmp/orbit-old && VITE_BASE_PATH=/taskring-ai/ pnpm build)
+      - name: Real Service Worker upgrade and offline fallback
+        env:
+          ORBIT_PLAYWRIGHT_ENTRY: /tmp/orbit-browser/node_modules/playwright/index.mjs
+          ORBIT_OLD_DIST: /tmp/orbit-old/dist
+        run: node scripts/orbit-pwa-upgrade.mjs
       - name: Upload synthetic screenshots
         if: always()
         uses: actions/upload-artifact@v4

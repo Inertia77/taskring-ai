@@ -13,7 +13,7 @@ export default defineConfig(({ mode }) => {
       react(),
       VitePWA({
         registerType: 'autoUpdate',
-        injectRegister: 'script',
+        injectRegister: false,
         includeAssets: ['orbit-icon-v5.svg', 'orbit-icon-v5-32.png', 'orbit-icon-v5-192.png', 'orbit-icon-v5-512.png', 'orbit-icon-v5-apple-180.png', 'orbit-icon-v5-maskable-512.png'],
         manifest: {
           name: 'TaskRing ORBIT',
@@ -42,6 +42,7 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           globPatterns: ['**/*.{html,js,css,png,svg,ico,webmanifest}'],
+          importScripts: ['orbit-navigation.js'],
           navigateFallback: 'index.html',
           runtimeCaching: [],
         },
