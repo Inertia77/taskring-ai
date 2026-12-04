@@ -64,6 +64,18 @@ try{
     assert.ok(Math.abs(row.text[0]-alignment[0].text[0])<=1,name+' tier rows drift')
   }
   assert.equal(await page.locator('.or-hud-svg').count(),1)
+  for(const tier of [3,4]){
+   const sector=page.locator('.or-hud-sector[data-orbit-tier="'+tier+'"]')
+   const light=sector.locator('.or-hud-light')
+   assert.equal(await light.getAttribute('data-light'),'standby')
+   assert.equal(await light.locator('.or-hud-progress').getAttribute('stroke-width'),'1.65')
+   assert.ok((await light.locator('.or-hud-light-halo').getAttribute('filter')).includes('farGlow'))
+   assert.ok((await light.locator('.or-hud-light-aura').getAttribute('filter')).includes('nearGlow'))
+   assert.ok(await sector.locator('.or-hud-tier-label').getAttribute('transform'))
+  }
+  const strokes=await page.locator('.or-hud-svg .or-hud-progress').evaluateAll(nodes=>nodes.map(n=>Number(n.getAttribute('stroke-width'))))
+  assert.ok(strokes.length>=2&&strokes.every(w=>w<=2.3),name+' thick opaque progress stroke')
+  assert.equal(await page.locator('.or-hud-svg feGaussianBlur').count(),2)
   const dialBox=await page.locator('.or-hud-svg').boundingBox()
   assert.ok(dialBox.height>=120&&dialBox.width>=120,name+' compact dial too small')
   await page.screenshot({path:'orbit-browser-results/'+name+'-dashboard.png'})
