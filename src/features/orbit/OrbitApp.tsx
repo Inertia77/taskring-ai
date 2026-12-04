@@ -135,7 +135,8 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
     else move(fallback,true)
   }
   const legacy=(path:string)=>import.meta.env.BASE_URL+path
-  const urgent=dueSoonActions(confirmed?.actions.filter(a=>a.domain==='游戏'&&a.tier!==undefined&&a.tier>=1&&a.tier<=4)||[],radarNow)
+  const radarItems=dueSoonActions(confirmed?.actions.filter(a=>a.domain==='游戏'&&a.tier!==undefined&&a.tier>=1&&a.tier<=4)||[],radarNow)
+  const urgent=radarItems.filter(a=>a.tier===1||a.tier===2)
   const openRadar=()=>{const el=document.getElementById('or-deadline-radar');el?.focus({preventScroll:true});el?.scrollIntoView({block:'start',behavior:'instant'})}
   const fullRingEligible=!demo&&online&&query.isSuccess&&!query.isError&&!query.isFetching&&!busy&&!!confirmed&&confirmed.date===businessDate()&&dialProgress(confirmed).complete&&!!data&&dialProgress(data).complete
   const openGame=(a:Action)=>{setTier(a.tier||1);setGameByTier(old=>({...old,[a.tier||1]:a.game||''}));setPeriod('limited');move('games',true)}
@@ -165,7 +166,7 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
       {pending.length>0&&<small className="or-pending-text">{pending.length} 项待同步，未计入云端完成度</small>}
 
      </section>
-     <div className="or-queue or-dashboard-stack"><DeadlineRadar data={confirmed} items={urgent} now={radarNow} onOpen={openDeadline}/><Dashboard data={confirmed} today={todayActions} onToday={openToday} onGame={quickFleet} onPlan={()=>move('plan',true)} onTime={()=>move('time',true)} onDomains={()=>move('domains',true)}/>{!demo&&<TodayPage localized userId={userId} online={online} planningTimeZone="Asia/Tokyo" offlineRepository={nativeSync.offlineRepository} syncNow={nativeSync.syncNow} compact summaryOnly onOpenPlan={()=>move('todayPlan',true)}/>}</div>
+     <div className="or-queue or-dashboard-stack"><DeadlineRadar data={confirmed} items={radarItems} now={radarNow} onOpen={openDeadline}/><Dashboard data={confirmed} today={todayActions} onToday={openToday} onGame={quickFleet} onPlan={()=>move('plan',true)} onTime={()=>move('time',true)} onDomains={()=>move('domains',true)}/>{!demo&&<TodayPage localized userId={userId} online={online} planningTimeZone="Asia/Tokyo" offlineRepository={nativeSync.offlineRepository} syncNow={nativeSync.syncNow} compact summaryOnly onOpenPlan={()=>move('todayPlan',true)}/>}</div>
     </>}
     {page==='today'&&data&&confirmed&&<section className="or-queue or-today-v2"><button className="or-section-back" onClick={()=>goBack('orbit')}>‹ 返回总览</button><div className="or-section-head"><h2>今日行动 <small className="or-count">{todayActions.filter(a=>!a.done).length} 循环待完成</small></h2><label><input type="checkbox" checked={showDone} onChange={e=>setShowDone(e.target.checked)}/> 显示已完成</label></div>
      <div className="or-filters">{(['全部','事务','成长','生活'] as const).map(f=><button key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f}</button>)}</div>
