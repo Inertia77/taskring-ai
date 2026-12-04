@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-const managementZh:Record<string,string>={active:'进行中',waiting:'等待',paused:'暂停',someday:'以后处理',done:'已完成',completed:'已完成',blocked:'受阻',cancelled:'已取消',low:'低',normal:'普通',high:'高',critical:'紧急',any:'不限',deep:'专注',flex:'灵活',routine:'常规',game:'游戏'}
+const managementZh:Record<string,string>={normal:'普通',active:'进行中',waiting:'等待',paused:'暂停',someday:'以后处理',done:'已完成',completed:'已完成',blocked:'受阻',cancelled:'已取消',low:'低',high:'高',critical:'紧急',any:'不限',deep:'专注',flex:'灵活',routine:'常规',game:'游戏'}
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { formatLocalDateTime, isoToLocalDateTimeValue } from '../../data/dateTime'
+import { formatLocalDateTime, isoToLocalDateTimeValue, isoToJstDateTimeValue, jstDateTimeToIso } from '../../data/dateTime'
 import {
   type ProjectDraft,
   type TaskDraft,
@@ -78,8 +78,8 @@ function TaskEditor({
     description: task?.description ?? '',
     projectId: task?.project_id ?? '',
     priorityHint: task?.priority_hint ?? '',
-    dueAtLocal: isoToLocalDateTimeValue(task?.due_at ?? null),
-    notBeforeLocal: isoToLocalDateTimeValue(task?.not_before ?? null),
+    dueAtLocal: (localized?isoToJstDateTimeValue:isoToLocalDateTimeValue)(task?.due_at ?? null),
+    notBeforeLocal: (localized?isoToJstDateTimeValue:isoToLocalDateTimeValue)(task?.not_before ?? null),
     estimateMinutes: task?.estimate_minutes?.toString() ?? '',
     remainingMinutes: task?.remaining_minutes?.toString() ?? '',
     executionContext: task?.execution_context ?? 'any',
@@ -101,7 +101,7 @@ function TaskEditor({
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
-    const result = validateTaskDraft(draft, allowedProjectIds, state.mode)
+    const result = validateTaskDraft(draft, allowedProjectIds, state.mode,localized?jstDateTimeToIso:undefined)
     if (!result.value) {
       setErrors(result.errors)
       return
@@ -153,12 +153,12 @@ function TaskEditor({
 
         <div className="form-grid">
           <label>
-            {localized?"截止时间":"Due"} <span className="optional-label">{localized?"设备本地时间":"Local time"}</span>
+            {localized?"截止时间":"Due"} <span className="optional-label">{localized?"日本时间 JST":"Local time"}</span>
             <input type="datetime-local" value={draft.dueAtLocal} onChange={(event) => set('dueAtLocal', event.target.value)} aria-invalid={Boolean(errors.dueAtLocal)} />
             <FieldError message={errors.dueAtLocal} />
           </label>
           <label>
-            {localized?"最早开始时间":"Not before"} <span className="optional-label">{localized?"设备本地时间":"Local time"}</span>
+            {localized?"最早开始时间":"Not before"} <span className="optional-label">{localized?"日本时间 JST":"Local time"}</span>
             <input type="datetime-local" value={draft.notBeforeLocal} onChange={(event) => set('notBeforeLocal', event.target.value)} aria-invalid={Boolean(errors.notBeforeLocal)} />
             <FieldError message={errors.notBeforeLocal} />
           </label>
@@ -325,6 +325,7 @@ function TaskCard({ task, project, busy, onEdit, onCancel,localized=false,now=Da
         {task.estimate_minutes !== null ? <span>{task.estimate_minutes} {localized?'分钟':'min'}</span> : null}
         {task.priority_hint ? <span>{localized?managementZh[task.priority_hint]||task.priority_hint:task.priority_hint}</span> : null}
       </div>
+      {localized&&!ended&&!editable&&<p className="management-history-note">受阻等执行状态请在每日计划中处理。</p>}
       {task.description ? (localized?<details className="management-description"><summary>查看说明</summary><p className="card-description">{task.description}</p></details>:<p className="card-description">{task.description}</p>) : null}
       {localized&&ended?<p className="management-history-note">历史记录 · 只读</p>:<div className="card-actions">
         <button type="button" className="quiet-button" onClick={onEdit} disabled={busy || task.status === 'cancelled'||localized&&!editable}>{localized?"编辑":"Edit"}</button>
@@ -497,7 +498,7 @@ export function TasksPage({ userId, online, repositories, initialCreate,localize
         </button>
       </header>
 
-      <div className="segment-control" role="tablist" aria-label="Task management sections">
+      <div className="segment-control" role="tablist" aria-label={localized?'任务与项目':'Task management sections'}>
         <button type="button" role="tab" aria-selected={surface === 'tasks'} onClick={() => { setSurface('tasks'); setProjectEditor(null);setActionMessage(null) }}>{localized?"任务":"Tasks"}</button>
         <button type="button" role="tab" aria-selected={surface === 'projects'} onClick={() => { setSurface('projects'); setTaskEditor(null);setActionMessage(null) }}>{localized?"项目":"Projects"}</button>
       </div>
