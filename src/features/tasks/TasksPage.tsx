@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react'
-const managementZh:Record<string,string>={active:'进行中',waiting:'等待',paused:'暂停',someday:'以后处理',done:'已完成',completed:'已完成',blocked:'受阻',cancelled:'已取消',low:'低',normal:'普通',high:'高',critical:'紧急',any:'不限',deep:'专注',flex:'灵活',routine:'常规',game:'游戏'}
+import { useEffect, useMemo, useState } from 'react'
+const managementZh:Record<string,string>={normal:'普通',active:'进行中',waiting:'等待',paused:'暂停',someday:'以后处理',done:'已完成',completed:'已完成',blocked:'受阻',cancelled:'已取消',low:'低',high:'高',critical:'紧急',any:'不限',deep:'专注',flex:'灵活',routine:'常规',game:'游戏'}
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { formatLocalDateTime, isoToLocalDateTimeValue } from '../../data/dateTime'
+import { formatLocalDateTime, isoToLocalDateTimeValue, isoToJstDateTimeValue, jstDateTimeToIso } from '../../data/dateTime'
 import {
   type ProjectDraft,
   type TaskDraft,
@@ -44,6 +44,10 @@ type Surface = 'tasks' | 'projects'
 type TaskEditorState = { mode: 'create' } | { mode: 'edit'; task: Task }
 type ProjectEditorState = { mode: 'create' } | { mode: 'edit'; project: Project }
 
+const terminal=(status:string)=>['done','completed','cancelled'].includes(status)
+const overdue=(status:string,due:string|null,now:number,dateOnly=false)=>!terminal(status)&&!!due&&Number.isFinite(Date.parse(dateOnly?due+'T23:59:59.999+09:00':due))&&Date.parse(dateOnly?due+'T23:59:59.999+09:00':due)<now
+const jstDateTime=(value:string|null)=>value&&Number.isFinite(Date.parse(value))?new Date(Date.parse(value)+9*3600000).toISOString().slice(0,16).replace('T',' ')+' JST':null
+
 function errorMessage(error: unknown) {
   if (error instanceof Error && error.message) return error.message
   return 'The server request failed.'
@@ -74,8 +78,8 @@ function TaskEditor({
     description: task?.description ?? '',
     projectId: task?.project_id ?? '',
     priorityHint: task?.priority_hint ?? '',
-    dueAtLocal: isoToLocalDateTimeValue(task?.due_at ?? null),
-    notBeforeLocal: isoToLocalDateTimeValue(task?.not_before ?? null),
+    dueAtLocal: (localized?isoToJstDateTimeValue:isoToLocalDateTimeValue)(task?.due_at ?? null),
+    notBeforeLocal: (localized?isoToJstDateTimeValue:isoToLocalDateTimeValue)(task?.not_before ?? null),
     estimateMinutes: task?.estimate_minutes?.toString() ?? '',
     remainingMinutes: task?.remaining_minutes?.toString() ?? '',
     executionContext: task?.execution_context ?? 'any',
@@ -97,7 +101,7 @@ function TaskEditor({
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
-    const result = validateTaskDraft(draft, allowedProjectIds, state.mode)
+    const result = validateTaskDraft(draft, allowedProjectIds, state.mode,localized?jstDateTimeToIso:undefined)
     if (!result.value) {
       setErrors(result.errors)
       return
@@ -149,12 +153,12 @@ function TaskEditor({
 
         <div className="form-grid">
           <label>
-            {localized?"截止时间":"Due"} <span className="optional-label">{localized?"设备本地时间":"Local time"}</span>
+            {localized?"截止时间":"Due"} <span className="optional-label">{localized?"日本时间 JST":"Local time"}</span>
             <input type="datetime-local" value={draft.dueAtLocal} onChange={(event) => set('dueAtLocal', event.target.value)} aria-invalid={Boolean(errors.dueAtLocal)} />
             <FieldError message={errors.dueAtLocal} />
           </label>
           <label>
-            {localized?"最早开始时间":"Not before"} <span className="optional-label">{localized?"设备本地时间":"Local time"}</span>
+            {localized?"最早开始时间":"Not before"} <span className="optional-label">{localized?"日本时间 JST":"Local time"}</span>
             <input type="datetime-local" value={draft.notBeforeLocal} onChange={(event) => set('notBeforeLocal', event.target.value)} aria-invalid={Boolean(errors.notBeforeLocal)} />
             <FieldError message={errors.notBeforeLocal} />
           </label>
@@ -303,47 +307,51 @@ function ProjectEditor({
   )
 }
 
-function TaskCard({ task, project, busy, onEdit, onCancel,localized=false }: { task: Task; project?: Project; busy: boolean; onEdit: () => void; onCancel: () => void;localized?:boolean }) {
-  const due = formatLocalDateTime(task.due_at)
+function TaskCard({ task, project, busy, onEdit, onCancel,localized=false,now }: { task: Task; project?: Project; busy: boolean; onEdit: () => void; onCancel: () => void;localized?:boolean;now:number }) {
+  const due = localized?jstDateTime(task.due_at):formatLocalDateTime(task.due_at)
+  const ended=terminal(task.status),late=overdue(task.status,task.due_at,now)
+  const editable=TASK_MANAGEABLE_STATUSES.some(s=>s===task.status)
   return (
-    <article className="management-card">
+    <article className="management-card" data-lifecycle={localized?(ended?'history':late?'overdue':'open'):undefined}>
       <div className="management-card-heading">
         <div>
           <h3>{task.title}</h3>
           <p>{project?.title ?? (localized?"未关联项目":"No Project")}</p>
         </div>
-        <span className={`status-chip ${task.status === 'cancelled' ? 'cancelled' : ''}`}>{localized?managementZh[task.status]||task.status:task.status}</span>
+        <div className="management-status-stack">{localized&&late&&<span className="status-chip overdue">已逾期</span>}<span className={`status-chip ${task.status === 'cancelled' ? 'cancelled' : ''}`}>{localized?managementZh[task.status]||task.status:task.status}</span></div>
       </div>
       <div className="metadata-row">
         {due ? <span>{localized?'截止':'Due'} {due}</span> : null}
         {task.estimate_minutes !== null ? <span>{task.estimate_minutes} {localized?'分钟':'min'}</span> : null}
         {task.priority_hint ? <span>{localized?managementZh[task.priority_hint]||task.priority_hint:task.priority_hint}</span> : null}
       </div>
-      {task.description ? <p className="card-description">{task.description}</p> : null}
-      <div className="card-actions">
-        <button type="button" className="quiet-button" onClick={onEdit} disabled={busy || task.status === 'cancelled'}>{localized?"编辑":"Edit"}</button>
-        <button type="button" className="danger-button" onClick={onCancel} disabled={busy || task.status === 'cancelled'}>{localized?"取消":"Cancel"}</button>
-      </div>
+      {localized&&!ended&&!editable&&<p className="management-history-note">受阻等执行状态请在每日计划中处理。</p>}
+      {task.description ? (localized?<details className="management-description"><summary>查看说明</summary><p className="card-description">{task.description}</p></details>:<p className="card-description">{task.description}</p>) : null}
+      {localized&&ended?<p className="management-history-note">历史记录 · 只读</p>:<div className="card-actions">
+        <button type="button" className="quiet-button" onClick={onEdit} disabled={busy || task.status === 'cancelled'||localized&&!editable}>{localized?"编辑":"Edit"}</button>
+        <button type="button" className="danger-button" onClick={onCancel} disabled={busy || task.status === 'cancelled'}>{localized?"取消任务":"Cancel"}</button>
+      </div>}
     </article>
   )
 }
 
-function ProjectCard({ project, busy, onEdit, onCancel,localized=false }: { project: Project; busy: boolean; onEdit: () => void; onCancel: () => void;localized?:boolean }) {
+function ProjectCard({ project, busy, onEdit, onCancel,localized=false,now }: { project: Project; busy: boolean; onEdit: () => void; onCancel: () => void;localized?:boolean;now:number }) {
+  const ended=terminal(project.status),late=overdue(project.status,project.target_date,now,true)
   return (
-    <article className="management-card">
+    <article className="management-card" data-lifecycle={localized?(ended?'history':late?'overdue':'open'):undefined}>
       <div className="management-card-heading">
         <div>
           <h3>{project.title}</h3>
           <p>{project.target_date ? (localized?'目标日期 '+project.target_date:`Target ${project.target_date}`) : (localized?"未设目标日期":"No target date")}</p>
         </div>
-        <span className={`status-chip ${project.status === 'cancelled' ? 'cancelled' : ''}`}>{localized?managementZh[project.status]||project.status:project.status}</span>
+        <div className="management-status-stack">{localized&&late&&<span className="status-chip overdue">已逾期</span>}<span className={`status-chip ${project.status === 'cancelled' ? 'cancelled' : ''}`}>{localized?managementZh[project.status]||project.status:project.status}</span></div>
       </div>
       <div className="metadata-row">{project.priority_hint ? <span>{localized?managementZh[project.priority_hint]||project.priority_hint:project.priority_hint}</span> : <span>{localized?"无优先级":"No priority"}</span>}</div>
-      {project.notes ? <p className="card-description">{project.notes}</p> : null}
-      <div className="card-actions">
+      {project.notes ? (localized?<details className="management-description"><summary>查看备注</summary><p className="card-description">{project.notes}</p></details>:<p className="card-description">{project.notes}</p>) : null}
+      {localized&&project.status==='cancelled'?<p className="management-history-note">历史记录 · 只读</p>:localized&&ended?<div className="card-actions"><button type="button" className="quiet-button" onClick={onEdit} disabled={busy}>编辑 / 重新开启项目</button></div>:<div className="card-actions">
         <button type="button" className="quiet-button" onClick={onEdit} disabled={busy || project.status === 'cancelled'}>{localized?"编辑":"Edit"}</button>
-        <button type="button" className="danger-button" onClick={onCancel} disabled={busy || project.status === 'cancelled'}>{localized?"取消":"Cancel"}</button>
-      </div>
+        <button type="button" className="danger-button" onClick={onCancel} disabled={busy || project.status === 'cancelled'}>{localized?"取消项目":"Cancel"}</button>
+      </div>}
     </article>
   )
 }
@@ -352,6 +360,8 @@ export function TasksPage({ userId, online, repositories, initialCreate,localize
   const queryClient = useQueryClient()
   const [searchBySurface,setSearchBySurface]=useState({tasks:'',projects:''})
   const [statusBySurface,setStatusBySurface]=useState<{tasks:string;projects:string}>({tasks:'open',projects:'open'})
+  const [now,setNow]=useState(()=>Date.now())
+  useEffect(()=>{const refresh=()=>setNow(Date.now());const timer=window.setInterval(refresh,60000);window.addEventListener('focus',refresh);return()=>{window.clearInterval(timer);window.removeEventListener('focus',refresh)}},[])
   const [sortBy,setSortBy]=useState<'deadline'|'recent'|'priority'>('deadline')
   const [projectFilter,setProjectFilter]=useState('')
   const [surface, setSurface] = useState<Surface>(initialCreate==='project'?'projects':'tasks')
@@ -401,7 +411,7 @@ export function TasksPage({ userId, online, repositories, initialCreate,localize
 
   const search=searchBySurface[surface].trim().toLocaleLowerCase()
   const statusFilter=statusBySurface[surface]
-  const isMatchingStatus=(status:string)=>statusFilter==='all'||(statusFilter==='open'?!['done','cancelled','completed'].includes(status):status===statusFilter)
+  const isMatchingStatus=(status:string,due:string|null,dateOnly=false)=>statusFilter==='all'||(statusFilter==='open'?!terminal(status):statusFilter==='history'?terminal(status):statusFilter==='overdue'?overdue(status,due,now,dateOnly):status===statusFilter)
   const match=(...values:(string|null|undefined)[])=>!search||values.some(value=>value?.toLocaleLowerCase().includes(search))
   const rank=(value:string|null)=>(({critical:0,high:1,normal:2,low:3} as Record<string,number>)[value||'']??4)
   const dateRank=(value:string|null)=>{const time=value?Date.parse(value):NaN;return Number.isFinite(time)?time:Number.POSITIVE_INFINITY}
@@ -411,11 +421,14 @@ export function TasksPage({ userId, online, repositories, initialCreate,localize
     return sortBy==='priority'?priority||deadline||Date.parse(b.updated_at)-Date.parse(a.updated_at):deadline||priority||Date.parse(b.updated_at)-Date.parse(a.updated_at)
   }
   const tasks=taskQuery.data??[]
-  const displayedTasks=localized?tasks.filter(task=>isMatchingStatus(task.status)&&match(task.title,task.description,task.project_id?projectById.get(task.project_id)?.title:null)&&(!projectFilter||(projectFilter==='unassigned'?!task.project_id:task.project_id===projectFilter))).sort((a,b)=>compare(a,b,a.due_at,b.due_at)):tasks
-  const displayedProjects=localized?projects.filter(project=>isMatchingStatus(project.status)&&match(project.title,project.notes)).sort((a,b)=>compare(a,b,a.target_date,b.target_date)):projects
+  const displayedTasks=localized?tasks.filter(task=>isMatchingStatus(task.status,task.due_at)&&match(task.title,task.description,task.project_id?projectById.get(task.project_id)?.title:null)&&(!projectFilter||(projectFilter==='unassigned'?!task.project_id:task.project_id===projectFilter))).sort((a,b)=>compare(a,b,a.due_at,b.due_at)):tasks
+  const displayedProjects=localized?projects.filter(project=>isMatchingStatus(project.status,project.target_date,true)&&match(project.title,project.notes)).sort((a,b)=>compare(a,b,a.target_date,b.target_date)):projects
   const visibleCount=surface==='tasks'?displayedTasks.length:displayedProjects.length
   const totalCount=surface==='tasks'?tasks.length:projects.length
-  const clearFilters=()=>{setSearchBySurface(old=>({...old,[surface]:''}));setStatusBySurface(old=>({...old,[surface]:'all'}));if(surface==='tasks')setProjectFilter('')}
+  const currentRows=surface==='tasks'?tasks.map(t=>({status:t.status,due:t.due_at})):projects.map(p=>({status:p.status,due:p.target_date}))
+  const counts={open:currentRows.filter(r=>!terminal(r.status)).length,overdue:currentRows.filter(r=>overdue(r.status,r.due,now,surface==='projects')).length,history:currentRows.filter(r=>terminal(r.status)).length}
+  const changeStatus=(status:string)=>setStatusBySurface(old=>({...old,[surface]:status}))
+  const clearFilters=()=>{setSearchBySurface(old=>({...old,[surface]:''}));changeStatus('open');setSortBy('deadline');if(surface==='tasks')setProjectFilter('')}
   const requireConnection = () => {
     if (online) return true
     setActionMessage({ kind: 'error', text: (localized?"请联网保存修改；离线未写入。":"Connect to the internet to save changes. Nothing was saved offline.") })
@@ -428,6 +441,7 @@ export function TasksPage({ userId, online, repositories, initialCreate,localize
       if (taskEditor?.mode === 'edit') await updateTask.mutateAsync({ id: taskEditor.task.id, input: input as TaskUpdateInput })
       else await createTask.mutateAsync(input as TaskCreateInput)
       await invalidateTasks()
+      if(localized&&taskEditor?.mode==='create')clearFilters()
       setTaskEditor(null)
       setActionMessage({ kind: 'success', text: (localized?"任务已保存。":"Task saved from the server.") })
     } catch (error) {
@@ -441,6 +455,7 @@ export function TasksPage({ userId, online, repositories, initialCreate,localize
       if (projectEditor?.mode === 'edit') await updateProject.mutateAsync({ id: projectEditor.project.id, input: input as ProjectUpdateInput })
       else await createProject.mutateAsync(input as ProjectCreateInput)
       await invalidateProjects()
+      if(localized&&projectEditor?.mode==='create')clearFilters()
       setProjectEditor(null)
       setActionMessage({ kind: 'success', text: (localized?"项目已保存。":"Project saved from the server.") })
     } catch (error) {
@@ -473,21 +488,21 @@ export function TasksPage({ userId, online, repositories, initialCreate,localize
   }
 
   return (
-    <section className="page-stack" aria-labelledby="tasks-title">
+    <section className={localized?"page-stack or-project-workbench":"page-stack"} aria-labelledby="tasks-title">
       <header className="page-heading management-page-heading">
         <div>
           <p className="page-kicker">{localized?"任务管理":"Management"}</p>
-          <h1 id="tasks-title">{localized?"任务":"Tasks"}</h1>
-          <p className="page-summary">{localized?"管理任务与项目；执行操作在今日行动或计划中完成。":"Manage work and projects here. Record execution from Today."}</p>
+          <h1 id="tasks-title">{localized?"任务工作台":"Tasks"}</h1>
+          <p className="page-summary">{localized?"定义与管理事项；完成操作通过每日计划记录。":"Manage work and projects here. Record execution from Today."}</p>
         </div>
         <button className="primary-button compact" type="button" onClick={() => surface === 'tasks' ? setTaskEditor({ mode: 'create' }) : setProjectEditor({ mode: 'create' })}>
           {surface === 'tasks' ? (localized?"新增任务":"New Task") : (localized?"新增项目":"New Project")}
         </button>
       </header>
 
-      <div className="segment-control" role="tablist" aria-label="Task management sections">
-        <button type="button" role="tab" aria-selected={surface === 'tasks'} onClick={() => { setSurface('tasks'); setProjectEditor(null) }}>{localized?"任务":"Tasks"}</button>
-        <button type="button" role="tab" aria-selected={surface === 'projects'} onClick={() => { setSurface('projects'); setTaskEditor(null) }}>{localized?"项目":"Projects"}</button>
+      <div className="segment-control" role="tablist" aria-label={localized?'任务与项目':'Task management sections'}>
+        <button type="button" role="tab" aria-selected={surface === 'tasks'} onClick={() => { setSurface('tasks'); setProjectEditor(null);setActionMessage(null) }}>{localized?"任务":"Tasks"}</button>
+        <button type="button" role="tab" aria-selected={surface === 'projects'} onClick={() => { setSurface('projects'); setTaskEditor(null);setActionMessage(null) }}>{localized?"项目":"Projects"}</button>
       </div>
 
       {!online ? <p className="offline-note" role="status">{localized?"离线时仅显示已读取的数据；编辑需要联网。":"Offline view: loaded in-memory data can remain visible, but edits require a connection."}</p> : null}
@@ -496,15 +511,15 @@ export function TasksPage({ userId, online, repositories, initialCreate,localize
       {surface === 'tasks' && taskEditor ? <TaskEditor localized={localized} key={taskEditor.mode === 'edit' ? taskEditor.task.id : 'new-task'} state={taskEditor} projects={assignableProjects} busy={busy} onSave={handleTaskSave} onClose={() => setTaskEditor(null)} /> : null}
       {surface === 'projects' && projectEditor ? <ProjectEditor localized={localized} key={projectEditor.mode === 'edit' ? projectEditor.project.id : 'new-project'} state={projectEditor} busy={busy} onSave={handleProjectSave} onClose={() => setProjectEditor(null)} /> : null}
 
-      {localized&&<section className="or-native-management-filters" aria-label="筛选任务与项目">
+      {localized&&<><div className="or-management-lifecycle" role="group" aria-label="任务生命周期">{([{key:'open',title:'未结束'},{key:'overdue',title:'已逾期'},{key:'history',title:'历史记录'}] as const).map(x=><button key={x.key} type="button" aria-pressed={statusFilter===x.key} data-lifecycle={x.key} onClick={()=>changeStatus(x.key)}><span>{x.title}</span><b>{counts[x.key]}</b></button>)}</div><section className="or-native-management-filters" aria-label="筛选任务与项目">
         <label><span>搜索{surface==='tasks'?'任务':'项目'}</span><input type="search" aria-label="搜索当前列表" placeholder={surface==='tasks'?'名称、说明或项目…':'名称或备注…'} value={searchBySurface[surface]} onChange={e=>setSearchBySurface(old=>({...old,[surface]:e.target.value}))}/></label>
         <div className="or-management-filter-grid">
-          <label>状态<select aria-label="筛选状态" value={statusFilter} onChange={e=>setStatusBySurface(old=>({...old,[surface]:e.target.value}))}><option value="open">未结束</option><option value="all">全部</option>{Array.from(new Set<string>(surface==='tasks'?[...TASK_MANAGEABLE_STATUSES,...tasks.map(task=>task.status),'done','cancelled']:[...PROJECT_MANAGEABLE_STATUSES,...projects.map(project=>project.status),'cancelled'])).map(status=><option key={status} value={status}>{managementZh[status]||status}</option>)}</select></label>
+          <label>状态<select aria-label="筛选状态" value={statusFilter} onChange={e=>setStatusBySurface(old=>({...old,[surface]:e.target.value}))}><option value="open">未结束</option><option value="overdue">已逾期</option><option value="history">历史记录</option><option value="all">全部（含历史）</option>{Array.from(new Set<string>(surface==='tasks'?[...TASK_MANAGEABLE_STATUSES,...tasks.map(task=>task.status),'done','cancelled']:[...PROJECT_MANAGEABLE_STATUSES,...projects.map(project=>project.status),'cancelled'])).map(status=><option key={status} value={status}>{managementZh[status]||status}</option>)}</select></label>
           <label>排序<select aria-label="列表排序" value={sortBy} onChange={e=>setSortBy(e.target.value as typeof sortBy)}><option value="deadline">截止日期优先</option><option value="priority">优先级优先</option><option value="recent">最近修改</option></select></label>
           {surface==='tasks'&&<label>所属项目<select aria-label="筛选所属项目" value={projectFilter} onChange={e=>setProjectFilter(e.target.value)}><option value="">全部项目</option><option value="unassigned">未关联项目</option>{projects.map(project=><option key={project.id} value={project.id}>{project.title}</option>)}</select></label>}
         </div>
-        <div className="or-management-filter-count"><small>显示 {visibleCount}/{totalCount} 项 · 筛选不修改数据</small><button type="button" onClick={clearFilters}>显示全部</button></div>
-      </section>}
+        <div className="or-management-filter-count"><small>显示 {visibleCount}/{totalCount} 项 · 筛选不修改数据</small><button type="button" onClick={clearFilters}>重置筛选</button></div>
+      </section></>}
       {surface === 'tasks' ? (
         taskQuery.isPending || projectQuery.isPending ? (
           <section className="state-card" aria-live="polite"><strong>{localized?"读取任务…":"Loading tasks…"}</strong><p>{localized?"正在读取当前数据。":"Reading your current TaskRing data."}</p></section>
@@ -513,9 +528,9 @@ export function TasksPage({ userId, online, repositories, initialCreate,localize
         ) : taskQuery.data.length === 0 ? (
           <section className="state-card empty-state" aria-label="Tasks empty state"><strong>{localized?"暂无任务。":"No tasks yet."}</strong><p>{localized?"有待办事项时可新增任务。":"Create a task definition when you have something to manage."}</p></section>
         ) : displayedTasks.length===0 ? (
-          <section className="state-card empty-state"><strong>没有符合筛选的任务。</strong><button type="button" onClick={clearFilters}>显示全部任务</button></section>
+          <section className="state-card empty-state"><strong>没有符合筛选的任务。</strong><button type="button" onClick={clearFilters}>返回未结束任务</button></section>
         ) : (
-          <div className="management-list" aria-label={localized?'任务列表':'Task list'}>{displayedTasks.map((task) => <TaskCard localized={localized} key={task.id} task={task} project={task.project_id ? projectById.get(task.project_id) : undefined} busy={busy} onEdit={() => setTaskEditor({ mode: 'edit', task })} onCancel={() => void handleTaskCancel(task)} />)}</div>
+          <div className="management-list" aria-label={localized?'任务列表':'Task list'}>{displayedTasks.map((task) => <TaskCard localized={localized} now={now} key={task.id} task={task} project={task.project_id ? projectById.get(task.project_id) : undefined} busy={busy} onEdit={() => setTaskEditor({ mode: 'edit', task })} onCancel={() => void handleTaskCancel(task)} />)}</div>
         )
       ) : (
         projectQuery.isPending ? (
@@ -525,9 +540,9 @@ export function TasksPage({ userId, online, repositories, initialCreate,localize
         ) : projectQuery.data.length === 0 ? (
           <section className="state-card empty-state" aria-label="Projects empty state"><strong>{localized?"暂无项目。":"No projects yet."}</strong><p>{localized?"项目用于组织相关任务。":"Projects are optional containers for related tasks."}</p></section>
         ) : displayedProjects.length===0 ? (
-          <section className="state-card empty-state"><strong>没有符合筛选的项目。</strong><button type="button" onClick={clearFilters}>显示全部项目</button></section>
+          <section className="state-card empty-state"><strong>没有符合筛选的项目。</strong><button type="button" onClick={clearFilters}>返回未结束项目</button></section>
         ) : (
-          <div className="management-list" aria-label={localized?'项目列表':'Project list'}>{displayedProjects.map((project) => <ProjectCard localized={localized} key={project.id} project={project} busy={busy} onEdit={() => setProjectEditor({ mode: 'edit', project })} onCancel={() => void handleProjectCancel(project)} />)}</div>
+          <div className="management-list" aria-label={localized?'项目列表':'Project list'}>{displayedProjects.map((project) => <ProjectCard localized={localized} now={now} key={project.id} project={project} busy={busy} onEdit={() => setProjectEditor({ mode: 'edit', project })} onCancel={() => void handleProjectCancel(project)} />)}</div>
         )
       )}
     </section>
