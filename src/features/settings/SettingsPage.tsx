@@ -3,6 +3,7 @@ import type { SupabaseHealth } from '../../lib/supabaseHealth'
 import { NetworkStatus } from '../../components/NetworkStatus'
 import { getDefaultOfflineRepository, type OfflineRepository } from '../../data/offline/offlineRepository'
 import type { SyncSummary } from '../../data/offline/models'
+import { appRelease, refreshAppShell } from '../../app/appRelease'
 import { useOfflineCommands } from '../../data/offline/useOfflineCommands'
 
 interface SettingsPageProps {
@@ -56,6 +57,18 @@ export function SettingsPage({
     }
   }
 
+  const updateApplication = async () => {
+    if (!online || busy || localBusy || commands.length > 0) return
+    setLocalBusy(true)
+    setMessage(null)
+    try {
+      await refreshAppShell()
+    } catch {
+      setMessage('应用更新未完成，请联网后重试。未清除任何本地数据。')
+      setLocalBusy(false)
+    }
+  }
+
   const clearOfflineData = async () => {
     if (!resolvedOfflineRepository || !userId) return
     setLocalBusy(true)
@@ -81,6 +94,13 @@ export function SettingsPage({
           <span>Product</span>
           <strong>TaskRing ORBIT</strong>
         </div>
+        <div className="settings-row">
+          <span>应用版本</span>
+          <strong title={appRelease}>{appRelease.slice(0, 12)}</strong>
+        </div>
+        <button type="button" className="secondary-button" disabled={!online || busy || localBusy || commands.length > 0} onClick={() => void updateApplication()}>检查应用更新并重新加载</button>
+        <p className="muted-text">仅更新应用代码，不清除登录、离线任务或本地数据。有待同步操作时先完成同步。</p>
+        {!resolvedOfflineRepository && message ? <p role="status">{message}</p> : null}
         <div className="settings-row">
           <span>Session</span>
           <strong>Authenticated</strong>
