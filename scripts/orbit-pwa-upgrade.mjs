@@ -1,9 +1,10 @@
-/* global document, window, navigator, localStorage, indexedDB */
+/* global document, navigator, localStorage, indexedDB, setTimeout, clearTimeout, console */
 import assert from 'node:assert/strict'
 import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 import {resolve,extname,sep} from 'node:path'
-import {pathToFileURL} from 'node:url'
+import {pathToFileURL,URL} from 'node:url'
+import {Buffer} from 'node:buffer'
 import {env} from 'node:process'
 const {chromium}=await import(pathToFileURL(env.ORBIT_PLAYWRIGHT_ENTRY).href)
 const prefix='/taskring-ai/'
