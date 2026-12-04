@@ -97,7 +97,7 @@ try{
   }
   assert.equal(await tiers.locator('.or-five-sigil').count(),4)
    assert.equal(await tiers.locator('[lang="el"]').first().textContent(),'Πυρήνας')
-   await tiers.getByRole('button',{name:'α 天枢'}).click()
+   await tiers.getByRole('button',{name:'α 核心'}).click()
   await page.getByRole('button',{name:'选择 绝区零'}).click()
   await page.getByRole('group',{name:'任务类型'}).getByRole('button',{name:'周常',exact:true}).click()
   const longGroup=page.locator('.or-ops-card[data-game="zzz"]')
@@ -113,10 +113,10 @@ try{
   assert.equal(await longGroup.getByRole('checkbox').count(),3)
   await checkLayout()
   await page.getByRole('group',{name:'任务类型'}).getByRole('button',{name:'日常',exact:true}).click()
-  await tiers.getByRole('button',{name:'δ 候辰'}).click()
-  assert.equal(await tiers.getByRole('button',{name:'δ 候辰'}).getAttribute('aria-pressed'),'true')
+  await tiers.getByRole('button',{name:'δ 观测'}).click()
+  assert.equal(await tiers.getByRole('button',{name:'δ 观测'}).getAttribute('aria-pressed'),'true')
   if(width>=1200){
-   await tiers.getByRole('button',{name:'γ 游曜'}).click()
+   await tiers.getByRole('button',{name:'γ 自由'}).click()
    await page.getByRole('group',{name:'任务类型'}).getByRole('button',{name:'限时 3',exact:true}).click()
    const overflow=page.getByRole('button',{name:'更多游戏 · 2'})
    const picker=page.getByRole('group',{name:'选择游戏'})
@@ -140,7 +140,7 @@ try{
    await page.getByRole('button',{name:'搜索与筛选'}).click()
    await page.getByRole('group',{name:'任务类型'}).getByRole('button',{name:'日常',exact:true}).click()
   }
-  await tiers.getByRole('button',{name:'β 辅弼'}).click()
+  await tiers.getByRole('button',{name:'β 伴随'}).click()
   const gamePicker=page.getByRole('group',{name:'选择游戏'})
   assert.equal(await gamePicker.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true)
   const pickerBounds=await Promise.all((await gamePicker.getByRole('button').all()).map(button=>button.boundingBox()))

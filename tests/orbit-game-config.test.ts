@@ -20,10 +20,11 @@ describe('ORBIT game configuration',()=>{
  })
 })
 
-import {tierLabels as orbitLabels,tierGreekNames as orbitGreek,tierSymbols as orbitSymbols,isRequiredRoutineTier as orbitRequired} from '../src/features/orbit/gameConfigModel'
+import {tierLabels as orbitLabels,tierGreekNames as orbitGreek,tierClassicalNames as orbitClassical,tierSymbols as orbitSymbols,isRequiredRoutineTier as orbitRequired} from '../src/features/orbit/gameConfigModel'
 import {expect as orbitExpect,it as orbitIt} from 'vitest'
 orbitIt('maps all five existing numeric policies to ORBIT-5 without changing routine semantics',()=>{
- orbitExpect([1,2,3,4,5].map(n=>orbitLabels[n])).toEqual(['α 天枢','β 辅弼','γ 游曜','δ 候辰','ε 藏曜'])
+ orbitExpect([1,2,3,4,5].map(n=>orbitLabels[n])).toEqual(['α 核心','β 伴随','γ 自由','δ 观测','ε 休眠'])
+ orbitExpect([1,2,3,4,5].map(n=>orbitClassical[n])).toEqual(['天枢','辅弼','游曜','候辰','藏曜'])
  orbitExpect([1,2,3,4,5].map(n=>orbitGreek[n])).toEqual(['Πυρήνας','Συνοδός','Ελευθερία','Παρατήρηση','Αδράνεια'])
  orbitExpect([1,2,3,4,5].map(n=>orbitSymbols[n])).toEqual(['α','β','γ','δ','ε'])
  orbitExpect([1,2,3,4,5].map(orbitRequired)).toEqual([true,true,false,false,false])

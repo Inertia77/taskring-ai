@@ -1,6 +1,6 @@
 import type {Action,Domain,OrbitData} from './orbitData'
 import {executionStats,gameProgress} from './orbitStats'
-import {tierLabels,tierDescriptions,tierGreekNames,tierFullLabel} from './gameConfigModel'
+import {tierLabels,tierDescriptions,tierGreekNames,tierClassicalNames,tierFullLabel} from './gameConfigModel'
 import type {DeckPeriod} from './deckPrefs'
 export const tiers=[1,2,3,4].map(id=>({id,label:tierLabels[id]}))
 export function dashboardTiers(data:OrbitData){
@@ -17,7 +17,7 @@ export function Dashboard({data,today,onToday,onGame,onPlan,onTime,onDomains}:{d
  <section className="or-panel or-command-games"><div className="or-command-heading"><h2>游戏作战 <span className="or-five-heading">星巡五曜</span></h2><small>{games} 款管理中</small></div>
  <div className="or-command-game-table" aria-label="游戏分级统计">
  <div className="or-command-table-head"><span>分级 / 游戏</span><span>日常</span><span>周常</span><span>限时</span></div>
- {groups.map(t=><div className="or-command-tier" data-tier={t.id} key={t.id}><button className="or-command-tier-title" onClick={()=>onGame(t.id,'daily')} title={tierFullLabel(t.id)+' · '+tierDescriptions[t.id]} aria-label={t.label+' 全部游戏'}><strong>{t.label}</strong><span className="or-five-greek" lang="el" aria-hidden="true">{tierGreekNames[t.id]}</span><small>{t.games} 款{t.stats.urgent.length?' · '+t.stats.urgent.length+' 临期':''}</small></button>
+ {groups.map(t=><div className="or-command-tier" data-tier={t.id} key={t.id}><button className="or-command-tier-title" onClick={()=>onGame(t.id,'daily')} title={tierFullLabel(t.id)+' · '+tierDescriptions[t.id]} aria-label={t.label+' 全部游戏'}><strong>{t.label}</strong><span className="or-five-greek" aria-hidden="true">{tierClassicalNames[t.id]} · <span lang="el">{tierGreekNames[t.id]}</span></span><small>{t.games} 款{t.stats.urgent.length?' · '+t.stats.urgent.length+' 临期':''}</small></button>
  <button className="or-command-meter" onClick={()=>onGame(t.id,'daily')} aria-label={t.label+(t.id===1?' 核心日常':t.id===2?' 次要日常':' 日常')}><b>{progress(t.stats.daily)}</b><i><em style={{width:(t.stats.daily.total?t.stats.daily.done/t.stats.daily.total*100:0)+'%'}}/></i></button>
  <button className="or-command-meter" onClick={()=>onGame(t.id,'weekly')} aria-label={t.label+' 周常'}><b>{progress(t.stats.weekly)}</b><i><em style={{width:(t.stats.weekly.total?t.stats.weekly.done/t.stats.weekly.total*100:0)+'%'}}/></i></button>
  <button className="or-command-limited" onClick={()=>onGame(t.id,'limited')} aria-label={t.label+' 限时'}><b>{t.stats.limited}</b>{t.stats.blockedLimited>0&&<small>{t.stats.blockedLimited} 待就绪</small>}</button></div>)}

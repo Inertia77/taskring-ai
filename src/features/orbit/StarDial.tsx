@@ -1,6 +1,7 @@
 import {useEffect,useId,useState} from 'react'
 import type {Domain,OrbitData} from './orbitData'
 import {dialProgress,dialArc,dialPoint,fraction} from './starDialModel'
+import {tierLabels} from './gameConfigModel'
 import {ledgerEvent,manualKey,readLedger,readRunning,timerKey} from './ledgerStorage'
 type Props={data:OrbitData;compact:boolean;uid:string;demo:boolean;pending:number;urgent:number;onToday:(domain:Domain|'全部')=>void;onGame:(tier:number,period:'daily'|'limited')=>void;onTime:()=>void}
 export function StarDial({data,compact,uid,demo,pending,urgent,onToday,onGame,onTime}:Props){
@@ -26,7 +27,7 @@ export function StarDial({data,compact,uid,demo,pending,urgent,onToday,onGame,on
    {tiers.map((t,i)=>{const start=i*90+5,angle=start+40,p=dialPoint(98,angle),progressTier=t.key<=2,ratio=progressTier?fraction(t.done,t.total):0;return <g key={t.key} className="or-hud-sector" onClick={()=>onGame(t.key,progressTier?'daily':'limited')}><title>{t.fullLabel} · {progressTier?(t.total?t.done+'/'+t.total:'无常规配置'):t.ready+' 项可执行限时'}</title>{sector(90,start,80,t.color,ratio,10)}
     {!progressTier&&t.ready>0&&<path d={dialArc(90,start,80)} stroke={t.color} fill="none" strokeWidth="2" strokeDasharray="2 6" opacity=".9"/>}
     <path d={dialArc(90,start,80)} stroke="transparent" strokeWidth="23" fill="none"/>
-    <text x={p.x} y={p.y+4} textAnchor="middle" fill={t.color} fontSize="12" fontWeight="750">{t.label}</text>
+    <text x={p.x} y={p.y+4} textAnchor="middle" fill={t.color} fontSize="9" fontWeight="750">{tierLabels[t.key]}</text>
    </g>})}
    {domains.map((d,i)=>{const start=i*120-55,p=dialPoint(65,start+54);return <g key={d.key} className="or-hud-sector" onClick={()=>onToday(d.key)}><title>{d.key} · {d.done}/{d.total}</title>{sector(64,start,108,d.color,fraction(d.done,d.total),10)}<path d={dialArc(64,start,108)} stroke="transparent" fill="none" strokeWidth="22"/><rect x={p.x-16} y={p.y-8} width="32" height="16" rx="5" fill="#0d1a2b" stroke={d.color} strokeOpacity=".6"/><text x={p.x} y={p.y+3.7} fill={d.color} fontSize="10" fontWeight="700" textAnchor="middle">{d.key}</text></g>})}
    <g className="or-hud-sector" onClick={()=>onToday('全部')}><title>查看今日行动</title>
@@ -37,6 +38,6 @@ export function StarDial({data,compact,uid,demo,pending,urgent,onToday,onGame,on
    </g>
    {statuses.map((s,i)=>{const angle=90+i*120,p=dialPoint(113,angle);return <g key={s.label} onClick={s.action} className={s.action?'or-hud-sector':undefined}><title>{s.label+' '+s.value}</title><circle cx={p.x} cy={p.y} r="5" fill="#0a1424" stroke={s.color}/><circle cx={p.x} cy={p.y} r="2.5" fill={s.color}/></g>})}
   </svg>
-  {!compact&&<div className="or-hud-legend"><div className="or-hud-legend-group"><small>内环 · 今日必做</small>{domains.map(d=><button key={d.key} onClick={()=>onToday(d.key)}><i style={{background:d.color}}/>{d.key}<b>{d.total?d.done+'/'+d.total:'—'}</b></button>)}</div><div className="or-hud-legend-group"><small>外环 · 游戏态势</small>{tiers.map(t=><button key={t.key} onClick={()=>onGame(t.key,t.key<=2?'daily':'limited')}><i style={{background:t.color}}/>{t.label}<b>{t.key<=2?(t.total?t.done+'/'+t.total:'—'):t.ready+' 限时'}</b></button>)}</div><div className="or-hud-state-legend">{statuses.map(s=><span key={s.label}><i style={{background:s.color}}/>{s.label} {s.value}</span>)}</div></div>}
+  {!compact&&<div className="or-hud-legend"><div className="or-hud-legend-group"><small>内环 · 今日必做</small>{domains.map(d=><button key={d.key} onClick={()=>onToday(d.key)}><i style={{background:d.color}}/>{d.key}<b>{d.total?d.done+'/'+d.total:'—'}</b></button>)}</div><div className="or-hud-legend-group"><small>外环 · 游戏态势</small>{tiers.map(t=><button key={t.key} onClick={()=>onGame(t.key,t.key<=2?'daily':'limited')}><i style={{background:t.color}}/>{tierLabels[t.key]}<b>{t.key<=2?(t.total?t.done+'/'+t.total:'—'):t.ready+' 限时'}</b></button>)}</div><div className="or-hud-state-legend">{statuses.map(s=><span key={s.label}><i style={{background:s.color}}/>{s.label} {s.value}</span>)}</div></div>}
  </div>
 }
