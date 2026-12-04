@@ -5,7 +5,7 @@ import {deflateSync} from 'node:zlib'
 import {Buffer} from 'node:buffer'
 const out='public'
 mkdirSync(out,{recursive:true})
-const stem='orbit-icon-v5'
+const stem='orbit-icon-v6'
 const rgb={bg:[3,7,22],light:[17,27,66],gold:[247,200,121],blue:[107,202,255],ice:[235,251,255],track:[79,99,150]}
 const hex=c=>'#'+c.map(v=>v.toString(16).padStart(2,'0')).join('')
 const rad=a=>a*Math.PI/180
@@ -24,7 +24,7 @@ const motif='<circle cx="50" cy="50" r="39" fill="none" stroke="#5066a6" stroke-
  '<polygon points="'+star.map(p=>p.join(',')).join(' ')+'" fill="'+hex(rgb.blue)+'"/>'+
  '<polygon points="'+diamond.map(p=>p.join(',')).join(' ')+'" fill="'+hex(rgb.ice)+'"/>'+
  '<circle cx="'+satellite[0]+'" cy="'+satellite[1]+'" r="3.8" fill="'+hex(rgb.blue)+'"/>'
-const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><title>TaskRing ORBIT</title><defs><radialGradient id="bg" cx=".5" cy=".5" r=".72"><stop stop-color="'+hex(rgb.light)+'"/><stop offset="1" stop-color="'+hex(rgb.bg)+'"/></radialGradient><radialGradient id="nebula"><stop stop-color="#483e9b" stop-opacity=".75"/><stop offset="1" stop-color="#2b2162" stop-opacity="0"/></radialGradient></defs><rect width="100" height="100" fill="url(#bg)"/>'+nebula+starfield+motif+'</svg>\n'
+const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><title>TaskRing ORBIT</title><defs><clipPath id="silhouette"><circle cx="50" cy="50" r="49"/></clipPath><radialGradient id="bg" cx=".5" cy=".5" r=".72"><stop stop-color="'+hex(rgb.light)+'"/><stop offset="1" stop-color="'+hex(rgb.bg)+'"/></radialGradient><radialGradient id="nebula"><stop stop-color="#483e9b" stop-opacity=".75"/><stop offset="1" stop-color="#2b2162" stop-opacity="0"/></radialGradient></defs><g clip-path="url(#silhouette)"><rect width="100" height="100" fill="url(#bg)"/>'+nebula+starfield+motif+'</g></svg>\n'
 writeFileSync(join(out,stem+'.svg'),svg)
 const inside=(points,x,y)=>{let yes=false;for(let i=0,j=points.length-1;i<points.length;j=i++){const a=points[i],b=points[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])yes=!yes}return yes}
 const dist=(x,y,p)=>Math.hypot(x-p[0],y-p[1])
@@ -56,14 +56,32 @@ function pixel(x,y,scale){
 }
 const crcTable=Array.from({length:256},(_,n)=>{let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;return c>>>0})
 function chunk(type,data){const name=Buffer.from(type),len=Buffer.alloc(4),crc=Buffer.alloc(4);len.writeUInt32BE(data.length);let c=0xffffffff;for(const v of Buffer.concat([name,data]))c=crcTable[(c^v)&255]^(c>>>8);crc.writeUInt32BE((c^0xffffffff)>>>0);return Buffer.concat([len,name,data,crc])}
-function png(size,scale){
- const raw=Buffer.alloc(size*(size*3+1)),stride=size*3+1,ss=size<=32?6:3
- for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-  const sum=[0,0,0]
-  for(let j=0;j<ss;j++)for(let i=0;i<ss;i++){const p=pixel((x+(i+.5)/ss)*100/size,(y+(j+.5)/ss)*100/size,scale);for(let k=0;k<3;k++)sum[k]+=p[k]}
-  for(let k=0;k<3;k++)raw[y*stride+1+x*3+k]=Math.round(sum[k]/(ss*ss))
+// Supersampled alpha silhouettes. Keep maskable and Apple artwork full-bleed;
+// their OS launchers apply their own masks. RGB is averaged over covered samples only.
+function covered(x,y,shape){
+ if(shape==='circle')return Math.hypot(x-50,y-50)<=49
+ if(shape==='rounded'){
+  const r=24
+  return Math.hypot(Math.max(0,Math.abs(x-50)-(49-r)),Math.max(0,Math.abs(y-50)-(49-r)))<=r
  }
- const ihdr=Buffer.alloc(13);ihdr.writeUInt32BE(size,0);ihdr.writeUInt32BE(size,4);ihdr[8]=8;ihdr[9]=2
+ return true
+}
+function png(size,scale,shape){
+ const alpha=shape!=='full',channels=alpha?4:3
+ const raw=Buffer.alloc(size*(size*channels+1)),stride=size*channels+1,ss=size<=32?8:3
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const sum=[0,0,0];let samples=0
+  for(let j=0;j<ss;j++)for(let i=0;i<ss;i++){
+   const px=(x+(i+.5)/ss)*100/size,py=(y+(j+.5)/ss)*100/size
+   if(!covered(px,py,shape))continue
+   const p=pixel(px,py,scale);samples++
+   for(let k=0;k<3;k++)sum[k]+=p[k]
+  }
+  const offset=y*stride+1+x*channels
+  for(let k=0;k<3;k++)raw[offset+k]=samples?Math.round(sum[k]/samples):0
+  if(alpha)raw[offset+3]=Math.round(samples/(ss*ss)*255)
+ }
+ const ihdr=Buffer.alloc(13);ihdr.writeUInt32BE(size,0);ihdr.writeUInt32BE(size,4);ihdr[8]=8;ihdr[9]=alpha?6:2
  return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',ihdr),chunk('IDAT',deflateSync(raw,{level:9})),chunk('IEND',Buffer.alloc(0))])
 }
-for(const [name,size,scale] of [['32',32,1],['192',192,1],['512',512,1],['apple-180',180,1],['maskable-512',512,.88]])writeFileSync(join(out,stem+'-'+name+'.png'),png(size,scale))
+for(const [name,size,scale,shape] of [['16',16,1,'circle'],['32',32,1,'circle'],['192',192,1,'rounded'],['512',512,1,'rounded'],['apple-180',180,1,'full'],['maskable-512',512,.88,'full']])writeFileSync(join(out,stem+'-'+name+'.png'),png(size,scale,shape))
