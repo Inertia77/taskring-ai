@@ -7,7 +7,7 @@ type Props={data:OrbitData;compact:boolean;uid:string;demo:boolean;pending:numbe
 export function StarDial({data,compact,uid,demo,pending,urgent,onToday,onGame,onTime,onDeadline}:Props){
  const id=useId().replace(/:/g,'')
  const {core,domains,tiers,complete}=dialProgress(data)
- const pct=Math.round(fraction(core.done,core.total)*100)
+ const pct=complete?100:Math.floor(fraction(core.done,core.total)*100)
  const [timer,setTimer]=useState<'running'|'draft'|'idle'>('idle')
  useEffect(()=>{const refresh=()=>{const r=readRunning(timerKey(uid,demo),demo);setTimer(r&&r.end===undefined?'running':r||readLedger(manualKey(uid,demo),demo)?'draft':'idle')};refresh();window.addEventListener(ledgerEvent,refresh);window.addEventListener('storage',refresh);window.addEventListener('focus',refresh);return()=>{window.removeEventListener(ledgerEvent,refresh);window.removeEventListener('storage',refresh);window.removeEventListener('focus',refresh)}},[uid,demo])
  const sector=(radius:number,start:number,span:number,color:string,ratio:number,width:number)=><g fill="none">
