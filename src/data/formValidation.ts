@@ -62,6 +62,7 @@ export function validateTaskDraft(
   draft: TaskDraft,
   allowedProjectIds: ReadonlySet<string>,
   mode: 'create' | 'edit',
+  parseDateTime=localDateTimeToIso,
 ): ValidationResult<TaskCreateInput | TaskUpdateInput> {
   const errors: Record<string, string> = {}
   const title = draft.title.trim()
@@ -82,15 +83,17 @@ export function validateTaskDraft(
   let dueAt: string | null = null
   let notBefore: string | null = null
   try {
-    dueAt = localDateTimeToIso(draft.dueAtLocal)
+    dueAt = parseDateTime(draft.dueAtLocal)
   } catch {
     errors.dueAtLocal = 'Enter a valid due date and time.'
   }
   try {
-    notBefore = localDateTimeToIso(draft.notBeforeLocal)
+    notBefore = parseDateTime(draft.notBeforeLocal)
   } catch {
     errors.notBeforeLocal = 'Enter a valid not-before date and time.'
   }
+
+  if(dueAt&&notBefore&&Date.parse(notBefore)>Date.parse(dueAt))errors.notBeforeLocal='Earliest start must not be after the deadline.'
 
   if (mode === 'edit' && !TASK_MANAGEABLE_STATUSES.includes(draft.status as TaskManageableStatus)) {
     errors.status = 'Choose an allowed management status.'
