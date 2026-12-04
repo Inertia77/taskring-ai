@@ -1,0 +1,58 @@
+// @vitest-environment jsdom
+import {afterEach,describe,it,expect,vi} from 'vitest'
+import {render,fireEvent,screen,cleanup,waitFor} from '@testing-library/react'
+import {demoOrbit,type Action} from '../src/features/orbit/orbitData'
+import {dueSoonActions,deadlineBand,remainingLabel,HOUR,gameProgress} from '../src/features/orbit/orbitStats'
+import {dialProgress,sectorFraction} from '../src/features/orbit/starDialModel'
+import {DeadlineRadar} from '../src/features/orbit/DeadlineRadar'
+import {DailyRingMoment} from '../src/features/orbit/DailyRingMoment'
+
+const now=Date.parse('2026-12-04T15:00:00+09:00')
+const task=(id:string,hours:number,tier=1,patch:Partial<Action>={}):Action=>({id,title:id,domain:'游戏',period:'limited',required:false,optional:true,done:false,game:'zzz',tier,deadlineMs:now+hours*HOUR,opsState:'ready',...patch})
+afterEach(()=>{cleanup();localStorage.clear()})
+describe('deadline radar and ring semantics',()=>{
+ it('sorts only actionable, uncompleted, verified deadlines under seven days',()=>{
+  const items=[task('late',167),task('over',168),task('soon',1),task('done',2,1,{done:true}),task('upcoming',3,1,{opsState:'upcoming',disabled:true}),task('unverified',4,1,{opsState:'verify'}),task('unknown',5,1,{deadlineMs:undefined}),task('expired',-1),task('middle',48)]
+  expect(dueSoonActions(items,now).map(a=>a.id)).toEqual(['soon','middle','late'])
+  expect(gameProgress(items,now).dueSoon).toHaveLength(3)
+  expect(deadlineBand(23*HOUR)).toBe('critical')
+  expect(deadlineBand(24*HOUR)).toBe('soon')
+  expect(deadlineBand(72*HOUR)).toBe('week')
+  expect(remainingLabel(167*HOUR)).toBe('6 天 23 小时')
+ })
+ it('keeps optional deadlines separate and opens the selected action',()=>{
+  const items=[task('自选事件',1,3),task('优先事件1',2),task('优先事件2',3,2),task('优先事件3',4),task('优先事件4',5)]
+  const onOpen=vi.fn()
+  render(<DeadlineRadar data={demoOrbit()} items={dueSoonActions(items,now)} now={now} onOpen={onOpen}/>)
+  expect(screen.queryByText('自选事件')).toBeNull()
+  expect(screen.queryByText('优先事件4')).toBeNull()
+  fireEvent.click(screen.getByRole('button',{name:'展开其余 1 项'}))
+  fireEvent.click(screen.getByRole('button',{name:/优先事件4/}))
+  expect(onOpen).toHaveBeenCalledWith(items[4])
+  fireEvent.click(screen.getByRole('button',{name:/自选关注/}))
+  expect(screen.getByText('自选事件')).toBeTruthy()
+ })
+ it('lights non-obligation sectors and ignores incomplete optional work',()=>{
+  expect(sectorFraction(0,5,true)).toBe(1)
+  expect(sectorFraction(0,0)).toBe(1)
+  expect(sectorFraction(1,2)).toBe(.5)
+  const data=demoOrbit()
+  expect(dialProgress(data).complete).toBe(false)
+  data.actions=data.actions.map(a=>({...a,done:a.required&&!a.optional}))
+  expect(dialProgress(data).complete).toBe(true)
+  data.actions=[]
+  expect(dialProgress(data).complete).toBe(false)
+ })
+ it('gates the daily presentation and deduplicates on remount for the same account and date',async()=>{
+  const view=(eligible:boolean,date='2026-12-04')=><DailyRingMoment uid="test-user" date={date} eligible={eligible}/>
+  const first=render(view(false))
+  expect(document.querySelector('.or-daily-moment')).toBeNull()
+  first.rerender(view(true))
+  await waitFor(()=>expect(document.querySelector('.or-daily-moment')).not.toBeNull())
+  first.unmount()
+  const second=render(view(true))
+  expect(document.querySelector('.or-daily-moment')).toBeNull()
+  second.rerender(view(true,'2026-12-05'))
+  await waitFor(()=>expect(document.querySelector('.or-daily-moment')).not.toBeNull())
+ })
+})
