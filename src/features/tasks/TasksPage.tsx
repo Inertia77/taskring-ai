@@ -307,7 +307,7 @@ function ProjectEditor({
   )
 }
 
-function TaskCard({ task, project, busy, onEdit, onCancel,localized=false,now=Date.now() }: { task: Task; project?: Project; busy: boolean; onEdit: () => void; onCancel: () => void;localized?:boolean;now?:number }) {
+function TaskCard({ task, project, busy, onEdit, onCancel,localized=false,now }: { task: Task; project?: Project; busy: boolean; onEdit: () => void; onCancel: () => void;localized?:boolean;now:number }) {
   const due = localized?jstDateTime(task.due_at):formatLocalDateTime(task.due_at)
   const ended=terminal(task.status),late=overdue(task.status,task.due_at,now)
   const editable=TASK_MANAGEABLE_STATUSES.some(s=>s===task.status)
@@ -335,7 +335,7 @@ function TaskCard({ task, project, busy, onEdit, onCancel,localized=false,now=Da
   )
 }
 
-function ProjectCard({ project, busy, onEdit, onCancel,localized=false,now=Date.now() }: { project: Project; busy: boolean; onEdit: () => void; onCancel: () => void;localized?:boolean;now?:number }) {
+function ProjectCard({ project, busy, onEdit, onCancel,localized=false,now }: { project: Project; busy: boolean; onEdit: () => void; onCancel: () => void;localized?:boolean;now:number }) {
   const ended=terminal(project.status),late=overdue(project.status,project.target_date,now,true)
   return (
     <article className="management-card" data-lifecycle={localized?(ended?'history':late?'overdue':'open'):undefined}>
