@@ -34,9 +34,20 @@ try{
   }
   await checkLayout()
   assert.equal(await page.getByRole('checkbox',{name:/处理重要事务/}).count(),0)
-  const tableBox=await page.locator('.or-command-game-table').boundingBox()
   const navBox=await page.getByRole('navigation',{name:'主导航'}).boundingBox()
-  if(width>=360&&width<600)assert.ok(tableBox.y+tableBox.height<=navBox.y+1,name+' game dashboard below first viewport: '+JSON.stringify({tableBox,navBox}))
+  const radar=page.getByRole('region',{name:'七日星轨'})
+  const radarBox=await radar.boundingBox()
+  if(width>=360&&width<600)assert.ok(radarBox.y< navBox.y-44,name+' deadline radar below first viewport')
+  assert.equal(await radar.locator('.or-deadline-row').count(),2)
+  await radar.getByRole('button',{name:/自选关注/}).click()
+  assert.equal(await radar.locator('.or-deadline-row').count(),3)
+  await radar.getByRole('button',{name:/自选关注/}).click()
+  await radar.getByRole('button',{name:/当前限时活动.*绝区零/}).click()
+  await page.getByRole('heading',{name:'游戏作战'}).waitFor()
+  assert.equal(await page.getByRole('checkbox',{name:/当前限时活动/}).count(),1)
+  await page.getByRole('button',{name:'星环',exact:true}).click()
+  await page.getByRole('heading',{name:'星环指挥中心'}).waitFor()
+  await checkLayout()
   // Grid tracks and tier text must share their left edge, regardless of label length.
   const alignment=await page.locator('.or-command-game-table').evaluate(el=>{
     const headers=[...el.querySelectorAll('.or-command-table-head > span')].map(n=>n.getBoundingClientRect().left)
