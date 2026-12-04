@@ -71,3 +71,10 @@ assert.ok(
   !/supabase\.co|\/rest\/v1\/|\/auth\/v1\/|\/storage\/v1\//.test(viteConfig),
   'PWA config must not reference private API caching targets',
 )
+
+if (env.VITE_APP_RELEASE) {
+  const receipt = JSON.parse(readFileSync(join(dist,'release.json'),'utf8'))
+  assert.equal(receipt.sha, env.VITE_APP_RELEASE, 'release identity must match build')
+  assert.ok(assets.filter(n=>n.endsWith('.js')).some(n=>readFileSync(join(dist,'assets',n),'utf8').includes(env.VITE_APP_RELEASE)), 'built app must contain release identity')
+  assert.ok(!sw.includes('release.json'), 'release identity must not be precached')
+}

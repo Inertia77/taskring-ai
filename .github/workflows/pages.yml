@@ -19,6 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       VITE_BASE_PATH: /taskring-ai/
+      VITE_APP_RELEASE: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v7
 
@@ -40,6 +41,7 @@ jobs:
           printf 'VITE_BASE_PATH=/taskring-ai/\n' > .env.production.local
           pnpm build
           cp dist/index.html dist/404.html
+          node -e 'require("node:fs").writeFileSync("dist/release.json", JSON.stringify({sha:process.env.GITHUB_SHA}))'
 
       - name: Verify PWA artifacts
         run: pnpm test:pwa
@@ -63,3 +65,14 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify deployed release identity
+        run: |
+          node --input-type=module -e '
+            const url = new URL("release.json?sha=" + process.env.GITHUB_SHA, process.env.PAGE_URL);
+            for (let i=0;i<12;i++) {
+              try { const r=await fetch(url,{cache:"no-store"}); if(r.ok && (await r.json()).sha===process.env.GITHUB_SHA) process.exit(0); } catch { /* CDN propagation */ }
+              await new Promise(resolve=>setTimeout(resolve,5000));
+            }
+            throw Error("Deployed release identity not confirmed");'
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
