@@ -17,13 +17,19 @@ describe('game activity timing contract',()=>{
  })
  it('preserves exact offset timestamps and existing claim/deadline/gameplay precedence',()=>{
   const row={...base,open_at:'2026-12-04T03:00:00Z',deadline_at:'2026-12-06T10:00:00+09:00',gameplay_end_at:'2026-12-06T09:00:00+09:00',claim_end_at:'2026-12-06T12:00:00+09:00'}
-  expect(resolveOpsTiming(row,at('2026-12-04T11:59:59')).state).toBe('upcoming')
+  expect(resolveOpsTiming(row,at('2026-12-03T23:59:59')).state).toBe('upcoming')
+  const beforeOpen=resolveOpsTiming(row,at('2026-12-04T11:59:59'))
+  expect(beforeOpen.state).toBe('ready')
+  expect(beforeOpen.timeHint).toContain('稍后实际开放')
   expect(resolveOpsTiming(row,at('2026-12-04T12:00:00')).state).toBe('ready')
   const timing=resolveOpsTiming(row,at('2026-12-06T12:00:00'))
   expect(timing.state).toBe('ready')
   expect(timing.dateOnly).toBe(false)
   expect(timing.deadlineMs).toBe(at('2026-12-06T12:00:00'))
-  expect(resolveOpsTiming(row,at('2026-12-06T12:00:00.001')).state).toBe('expired')
+  const afterCutoff=resolveOpsTiming(row,at('2026-12-06T12:00:00.001'))
+  expect(afterCutoff.state).toBe('ready')
+  expect(afterCutoff.timeHint).toContain('仅补记完成')
+  expect(resolveOpsTiming(row,at('2026-12-07T00:00:00')).state).toBe('expired')
  })
  it('does not turn malformed, timezone-less, inverted or unverified dates into actionable deadlines',()=>{
   for(const patch of [{open_at:'2026-12-04T12:00:00'},{deadline_date:'2026-02-30'},{deadline_date:'2026-12-03'},{verification:'PENDING'}]){
@@ -46,5 +52,7 @@ describe('game activity timing contract',()=>{
   expect(a.disabled).toBe(false)
   expect(a.deadlineDateOnly).toBe(true)
   expect(dueSoonActions([a],now)).toEqual([a])
+  expect(dueSoonActions([{...a,openMs:now+3600000}],now)).toEqual([])
+  expect(dueSoonActions([{...a,deadlineMs:now-1}],now)).toEqual([])
  })
 })
