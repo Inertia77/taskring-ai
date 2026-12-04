@@ -1,6 +1,7 @@
 import {businessDate,loadOrbit,writeOrbit,type Action,type OrbitData} from './orbitData'
 export type PendingAction={id:string;date:string;actionId:string;title:string;before:boolean;value:boolean;stamp:string;configRevision:number;created:number}
-const prefix=(uid:string)=>'taskring-orbit-v1:outbox:'+encodeURIComponent(uid)+':'
+type QueueKind='outbox'|'online-recovery'
+const prefix=(uid:string,kind:QueueKind='outbox')=>'taskring-orbit-v1:'+kind+':'+encodeURIComponent(uid)+':'
 const snapshotKey=(uid:string)=>'taskring-orbit-v1:snapshot:'+encodeURIComponent(uid)
 export function canQueue(a:Action,date:string,now=Date.now()){
  return date===businessDate(now)&&!a.disabled&&!a.ops&&a.period!=='sequence'&&a.keys?.length===1&&a.keys[0]===a.id&&a.id.startsWith('taskring_github_v2_')&&typeof a.stateStamp==='string'&&Number.isSafeInteger(a.configRevision)
@@ -14,31 +15,36 @@ function valid(p:unknown):p is PendingAction{
  const a=p as PendingAction
  return typeof a.id==='string'&&typeof a.actionId==='string'&&a.actionId.startsWith('taskring_github_v2_')&&typeof a.date==='string'&&typeof a.title==='string'&&typeof a.before==='boolean'&&typeof a.value==='boolean'&&a.before!==a.value&&typeof a.stamp==='string'&&Number.isSafeInteger(a.configRevision)&&Number.isFinite(a.created)
 }
-export function readPending(uid:string,store:Storage=localStorage):PendingAction[]{
+export function readPending(uid:string,store:Storage=localStorage,kind:QueueKind='outbox'):PendingAction[]{
  const result:PendingAction[]=[]
  for(let i=0;i<store.length;i++){
   const key=store.key(i)
-  if(!key?.startsWith(prefix(uid)))continue
-  try{const row:unknown=JSON.parse(store.getItem(key)||'null');if(valid(row)&&key===prefix(uid)+row.id)result.push(row)}catch{/* malformed entries are never executed */}
+  if(!key?.startsWith(prefix(uid,kind)))continue
+  try{const row:unknown=JSON.parse(store.getItem(key)||'null');if(valid(row)&&key===prefix(uid,kind)+row.id)result.push(row)}catch{/* malformed entries are never executed */}
  }
  return result.sort((a,b)=>a.created-b.created||a.id.localeCompare(b.id))
 }
-export function enqueuePending(uid:string,items:PendingAction[],store:Storage=localStorage){
+export function enqueuePending(uid:string,items:PendingAction[],store:Storage=localStorage,kind:QueueKind='outbox'){
  // Store a batch in separate immutable entries; only report success for verified entries.
  if(!uid||items.some(x=>!valid(x)))throw new Error('无效的本地操作')
- const existing=readPending(uid,store)
+ const existing=[...readPending(uid,store,'outbox'),...readPending(uid,store,'online-recovery')]
  if(items.some(x=>existing.some(y=>x.actionId===y.actionId)))throw new Error('已有待同步操作，请先处理')
  const written:string[]=[]
  try{
-  for(const row of items){const key=prefix(uid)+row.id,encoded=JSON.stringify(row);if(store.getItem(key)!==null)throw new Error('操作 ID 重复');store.setItem(key,encoded);written.push(key);if(store.getItem(key)!==encoded)throw new Error('本地存储未确认')}
+  for(const row of items){const key=prefix(uid,kind)+row.id,encoded=JSON.stringify(row);if(store.getItem(key)!==null)throw new Error('操作 ID 重复');store.setItem(key,encoded);written.push(key);if(store.getItem(key)!==encoded)throw new Error('本地存储未确认')}
  }catch(e){for(const key of written)try{store.removeItem(key)}catch{/* preserve visible pending entries if removal fails */}throw e}
- return readPending(uid,store)
+ return readPending(uid,store,kind)
 }
-export function removePending(uid:string,row:PendingAction,store:Storage=localStorage){
- const key=prefix(uid)+row.id
+export function removePending(uid:string,row:PendingAction,store:Storage=localStorage,kind:QueueKind='outbox'){
+ const key=prefix(uid,kind)+row.id
  if(store.getItem(key)===JSON.stringify(row))store.removeItem(key)
- return readPending(uid,store)
+ return readPending(uid,store,kind)
 }
+// Online journals are deliberately not part of automatic offline replay. On restart,
+// the user can reconcile against the current cloud state without blind overwrites.
+export const readRecovery=(uid:string,store:Storage=localStorage)=>readPending(uid,store,'online-recovery')
+export const enqueueRecovery=(uid:string,row:PendingAction,store:Storage=localStorage)=>enqueuePending(uid,[row],store,'online-recovery')
+export const removeRecovery=(uid:string,row:PendingAction,store:Storage=localStorage)=>removePending(uid,row,store,'online-recovery')
 export function snapshotOrbit(uid:string,data:OrbitData,store:Storage=sessionStorage){
  // Deliberately omit workspace configuration, links, ops payloads, ledger and references.
  const snapshot:OrbitData={date:data.date,revision:data.revision,games:data.games,actions:data.actions.filter(a=>!a.ops).map(a=>({...a,url:undefined,note:undefined}))}

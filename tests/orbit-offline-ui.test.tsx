@@ -4,7 +4,7 @@ import {render,fireEvent,screen,waitFor,cleanup} from '@testing-library/react'
 import {beforeEach,afterEach,describe,it,expect,vi} from 'vitest'
 import {OrbitApp} from '../src/features/orbit/OrbitApp'
 import {businessDate,loadOrbit,writeOrbit,type OrbitData,type Action} from '../src/features/orbit/orbitData'
-import {readPending} from '../src/features/orbit/orbitOffline'
+import {readPending,readRecovery,createPending,enqueueRecovery} from '../src/features/orbit/orbitOffline'
 vi.mock('../src/features/orbit/orbitData',async importOriginal=>{
  const actual=await importOriginal<typeof import('../src/features/orbit/orbitData')>()
  return {...actual,loadOrbit:vi.fn(),writeOrbit:vi.fn()}
@@ -45,10 +45,18 @@ describe('offline UI and recovery',()=>{
   expect(screen.queryByRole('checkbox',{name:/第二项测试任务/})).toBeNull()
   await waitFor(()=>expect(writeOrbit).toHaveBeenCalledTimes(1))
   expect(server.actions.every(a=>!a.done)).toBe(true)
+  expect(readRecovery(uid)).toHaveLength(2)
+  expect(readPending(uid)).toHaveLength(0)
+  expect(screen.queryByRole('region',{name:'在线操作恢复'})).toBeNull()
+  const leaving=new Event('beforeunload',{cancelable:true})
+  window.dispatchEvent(leaving)
+  expect(leaving.defaultPrevented).toBe(true)
   release()
   await waitFor(()=>expect(server.actions.every(a=>a.done)).toBe(true))
   await waitFor(()=>expect(screen.queryByText(/同步中 · 2 项|同步中 · 1 项/)).toBeNull())
   expect(writeOrbit).toHaveBeenCalledTimes(2)
+  expect(readRecovery(uid)).toHaveLength(0)
+  await waitFor(()=>{const leaving=new Event('beforeunload',{cancelable:true});window.dispatchEvent(leaving);expect(leaving.defaultPrevented).toBe(false)})
   expect(document.querySelector('.or-toast')).toBeNull()
   qc.clear()
  })
@@ -64,6 +72,47 @@ describe('offline UI and recovery',()=>{
   const restored=await screen.findByRole('checkbox',{name:/离线测试任务/}) as HTMLInputElement
   expect(restored.checked).toBe(false)
   expect(server.actions[0].done).toBe(false)
+  expect(readRecovery(uid)).toHaveLength(1)
+  expect(screen.getByRole('region',{name:'在线操作恢复'})).toBeTruthy()
+  qc.clear()
+ })
+ it('recovers a persisted online intent after restart only after explicit reconciliation',async()=>{
+  enqueueRecovery(uid,createPending(server.actions[0],true,server.date))
+  const qc=query()
+  render(<QueryClientProvider client={qc}><OrbitApp userId={uid} online/></QueryClientProvider>)
+  await screen.findByRole('button',{name:/查看今日行动/})
+  expect(readRecovery(uid)).toHaveLength(1)
+  expect(writeOrbit).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button',{name:'核对并恢复'}))
+  await waitFor(()=>expect(readRecovery(uid)).toHaveLength(0))
+  expect(writeOrbit).toHaveBeenCalledTimes(1)
+  expect(server.actions[0].done).toBe(true)
+  expect(screen.queryByRole('region',{name:'在线操作恢复'})).toBeNull()
+  qc.clear()
+ })
+ it('acknowledges a committed online intent without writing it again',async()=>{
+  enqueueRecovery(uid,createPending(server.actions[0],true,server.date))
+  server={...server,revision:2,actions:[{...server.actions[0],done:true,stateStamp:'committed before restart'}]}
+  const qc=query()
+  render(<QueryClientProvider client={qc}><OrbitApp userId={uid} online/></QueryClientProvider>)
+  await screen.findByRole('button',{name:/查看今日行动/})
+  fireEvent.click(screen.getByRole('button',{name:'核对并恢复'}))
+  await waitFor(()=>expect(readRecovery(uid)).toHaveLength(0))
+  expect(writeOrbit).not.toHaveBeenCalled()
+  qc.clear()
+ })
+ it('retains a conflicting online intent without overwriting another terminal',async()=>{
+  enqueueRecovery(uid,createPending(server.actions[0],true,server.date))
+  server={...server,revision:2,actions:[{...server.actions[0],stateStamp:'changed elsewhere'}]}
+  const qc=query()
+  render(<QueryClientProvider client={qc}><OrbitApp userId={uid} online/></QueryClientProvider>)
+  await screen.findByRole('button',{name:/查看今日行动/})
+  fireEvent.click(screen.getByRole('button',{name:'核对并恢复'}))
+  await screen.findByText(/云端状态或配置已变化/)
+  expect(readRecovery(uid)).toHaveLength(1)
+  expect(writeOrbit).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button',{name:'移除记录'}))
+  expect(readRecovery(uid)).toHaveLength(0)
   qc.clear()
  })
  it('shows pending completion offline and automatically verifies after reconnection',async()=>{

@@ -60,7 +60,7 @@ export function GameOpsPanel(p:Props){
    {!more&&hasSearch&&<div className="or-ops-filter-summary"><span>正在筛选：{p.search.trim()}</span><button onClick={()=>p.onSearch('')}>清除筛选</button></div>}
    <div className="or-ops-metrics" aria-label="已确认完成度">{metric('日常',stats.daily)}{metric('周常',stats.weekly)}{metric('全部',stats.all)}<div><small>可做限时</small><b>{stats.limited}</b><span className="or-ops-count-caption" title={'未就绪 '+stats.blockedLimited+' 项'}>{stats.blockedLimited} 未就绪</span></div></div>
   </div>
-  <div className="or-ops-toolbar"><label><input type="checkbox" checked={p.showDone} onChange={e=>p.onShowDone(e.target.checked)}/> 已完成 {completedCount}</label>{p.period==='daily'&&<button className="or-bulk" disabled={!batch.length} onClick={()=>bulk(batch,name||'当前范围')}>完成剩余 {batch.length} 项常规</button>}{p.period==='limited'&&<small>{stats.urgent.length} 项临期 · {stats.blockedLimited} 项未就绪</small>}</div>
+  <div className="or-ops-toolbar"><label><input type="checkbox" checked={p.showDone} onChange={e=>p.onShowDone(e.target.checked)}/> 已完成 {completedCount}</label>{p.period==='daily'&&<button className="or-bulk" disabled={!batch.length} onClick={()=>bulk(batch,name||'当前范围')}>完成剩余 {batch.length} 项常规</button>}{p.period==='limited'&&<small>{stats.dueSoon.length} 项7日临期 · {stats.blockedLimited} 项未就绪</small>}</div>
   {!games.length&&<p className="or-panel or-muted">此等级暂无游戏。</p>}
   {!!games.length&&!shown.length&&<p className="or-panel or-muted">{hasSearch?'当前范围没有匹配任务。':current.length?'当前范围未完成任务已清空。可展开已完成记录。':'当前范围暂无任务。'}</p>}
   {games.filter(g=>!selected||g.game_key===selected).map(g=>{

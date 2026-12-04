@@ -13,7 +13,8 @@ export function DeadlineRadar({data,items,now,onOpen}:{data:OrbitData;items:Acti
  const list=expanded?priority:priority.slice(0,3)
  const renderRow=(a:Action)=>{
    const band=deadlineBand(a.deadlineMs!-now)
-   const deadline=new Date(a.deadlineMs!+9*3600000).toISOString().slice(5,16).replace('T',' ')
+   const jst=new Date(a.deadlineMs!+9*3600000).toISOString()
+   const deadline=a.deadlineDateOnly?jst.slice(5,10)+' 全天':jst.slice(5,16).replace('T',' ')
    const tier=a.tier??0
    return <button key={a.id} className="or-deadline-row" data-band={band} onClick={()=>onOpen(a)}>
     <span className="or-deadline-name"><strong>{a.title}</strong><small><span style={{color:tierColors[tier]}}>{tierLabels[tier]??'游戏'}</span> · {data.games.find(g=>g.game_key===a.game)?.game_name??a.game}{tier>=3?' · 自选关注':''}</small></span>
