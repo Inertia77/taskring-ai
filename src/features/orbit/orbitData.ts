@@ -148,6 +148,8 @@ export function demoOrbit():OrbitData{
   // Synthetic overflow fleet reproduces the wide selector's six-game case without any live data.
   for(let i=1;i<=6;i++)games.push({game_key:'demo-observe-'+i,game_name:i===1?'示例长标题：探索与冒险':('示例游戏 '+i),play_tier:3,sort_order:7+i})
   for(let i=1;i<=3;i++)actions.push({id:'demo-observe-'+i+'-limited',title:'示例限时任务 '+i,domain:'游戏',period:'limited',required:false,optional:true,done:false,game:'demo-observe-'+i,tier:3,opsState:'ready'})
+  const demoDeadlineNow=Date.now()
+  for(const a of actions){if(a.period==='limited'&&a.game==='zzz')a.deadlineMs=demoDeadlineNow+18*3600000;else if(a.period==='limited'&&a.game==='hsr')a.deadlineMs=demoDeadlineNow+60*3600000;else if(a.id==='demo-observe-1-limited')a.deadlineMs=demoDeadlineNow+5*3600000}
   const refs:RefGroup[]=[
     {id:'demo-core',title:'核心入口',items:[{id:'demo-ref1',title:'示例管理入口',url:'https://example.com/management'},{id:'demo-ref2',title:'示例研究资料与知识管理中心',url:'https://example.com/research'},{id:'demo-ref3',title:'示例资料',url:'https://example.com/library',note:'示例备注：完整保留'},{id:'demo-ref4',title:'示例未配置链接'}]},
     {id:'demo-life',title:'生活与规划',items:[{id:'demo-ref5',title:'示例生活规划',url:'https://example.com/life'}]},
