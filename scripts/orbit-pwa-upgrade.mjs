@@ -10,9 +10,12 @@ const {chromium}=await import(pathToFileURL(env.ORBIT_PLAYWRIGHT_ENTRY).href)
 const prefix='/taskring-ai/'
 let dir=resolve(env.ORBIT_OLD_DIST)
 let probe=false
+let unavailable=false
+let failedRequests=0
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.svg':'image/svg+xml'}
 const server=createServer(async(req,res)=>{
  try{
+  if(unavailable){failedRequests++;res.destroy();return}
   const path=new URL(req.url,'http://localhost').pathname
   if(!path.startsWith(prefix)){res.writeHead(404).end();return}
   const file=resolve(dir,path.slice(prefix.length)||'index.html')
@@ -76,10 +79,13 @@ try{
  probe=true
  await page.reload()
  assert.equal(await page.locator('html').getAttribute('data-network-probe'),'yes')
- // Offline still opens the precached new shell and retains the same storage.
- await context.setOffline(true)
+ console.log('Old-to-new migration, storage preservation and online-first HTML assertions passed.')
+ // Fail the server transport itself: browser-context offline emulation may not
+ // affect requests issued by a Service Worker. Keep the same origin and worker.
+ unavailable=true
  await page.reload()
  await page.getByRole('heading',{name:'星环指挥中心'}).waitFor()
+ assert.ok(failedRequests>0,'server-side network failure was actually exercised')
  assert.equal(await page.locator('html').getAttribute('data-network-probe'),null)
  assert.equal(await page.evaluate(()=>localStorage.getItem('orbit-upgrade-test')),'preserved')
  console.log('Real cached old-to-new SW migration, online-first HTML, offline fallback and local storage preservation passed.')
