@@ -41,6 +41,9 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
+          skipWaiting: true,
+          clientsClaim: true,
+          cleanupOutdatedCaches: true,
           globPatterns: ['**/*.{html,js,css,png,svg,ico,webmanifest}'],
           importScripts: ['orbit-navigation.js'],
           navigateFallback: 'index.html',
