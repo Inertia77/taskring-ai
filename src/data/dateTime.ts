@@ -48,3 +48,17 @@ export function formatLocalDateTime(value: string | null): string | null {
     minute: '2-digit',
   }).format(date)
 }
+
+// ORBIT uses JST regardless of the device's current timezone.
+export function jstDateTimeToIso(value:string):string|null {
+  if(!value)return null
+  if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value))throw new Error('Invalid JST date and time')
+  const ms=Date.parse(value+':00+09:00')
+  if(!Number.isFinite(ms)||new Date(ms+9*3600000).toISOString().slice(0,16)!==value)throw new Error('Invalid JST date and time')
+  return new Date(ms).toISOString()
+}
+export function isoToJstDateTimeValue(value:string|null):string {
+  if(!value)return ''
+  const ms=Date.parse(value)
+  return Number.isFinite(ms)?new Date(ms+9*3600000).toISOString().slice(0,16):''
+}
