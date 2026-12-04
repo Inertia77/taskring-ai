@@ -30,8 +30,13 @@ try{
  const page=await context.newPage()
  await page.goto(base+'?orbit=demo')
  await page.getByRole('heading',{name:'星环指挥中心'}).waitFor()
- await page.evaluate(()=>navigator.serviceWorker.ready)
+ await page.evaluate(async()=>{await navigator.serviceWorker.ready})
+ // An active worker does not necessarily control the document that installed it.
+ // Reopen the OLD shell before swapping releases, just as an installed PWA starts.
+ await page.reload()
+ await page.getByRole('heading',{name:'星环指挥中心'}).waitFor()
  await page.waitForFunction(()=>!!navigator.serviceWorker.controller)
+ console.log('Old release is installed and controlled by its real worker.')
  assert.equal(await page.locator('.or-header small').getAttribute('title'),null,'old build must be genuinely pre-update')
  await page.evaluate(async()=>{
   localStorage.setItem('orbit-upgrade-test','preserved')
