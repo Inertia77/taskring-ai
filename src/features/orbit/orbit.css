@@ -206,3 +206,40 @@
 @keyframes or-star-spin{from{transform:rotate(-110deg)}to{transform:rotate(20deg)}}
 @keyframes or-star-core{0%{transform:scale(.55)}55%{transform:scale(1.2)}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.or-stellar-origin{display:none}.or-stellar-card,.or-stellar-emblem *{animation:none!important;transform:none}}
+
+/* Desktop command console: content-sized controls, not stretched mobile tiles. */
+.or-ops-game-row{display:contents}
+@media(min-width:850px){
+ .or-ops-controls{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:8px 10px}
+ .or-ops-controls>.or-ops-tier,.or-ops-controls>.or-ops-period{display:flex;flex-wrap:wrap;align-items:center;gap:4px;width:max-content;max-width:100%}
+ .or-ops-controls>.or-ops-tier{justify-self:start}
+ .or-ops-controls>.or-ops-period{justify-self:end}
+ .or-ops-controls .or-ops-tier button,.or-ops-controls .or-ops-period button{min-width:72px;min-height:44px;padding:5px 11px;font-size:13px}
+ .or-ops-game-row{display:flex;grid-column:1/-1;align-items:center;flex-wrap:wrap;gap:5px;padding-block:4px;border-top:1px solid #2f4359;border-bottom:1px solid #2f4359}
+ .or-ops-controls .or-ops-picker{display:flex;flex:0 1 auto;flex-wrap:wrap;gap:4px;min-width:0;max-width:100%}
+ .or-ops-controls .or-ops-picker button{display:flex;flex:0 0 auto;align-items:center;justify-content:center;gap:6px;width:auto;max-width:220px;min-height:44px;padding:5px 10px}
+ .or-ops-controls .or-ops-picker button strong{font-size:13px;white-space:normal;overflow-wrap:anywhere;text-align:left}
+ .or-ops-controls .or-ops-picker button small{font-size:11px;white-space:nowrap;color:#9bb5ce}
+ .or-ops-controls .or-ops-picker button:first-child{min-width:60px}
+ .or-ops-controls .or-ops-expand{flex:0 0 auto;min-height:44px;padding:5px 9px;font-size:12px;border-style:dashed;color:#b6c9dd}
+ .or-ops-controls>.or-ops-more{justify-self:start;width:min(100%,590px);align-items:center}
+ .or-ops-controls .or-ops-more .or-search input{min-height:44px;padding:5px 10px;font-size:14px}
+ .or-ops-controls>.or-ops-filter-summary{justify-self:start;width:min(100%,590px)}
+ .or-ops-controls>.or-ops-metrics{display:flex;flex-wrap:wrap;align-items:center;gap:6px 15px;padding:2px 0;justify-content:flex-start}
+ .or-ops-controls .or-ops-metrics>div{display:grid;grid-template-columns:auto auto;justify-content:start;align-items:center;gap:3px 8px;min-width:100px;max-width:160px;padding-right:12px;border-right:1px solid #30465d}
+ .or-ops-controls .or-ops-metrics>div:last-child{border-right:0;max-width:none}
+ .or-ops-controls .or-ops-metrics small{font-size:11px;white-space:nowrap}
+ .or-ops-controls .or-ops-metrics b{font-size:15px;line-height:1.15}
+ .or-ops-controls .or-ops-metrics i{height:3px;width:100%}
+ .or-ops-controls .or-ops-count-caption{font-size:10px;white-space:nowrap}
+ .or-ops-toolbar{justify-content:flex-start;gap:14px;padding:0 4px}
+}
+@media(min-width:1200px){
+ .or-ops-controls{gap:5px 12px}
+ .or-ops-controls .or-ops-tier button,.or-ops-controls .or-ops-period button{min-width:80px}
+}
+
+@media(min-width:1200px){
+ .or-ops-controls:has(>.or-ops-more)>.or-ops-more,.or-ops-controls:has(>.or-ops-filter-summary)>.or-ops-filter-summary{grid-column:1;grid-row:3}
+ .or-ops-controls:has(>.or-ops-more)>.or-ops-metrics,.or-ops-controls:has(>.or-ops-filter-summary)>.or-ops-metrics{grid-column:2;grid-row:3;justify-self:end}
+}
