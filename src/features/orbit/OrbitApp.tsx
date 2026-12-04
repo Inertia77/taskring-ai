@@ -3,6 +3,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { demoOrbit, businessDate, loadOrbit, writeOrbit, writeOrbitStep, stepChanges, saveOrbitTask, setWeeklyPlan, appendOrbitTime, changeOrbitTime, planTimeChange, buildTimeLog, saveOrbitConfigPatch, type Workspace, type TimeDraft, type TimeChange, type TaskDraft, type Action, type Domain, type OrbitData } from './orbitData'
 import {Dashboard} from './Dashboard'
 import {StarDial} from './StarDial'
+import {dialProgress} from './starDialModel'
+import {DeadlineRadar} from './DeadlineRadar'
+import {DailyRingMoment} from './DailyRingMoment'
 import {GroupWindow} from './GroupWindow'
 import {TaskDetails} from './TaskDetails'
 import {actionPriority,priorityLabel} from './taskDetailsModel'
@@ -13,7 +16,7 @@ import { LedgerControls } from './LedgerControls'
 import { LedgerIndicator } from './LedgerIndicator'
 import { TasksPage } from '../tasks/TasksPage'
 import { canQueue,createPending,readPending,enqueuePending,removePending,snapshotOrbit,readSnapshot,clearSnapshot,projectPending,syncPending,type PendingAction } from './orbitOffline'
-import { gameProgress,executionStats } from './orbitStats'
+import { dueSoonActions,executionStats } from './orbitStats'
 import { TodayPage } from '../today/TodayPage'
 import { useNativePlanSync } from '../../app/useNativePlanSync'
 import { HistoryPage } from '../history/HistoryPage'
@@ -46,6 +49,8 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
   const [compact,setCompact]=useState(prefs.compact)
   useEffect(()=>{if(!demo)saveDeckPrefs(userId,{tier,gameByTier,period,doneVisibility,compact})},[userId,demo,tier,gameByTier,period,doneVisibility,compact])
   const [sample,setSample]=useState(demoOrbit)
+  const [radarNow,setRadarNow]=useState(()=>Date.now())
+  useEffect(()=>{const refresh=()=>setRadarNow(Date.now());const timer=window.setInterval(refresh,60000);window.addEventListener('focus',refresh);return()=>{window.clearInterval(timer);window.removeEventListener('focus',refresh)}},[])
   const [toastCollapsed,setToastCollapsed]=useState(false)
   const [stellar,setStellar]=useState<StellarPulse|null>(null)
   const stellarId=stellar?.id
@@ -131,8 +136,12 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
     else move(fallback,true)
   }
   const legacy=(path:string)=>import.meta.env.BASE_URL+path
-  const urgent=gameProgress(confirmed?.actions.filter(a=>a.domain==='游戏'&&a.tier!==5)||[]).urgent
+  const radarItems=dueSoonActions(confirmed?.actions.filter(a=>a.domain==='游戏'&&a.tier!==undefined&&a.tier>=1&&a.tier<=4)||[],radarNow)
+  const urgent=radarItems.filter(a=>a.tier===1||a.tier===2)
+  const openRadar=()=>{const el=document.getElementById('or-deadline-radar');el?.focus({preventScroll:true});el?.scrollIntoView({block:'start',behavior:'instant'})}
+  const fullRingEligible=!demo&&online&&query.isSuccess&&!query.isError&&!query.isFetching&&!busy&&!!confirmed&&confirmed.date===businessDate()&&dialProgress(confirmed).complete&&!!data&&dialProgress(data).complete
   const openGame=(a:Action)=>{setTier(a.tier||1);setGameByTier(old=>({...old,[a.tier||1]:a.game||''}));setPeriod('limited');move('games',true)}
+  const openDeadline=(a:Action)=>{openGame(a);setSearch(a.title)}
   const quickFleet=(t:number,period:DeckPeriod='daily')=>{setTier(t);setGameByTier(old=>({...old,[t]:''}));setPeriod(period);move('games',true)}
   const openToday=(domain:Domain|'全部')=>{setFilter(domain);move('today',true)}
   const matchesSearch=(a:Action)=>!search.trim()||[a.title,a.note,...(a.links||[]).flatMap(l=>[l.label,l.url]),data?.games.find(g=>g.game_key===a.game)?.game_name,...(a.steps||[]).map(s=>s.title)].join(' ').toLowerCase().includes(search.trim().toLowerCase())
@@ -141,6 +150,7 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
     <div className="or-status" role="status">{demo?'演示模式 · 不连接数据库':!online?'离线 · '+(baseData?'本地快照':'无可用快照'):query.isError?'读取失败 · 请刷新':quickWrites.length?'同步中 · '+quickWrites.length+' 项':query.isFetching?'读取中':data?'已读取共享工作区':'连接工作区中'}<span className="or-status-tail">{!notice&&undo&&<button className="or-quiet-undo" onClick={()=>apply(undo.actions,undo.value)} disabled={busy||undo.date!==data?.date||!undo.actions.length||!undo.actions.every(canAct)}>撤销</button>}{data?.date||''} · JST</span></div>
     {page!=='time'&&<LedgerIndicator key={userId} uid={userId} demo={demo} onOpen={()=>move('time',true)}/>}
     {!demo&&query.isError&&<p className="or-error">无法读取工作区。确认与 Classic 使用同一账户；{query.error instanceof Error?query.error.message:String(query.error)}</p>}
+    <DailyRingMoment uid={userId} date={confirmed?.date||''} eligible={fullRingEligible}/>
     {stellar&&<StellarFeedback key={stellar.id} pulse={stellar}/>}
     {notice&&<div className={'or-toast'+(toastCollapsed&&undo?' or-toast-minimized':'')} role="status"><span>{toastCollapsed&&undo?'可撤销上次操作':notice}</span>{undo&&<button onClick={()=>apply(undo.actions,undo.value)} disabled={undo.date!==data?.date||!undo.actions.length||!undo.actions.every(canAct)}>撤销</button>}<button aria-label="关闭提示" onClick={()=>{setNotice('');setUndo(null)}}>×</button></div>}
     {pending.length>0&&<section className="or-pending" aria-label="待同步操作"><div className="or-section-head"><h2>待同步 · {pending.length}</h2><button disabled={!online||busy} onClick={()=>syncNow()}>{reconciliation.isPending?'同步中…':'同步并核对'}</button></div><p className="or-muted">离线勾选仅代表本地状态；跨日或云端冲突不会自动覆盖。</p>{pending.map(p=><div key={p.id} className="or-pending-row"><span><strong>{p.title}</strong><small>{p.date} · {p.value?'完成':'撤销完成'} · {blocked[p.id]||'尚未同步'}</small></span><button disabled={busy} onClick={()=>cancelPending(p)}>撤回本地</button></div>)}</section>}
@@ -151,13 +161,13 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
      <section className="or-hero or-command-hero">
       <div className="or-command-hero-head"><small>ORBIT / 指挥台</small><button aria-label={compact?'展开星环':'收起星环'} onClick={()=>setCompact(!compact)}>{compact?'展开星环':'收起星环'}</button></div>
       <div className={'or-command-core or-hud-console'+(compact?'':' or-hud-console-expanded')}>
-       <StarDial data={confirmed} compact={compact} uid={userId} demo={demo} pending={pending.length+quickWrites.length} urgent={urgent.length} onToday={openToday} onGame={quickFleet} onTime={()=>move('time',true)}/>
-       <div className="or-command-core-side"><button onClick={()=>openToday('全部')}><small>生活必做剩余</small><b>{todayActions.filter(a=>!a.optional&&!a.done).length}</b></button><button onClick={()=>openToday('全部')}><small>生活可选剩余</small><b>{todayActions.filter(a=>a.optional&&!a.done).length}</b></button><button onClick={()=>urgent.length?openGame(urgent[0]):quickFleet(1,'limited')} className="or-command-urgent"><small>游戏临期</small><b>{urgent.length}</b></button></div>
+       <StarDial data={confirmed} compact={compact} uid={userId} demo={demo} pending={pending.length+quickWrites.length} urgent={urgent.length} onDeadline={openRadar} onToday={openToday} onGame={quickFleet} onTime={()=>move('time',true)}/>
+       <div className="or-command-core-side"><button onClick={()=>openToday('全部')}><small>生活必做剩余</small><b>{todayActions.filter(a=>!a.optional&&!a.done).length}</b></button><button onClick={()=>openToday('全部')}><small>生活可选剩余</small><b>{todayActions.filter(a=>a.optional&&!a.done).length}</b></button><button onClick={openRadar} className="or-command-urgent"><small>7日临期</small><b>{urgent.length}</b></button></div>
       </div>
       {pending.length>0&&<small className="or-pending-text">{pending.length} 项待同步，未计入云端完成度</small>}
-      {urgent.length>0&&<details className="or-command-alerts"><summary>{urgent.length} 项活动将在48小时内截止</summary>{urgent.map(a=><button key={a.id} onClick={()=>openGame(a)}><span>{a.title}<small>{data.games.find(g=>g.game_key===a.game)?.game_name} · {a.note}</small></span><b>›</b></button>)}</details>}
+
      </section>
-     <div className="or-queue or-dashboard-stack"><Dashboard data={confirmed} today={todayActions} onToday={openToday} onGame={quickFleet} onPlan={()=>move('plan',true)} onTime={()=>move('time',true)} onDomains={()=>move('domains',true)}/>{!demo&&<TodayPage localized userId={userId} online={online} planningTimeZone="Asia/Tokyo" offlineRepository={nativeSync.offlineRepository} syncNow={nativeSync.syncNow} compact summaryOnly onOpenPlan={()=>move('todayPlan',true)}/>}</div>
+     <div className="or-queue or-dashboard-stack"><DeadlineRadar data={confirmed} items={radarItems} now={radarNow} onOpen={openDeadline}/><Dashboard data={confirmed} today={todayActions} onToday={openToday} onGame={quickFleet} onPlan={()=>move('plan',true)} onTime={()=>move('time',true)} onDomains={()=>move('domains',true)}/>{!demo&&<TodayPage localized userId={userId} online={online} planningTimeZone="Asia/Tokyo" offlineRepository={nativeSync.offlineRepository} syncNow={nativeSync.syncNow} compact summaryOnly onOpenPlan={()=>move('todayPlan',true)}/>}</div>
     </>}
     {page==='today'&&data&&confirmed&&<section className="or-queue or-today-v2"><button className="or-section-back" onClick={()=>goBack('orbit')}>‹ 返回总览</button><div className="or-section-head"><h2>今日行动 <small className="or-count">{todayActions.filter(a=>!a.done).length} 循环待完成</small></h2><label><input type="checkbox" checked={showDone} onChange={e=>setShowDone(e.target.checked)}/> 显示已完成</label></div>
      <div className="or-filters">{(['全部','事务','成长','生活'] as const).map(f=><button key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f}</button>)}</div>
