@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../../lib/supabaseClient'
+import {resolveOpsTiming,formatOpsDeadline} from './opsTiming'
 import {taskLinks,type TaskLink} from './taskDetailsModel'
 import { applyConfigPatch,canonicalConfig } from './configPatch'
 import {isRequiredRoutineTier,policyChange,routineChange,routineEqual,type GameConfig,type GamePolicy,type GameRoutine,type RoutineEdit} from './gameConfigModel'
@@ -17,7 +18,7 @@ export type Workspace = {configuration:Config;config_revision:number}
 type Routine = {note?:string|null;game_key:string; board:string; task_key:string; title:string; enabled:boolean; lane:string; active_from:string|null; active_until:string|null; archived_at:string|null; sort_order:number; url:string|null}
 type Policy = {game_key:string;game_name:string;play_tier:number;sort_order:number}
 type Ops = {id:string;game:string;task_name:string;user_action:string;archived_at:string|null;updated_at:string;open_at:string|null;open_date:string|null;deadline_at:string|null;deadline_date:string|null;claim_end_at:string|null;gameplay_end_at:string|null;lifecycle_status:string;verification:string;source_url:string|null}
-export type Action = {id:string;title:string;domain:Domain;period:'daily'|'weekly'|'limited'|'sequence';required:boolean;optional:boolean;core?:boolean;important?:boolean;links?:TaskLink[];done:boolean;game?:string;tier?:number;lane?:string;note?:string;url?:string;keys?:string[];sequence?:{itemId:string;date:string};ops?:Ops;planned?:boolean;planKey?:string;definitionId?:string;disabled?:boolean;stateStamp?:string;configRevision?:number;deadlineMs?:number;opsState?:'ready'|'upcoming'|'verify'|'expired'|'done';steps?:{key:string;title:string;done:boolean;note?:string;url?:string;links?:TaskLink[]}[];stepStamp?:string}
+export type Action = {id:string;title:string;domain:Domain;period:'daily'|'weekly'|'limited'|'sequence';required:boolean;optional:boolean;core?:boolean;important?:boolean;links?:TaskLink[];done:boolean;game?:string;tier?:number;lane?:string;note?:string;url?:string;keys?:string[];sequence?:{itemId:string;date:string};ops?:Ops;planned?:boolean;planKey?:string;definitionId?:string;disabled?:boolean;stateStamp?:string;configRevision?:number;deadlineMs?:number;deadlineDateOnly?:boolean;opsState?:'ready'|'upcoming'|'verify'|'expired'|'done';steps?:{key:string;title:string;done:boolean;note?:string;url?:string;links?:TaskLink[]}[];stepStamp?:string}
 export type OrbitData = {actions:Action[];games:Policy[];date:string;revision:number;workspace?:Workspace;logs?:TimeLog[];refs?:RefGroup[]}
 const PREFIX='taskring_github_v2_'
 const aliases:Record<string,string>={ZZZ:'zzz',WUWA:'wuwa',NTE:'nte',HSR:'hsr',ONMYOJI:'onmyoji',ENF:'endfield',WWM:'wwm'}
@@ -69,12 +70,8 @@ export function projectOrbit(config:Config, execution:Execution, routines:Routin
     if(!game||game.play_tier===5)continue
     const completed=o.user_action==='DONE',fresh=completed&&!!o.archived_at&&Date.parse(o.archived_at)>=Date.parse(jst+'T00:00:00+09:00')
     if(o.archived_at&&!fresh)continue
-    const end=o.claim_end_at||o.deadline_at||o.gameplay_end_at||(o.deadline_date?o.deadline_date+'T23:59:59+09:00':null)
-    const start=o.open_at||(o.open_date?o.open_date+'T00:00:00+09:00':null)
-    const startMs=start?Date.parse(start):NaN,endMs=end?Date.parse(end):NaN
-    const waiting=Number.isFinite(startMs)?startMs>now:o.lifecycle_status==='UPCOMING'
-    const opsState:Action['opsState']=completed?'done':waiting?'upcoming':o.verification!=='CONFIRMED'||!!start&&!Number.isFinite(startMs)||!!end&&!Number.isFinite(endMs)?'verify':Number.isFinite(endMs)&&endMs<now?'expired':'ready'
-    actions.push({id:o.id,title:o.task_name,domain:'游戏',period:'limited',required:false,optional:true,done:completed,game:game.game_key,tier:game.play_tier,note:({ready:'',done:'已完成 · ',upcoming:'未开放 · ',verify:'待核验 · ',expired:'已过期 · '}[opsState])+(Number.isFinite(endMs)?'截止 '+new Date(endMs+9*3600000).toISOString().slice(0,16).replace('T',' '):'期限待确认'),url:o.source_url||undefined,deadlineMs:end&&o.verification==='CONFIRMED'&&Number.isFinite(Date.parse(end))?Date.parse(end):undefined,ops:o,opsState,disabled:opsState!=='ready'&&opsState!=='done'})
+    const timing=resolveOpsTiming(o,now,completed),opsState=timing.state as NonNullable<Action['opsState']>
+    actions.push({id:o.id,title:o.task_name,domain:'游戏',period:'limited',required:false,optional:true,done:completed,game:game.game_key,tier:game.play_tier,note:({ready:'',done:'已完成 · ',upcoming:'未开放 · ',verify:'待核验 · ',expired:'已过期 · '}[opsState])+formatOpsDeadline(timing.deadlineMs,timing.dateOnly),url:o.source_url||undefined,deadlineMs:timing.deadlineMs,deadlineDateOnly:timing.dateOnly,ops:o,opsState,disabled:opsState!=='ready'&&opsState!=='done'})
   }
   for(const a of actions)if(a.keys?.length){const stamp=(keys:string[])=>canonicalConfig(keys.map(key=>({key,value:done(key),meta:meta[key]??null})));a.stateStamp=stamp(a.keys);if(a.steps?.length)a.stepStamp=stamp([a.id,...a.steps.map(s=>s.key)])}
   return {actions,logs:(execution.time_logs||[]).filter(l=>!execution.time_logs_deleted?.[l.id]),refs:(config.refs||[]).filter(g=>g.enabled!==false),games:games.slice().sort((a,b)=>a.play_tier-b.play_tier||a.sort_order-b.sort_order),date,revision:execution.revision}
