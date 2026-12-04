@@ -15,7 +15,7 @@ import { ConfigWorkbench } from './ConfigWorkbench'
 import { LedgerControls } from './LedgerControls'
 import { LedgerIndicator } from './LedgerIndicator'
 import { TasksPage } from '../tasks/TasksPage'
-import { canQueue,createPending,readPending,enqueuePending,removePending,snapshotOrbit,readSnapshot,clearSnapshot,projectPending,syncPending,type PendingAction } from './orbitOffline'
+import { canQueue,createPending,readPending,enqueuePending,removePending,snapshotOrbit,readSnapshot,clearSnapshot,projectPending,syncPending,readRecovery,enqueueRecovery,removeRecovery,type PendingAction } from './orbitOffline'
 import { dueSoonActions,executionStats } from './orbitStats'
 import { TodayPage } from '../today/TodayPage'
 import { useNativePlanSync } from '../../app/useNativePlanSync'
@@ -30,7 +30,7 @@ import './orbit.css'
 
 const domains:Domain[]=['事务','成长','游戏','生活']
 const colors=['#efcb8a','#70dbc9','#b4a0f6','#84bce9']
-type QuickWrite={id:string;actions:Action[];value:boolean;date:string;stepKey?:string}
+type QuickWrite={id:string;actions:Action[];value:boolean;date:string;stepKey?:string;journal?:PendingAction}
 const periodLabel={daily:'日常',weekly:'周常',limited:'限时周期',sequence:'学习序列'}
 export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:string;demo?:boolean;online?:boolean;onSignOut?:()=>void}){
   const appUpdate=useSyncExternalStore(subscribeAppUpdate,appUpdateAvailable,()=>false)
@@ -67,12 +67,16 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
   const nativeSync=useNativePlanSync(userId,online,!demo)
   const query=useQuery({queryKey:['orbit-preview',userId],queryFn:()=>loadOrbit(userId),enabled:!demo&&online,staleTime:0,refetchOnWindowFocus:true,refetchInterval:60000,retry:false})
   const [pending,setPending]=useState<PendingAction[]>(()=>{try{return demo?[]:readPending(userId)}catch{return []}})
+  const [recovery,setRecovery]=useState<PendingAction[]>(()=>{try{return demo?[]:readRecovery(userId)}catch{return []}})
+  const [recoveryBlocked,setRecoveryBlocked]=useState<Record<string,string>>({})
   const [cached]=useState<OrbitData|undefined>(()=>{try{return demo?undefined:readSnapshot(userId)}catch{return undefined}})
   const [blocked,setBlocked]=useState<Record<string,string>>({})
   const autoAttempt=useRef(false)
   useEffect(()=>{if(demo||!query.data)return;try{snapshotOrbit(userId,query.data)}catch{/* online remains usable */}},[demo,userId,query.data])
-  useEffect(()=>{if(demo)return;const update=()=>{try{setPending(readPending(userId))}catch{/* storage unavailable */}};window.addEventListener('storage',update);return()=>window.removeEventListener('storage',update)},[demo,userId])
+  useEffect(()=>{if(demo)return;const update=()=>{try{setPending(readPending(userId));setRecovery(readRecovery(userId))}catch{/* storage unavailable */}};window.addEventListener('storage',update);return()=>window.removeEventListener('storage',update)},[demo,userId])
   const [quickWrites,setQuickWrites]=useState<QuickWrite[]>([])
+  const interrupted=recovery.filter(row=>!quickWrites.some(w=>w.journal?.id===row.id))
+  const recoveryIds=new Set(recovery.map(row=>row.actionId))
   const baseData=demo?sample:query.data??(!online?cached:undefined)
   const projected=baseData?projectPending(baseData,pending):undefined
   const data=projected?quickWrites.reduce((state,w)=>w.date!==state.date?state:{...state,actions:state.actions.map(a=>{if(!w.actions.some(x=>x.id===a.id))return a;if(w.stepKey){const original=w.actions.find(x=>x.id===a.id)!;if(a.disabled||!a.steps?.some(s=>s.key===w.stepKey))return a;const changes=stepChanges(original,w.stepKey,w.value);return {...a,done:changes[a.id]??a.done,steps:a.steps.map(s=>({...s,done:changes[s.key]??s.done}))}}return {...a,done:w.value,steps:a.period==='daily'?a.steps?.map(s=>({...s,done:w.value})):a.steps}})},projected):undefined
@@ -83,6 +87,7 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
   const mutation=useMutation({scope:{id:'orbit-execution-'+userId},mutationFn:({actions,value,date,stepKey}:QuickWrite)=>stepKey?writeOrbitStep(userId,actions[0],stepKey,value,date):writeOrbit(userId,actions,value,date),onSuccess:async(result,vars)=>{
     await qc.cancelQueries({queryKey:['orbit-preview',userId]})
     qc.setQueryData(['orbit-preview',userId],result)
+    if(vars.journal){try{setRecovery(removeRecovery(userId,vars.journal))}catch{setNotice('云端已确认，本地恢复记录待清理')}}
     setStellar(p=>p?.id===vars.id?{...p,status:'confirmed'}:p)
     setUndo(vars.stepKey||vars.actions.some(a=>(a.keys?.length||0)>1)?null:{actions:result.actions.filter(a=>vars.actions.some(old=>old.id===a.id)),value:!vars.value,date:vars.date})
   },onError:async(_error,vars)=>{setStellar(p=>p?.id===vars.id?null:p);setUndo(null);setNotice('同步未确认，请刷新核对');await query.refetch()},onSettled:(_result,_error,vars)=>setQuickWrites(old=>old.filter(w=>w.id!==vars.id))})
@@ -97,7 +102,14 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
     setBlocked(Object.fromEntries(result.blocked.map(x=>[x.row.id,x.reason])))
     setUndo(null);setNotice('同步确认 '+result.acknowledged.length+' 项'+(result.blocked.length?' · 有待核对操作':''))
   },onError:()=>setNotice('待同步队列无法读取，请检查本地存储')})
-  const otherBusy=editing.isPending||planning.isPending||timeSaving.isPending||timeChanging.isPending||configSaving.isPending||reconciliation.isPending
+  const recoverMutation=useMutation({mutationFn:()=>syncPending(userId,readRecovery(userId)),onSuccess:result=>{
+    if(result.data)qc.setQueryData(['orbit-preview',userId],result.data)
+    try{for(const row of result.acknowledged)removeRecovery(userId,row);setRecovery(readRecovery(userId))}catch{setNotice('云端已回读，但恢复记录清理失败');return}
+    setRecoveryBlocked(Object.fromEntries(result.blocked.map(x=>[x.row.id,x.reason])))
+    setUndo(null);setNotice('恢复确认 '+result.acknowledged.length+' 项'+(result.blocked.length?' · 有待核对操作':''))
+  },onError:()=>setNotice('恢复未确认，请稍后重试')})
+  const dismissRecovery=(row:PendingAction)=>{try{setRecovery(removeRecovery(userId,row));setNotice('已移除恢复记录，不改变云端状态')}catch{setNotice('恢复记录未能移除')}}
+  const otherBusy=editing.isPending||planning.isPending||timeSaving.isPending||timeChanging.isPending||configSaving.isPending||reconciliation.isPending||recoverMutation.isPending
   const busy=otherBusy||quickWrites.length>0||mutation.isPending
   // Do not silently discard in-memory writes during ordinary navigation/reload.
   useEffect(()=>{
@@ -109,8 +121,10 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
   const syncNow=reconciliation.mutate
   useEffect(()=>{if(!online){autoAttempt.current=false;return}if(!demo&&pending.length&&query.isSuccess&&!busy&&!autoAttempt.current){autoAttempt.current=true;syncNow()}},[online,demo,pending.length,query.isSuccess,busy,syncNow])
   const cancelPending=(row:PendingAction)=>{try{setPending(removePending(userId,row));setNotice('已清除本地待同步操作；不会撤销已发生的云端写入')}catch{setNotice('本地撤回未确认')}}
-  const canAct=(a:Action)=>!a.disabled&&!otherBusy&&!pendingIds.has(a.id)&&!quickIds.has(a.id)&&!(a.keys||[]).some(k=>quickKeys.has(k))&&(demo||!!baseData&&baseData.date===businessDate()&&(online?!!query.data&&!query.isError:canQueue(a,baseData.date)))
-  const quickWrite=(actions:Action[],value:boolean,date:string,stepKey?:string,point?:StarPoint,title?:string)=>{const w:QuickWrite={id:crypto.randomUUID(),actions,value,date,stepKey};if(value)emitStellar(w.id,actions,'pending',point,title);else setStellar(null);setUndo(null);setQuickWrites(old=>[...old,w]);mutation.mutate(w)}
+  const canAct=(a:Action)=>!a.disabled&&!otherBusy&&!pendingIds.has(a.id)&&!recoveryIds.has(a.id)&&!quickIds.has(a.id)&&!(a.keys||[]).some(k=>quickKeys.has(k))&&(demo||!!baseData&&baseData.date===businessDate()&&(online?!!query.data&&!query.isError:canQueue(a,baseData.date)))
+  const quickWrite=(actions:Action[],value:boolean,date:string,stepKey?:string,point?:StarPoint,title?:string)=>{const w:QuickWrite={id:crypto.randomUUID(),actions,value,date,stepKey};if(!stepKey&&actions.length===1&&canQueue(actions[0],date)&&actions[0].done!==value){
+    try{w.journal=createPending(actions[0],value,date);setRecovery(enqueueRecovery(userId,w.journal))}catch{setNotice('恢复记录无法安全保存，本次未提交；请检查待同步记录或本地存储');return}
+  }if(value)emitStellar(w.id,actions,'pending',point,title);else setStellar(null);setUndo(null);setQuickWrites(old=>[...old,w]);mutation.mutate(w)}
   const openEditor=(id:string)=>{setEditorBaseline(data?.workspace);setEditor(id)}
   const apply=(actions:Action[],value:boolean,point?:StarPoint)=>{if(!data||!actions.length||!actions.every(canAct))return;if(demo){const ids=new Set(actions.map(a=>a.id));setSample(s=>({...s,actions:s.actions.map(a=>ids.has(a.id)?{...a,done:value,steps:a.period==='daily'?a.steps?.map(step=>({...step,done:value})):a.steps}:a)}));setUndo({actions:actions.map(a=>({...a,done:value})),value:!value,date:data.date});setNotice('');if(value)emitStellar(crypto.randomUUID(),actions,'demo',point);else setStellar(null)}else if(!online){try{setPending(enqueuePending(userId,actions.map(a=>createPending(a,value,data.date))));setUndo(null);setNotice('已保存到本地待同步队列，尚未写入云端');if(value)emitStellar(crypto.randomUUID(),actions,'offline',point);else setStellar(null)}catch{try{setPending(readPending(userId))}catch{/* storage unavailable */}setNotice('本地保存未确认，请检查存储空间')}}else quickWrite(actions,value,data.date,undefined,point)}
   const applyStep=(a:Action,key:string,value:boolean,point?:StarPoint)=>{if(!data||!canAct(a)||(!demo&&!online))return;const title=a.steps?.find(s=>s.key===key)?.title??a.title;if(demo){const changes=stepChanges(a,key,value);setSample(s=>({...s,actions:s.actions.map(x=>x.id===a.id?{...x,done:changes[x.id]??x.done,steps:x.steps?.map(y=>({...y,done:changes[y.key]??y.done}))}:x)}));setUndo(null);setNotice('');if(value)emitStellar(crypto.randomUUID(),[a],'demo',point,title);else setStellar(null)}else quickWrite([a],value,data.date,key,point,title)}
@@ -146,7 +160,7 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
   const radarItems=dueSoonActions(confirmed?.actions.filter(a=>a.domain==='游戏'&&a.tier!==undefined&&a.tier>=1&&a.tier<=4)||[],radarNow)
   const urgent=radarItems.filter(a=>a.tier===1||a.tier===2)
   const openRadar=()=>{const el=document.getElementById('or-deadline-radar');el?.focus({preventScroll:true});el?.scrollIntoView({block:'start',behavior:'instant'})}
-  const fullRingEligible=!demo&&online&&query.isSuccess&&!query.isError&&!query.isFetching&&!busy&&!!confirmed&&confirmed.date===businessDate()&&dialProgress(confirmed).complete&&!!data&&dialProgress(data).complete
+  const fullRingEligible=!demo&&online&&query.isSuccess&&!query.isError&&!query.isFetching&&!busy&&!interrupted.length&&!!confirmed&&confirmed.date===businessDate()&&dialProgress(confirmed).complete&&!!data&&dialProgress(data).complete
   const openGame=(a:Action)=>{setTier(a.tier||1);setGameByTier(old=>({...old,[a.tier||1]:a.game||''}));setPeriod('limited');move('games',true)}
   const openDeadline=(a:Action)=>{openGame(a);setSearch(a.title)}
   const quickFleet=(t:number,period:DeckPeriod='daily')=>{setTier(t);setGameByTier(old=>({...old,[t]:''}));setPeriod(period);move('games',true)}
@@ -160,6 +174,7 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
     <DailyRingMoment uid={userId} date={confirmed?.date||''} eligible={fullRingEligible}/>
     {stellar&&<StellarFeedback key={stellar.id} pulse={stellar}/>}
     {notice&&<div className={'or-toast'+(toastCollapsed&&undo?' or-toast-minimized':'')} role="status"><span>{toastCollapsed&&undo?'可撤销上次操作':notice}</span>{undo&&<button onClick={()=>apply(undo.actions,undo.value)} disabled={undo.date!==data?.date||!undo.actions.length||!undo.actions.every(canAct)}>撤销</button>}<button aria-label="关闭提示" onClick={()=>{setNotice('');setUndo(null)}}>×</button></div>}
+    {interrupted.length>0&&<section className="or-pending" aria-label="在线操作恢复"><div className="or-section-head"><h2>未确认操作 · {interrupted.length}</h2><button disabled={!online||busy} onClick={()=>recoverMutation.mutate()}>{recoverMutation.isPending?'核对中…':'核对并恢复'}</button></div><p className="or-muted">先核对云端状态；跨业务日或发生冲突时不会覆盖。无需重复勾选。</p>{interrupted.map(p=><div key={p.id} className="or-pending-row"><span><strong>{p.title}</strong><small>{p.date} · {p.value?'完成':'撤销完成'} · {recoveryBlocked[p.id]||'结果未确认'}</small></span><button disabled={busy} onClick={()=>dismissRecovery(p)}>移除记录</button></div>)}</section>}
     {pending.length>0&&<section className="or-pending" aria-label="待同步操作"><div className="or-section-head"><h2>待同步 · {pending.length}</h2><button disabled={!online||busy} onClick={()=>syncNow()}>{reconciliation.isPending?'同步中…':'同步并核对'}</button></div><p className="or-muted">离线勾选仅代表本地状态；跨日或云端冲突不会自动覆盖。</p>{pending.map(p=><div key={p.id} className="or-pending-row"><span><strong>{p.title}</strong><small>{p.date} · {p.value?'完成':'撤销完成'} · {blocked[p.id]||'尚未同步'}</small></span><button disabled={busy} onClick={()=>cancelPending(p)}>撤回本地</button></div>)}</section>}
     {!demo&&!online&&baseData&&baseData.date!==businessDate()&&<p className="or-error">快照属于旧业务日。仅可查看，连接后才能执行新任务。</p>}
     {editor!==null&&<OrbitTools mode="editor" data={data?{...data,workspace:editorBaseline}:undefined} taskId={editor==='new'?null:editor} busy={busy} onClose={()=>setEditor(null)} onSave={draft=>{if(demo){setSample(s=>({...s,actions:[...s.actions,{id:'demo-'+crypto.randomUUID(),title:draft.title,domain:draft.domain,period:draft.mode==='weekly'?'weekly':'daily',required:!draft.optional&&draft.mode!=='weekly',optional:draft.optional,done:false}]}));setEditor(null);setNotice('演示任务已添加')}else editing.mutate({draft,id:editor==='new'?null:editor})}}/>}
@@ -168,7 +183,7 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
      <section className="or-hero or-command-hero">
       <div className="or-command-hero-head"><small>ORBIT / 指挥台</small><button aria-label={compact?'展开星环':'收起星环'} onClick={()=>setCompact(!compact)}>{compact?'展开星环':'收起星环'}</button></div>
       <div className={'or-command-core or-hud-console'+(compact?'':' or-hud-console-expanded')}>
-       <StarDial data={confirmed} compact={compact} uid={userId} demo={demo} pending={pending.length+quickWrites.length} urgent={urgent.length} onDeadline={openRadar} onToday={openToday} onGame={quickFleet} onTime={()=>move('time',true)}/>
+       <StarDial data={confirmed} compact={compact} uid={userId} demo={demo} pending={pending.length+quickWrites.length+interrupted.length} urgent={urgent.length} onDeadline={openRadar} onToday={openToday} onGame={quickFleet} onTime={()=>move('time',true)}/>
        <div className="or-command-core-side"><button onClick={()=>openToday('全部')}><small>生活必做剩余</small><b>{todayActions.filter(a=>!a.optional&&!a.done).length}</b></button><button onClick={()=>openToday('全部')}><small>生活可选剩余</small><b>{todayActions.filter(a=>a.optional&&!a.done).length}</b></button><button onClick={openRadar} className="or-command-urgent"><small>7日临期</small><b>{urgent.length}</b></button></div>
       </div>
       {pending.length>0&&<small className="or-pending-text">{pending.length} 项待同步，未计入云端完成度</small>}
@@ -196,6 +211,6 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
     {(page==='projects'||page==='newTask'||page==='newProject')&&<section className="or-queue or-native"><button onClick={()=>goBack(page==='projects'?'plan':'create')}>‹ 返回</button>{demo?<p className="or-muted">真实账号中可创建单次任务、设定期限及维护项目。演示模式不连接生产数据库。</p>:<TasksPage localized key={page} userId={userId} online={online} initialCreate={page==='newTask'?'task':page==='newProject'?'project':undefined}/>}<button onClick={()=>move('todayPlan')}>手动每日计划与执行 →</button><p className="or-muted">项目任务使用原有手动任务引擎，当前与 Classic 循环任务独立统计；没有 AI 自动规划。</p></section>}
     {page==='todayPlan'&&<section className="or-queue or-native"><button onClick={()=>goBack('plan')}>‹ 返回</button>{demo?<p className="or-muted">登录后可手动安排原生单次任务；不会调用 AI 自动规划。</p>:<TodayPage localized userId={userId} online={online} planningTimeZone="Asia/Tokyo" offlineRepository={nativeSync.offlineRepository} syncNow={nativeSync.syncNow}/>}</section>}
     {page==='history'&&<section className="or-queue or-native"><button onClick={()=>goBack('plan')}>‹ 返回</button>{demo?<p className="or-muted">登录后查看实际执行历史。</p>:<HistoryPage userId={userId} online={online} offlineRepository={nativeSync.offlineRepository} syncNow={nativeSync.syncNow} showCalibration={false}/>}</section>}
-    {page==='settings'&&<section className="or-queue or-native"><button onClick={()=>goBack('domains')}>‹ 返回</button><div className="or-panel"><h2>TaskRing ORBIT</h2><p>AI 智能规划默认停用。原管理引擎与代码保留。</p><a href={legacy('today')}>原管理终端（兼容入口） →</a><a href="https://inertia77.github.io/task-ring/">Classic 备用端 →</a><a href={legacy('?orbit=demo')}>演示模式 →</a></div>{!demo&&onSignOut&&<SettingsPage userId={userId} online={online} supabaseHealth={online?'online':'offline'} busy={busy||pending.length>0} authErrorMessage={null} offlineRepository={nativeSync.offlineRepository} syncNow={nativeSync.syncNow} onSignOut={()=>{try{clearSnapshot(userId)}catch{/* storage unavailable */}onSignOut()}}/>}</section>}
+    {page==='settings'&&<section className="or-queue or-native"><button onClick={()=>goBack('domains')}>‹ 返回</button><div className="or-panel"><h2>TaskRing ORBIT</h2><p>AI 智能规划默认停用。原管理引擎与代码保留。</p><a href={legacy('today')}>原管理终端（兼容入口） →</a><a href="https://inertia77.github.io/task-ring/">Classic 备用端 →</a><a href={legacy('?orbit=demo')}>演示模式 →</a></div>{!demo&&onSignOut&&<SettingsPage userId={userId} online={online} supabaseHealth={online?'online':'offline'} busy={busy||pending.length>0||interrupted.length>0} authErrorMessage={null} offlineRepository={nativeSync.offlineRepository} syncNow={nativeSync.syncNow} onSignOut={()=>{try{clearSnapshot(userId)}catch{/* storage unavailable */}onSignOut()}}/>}</section>}
     </main><nav className="or-nav" aria-label="主导航">{([{p:'orbit',t:'星环',i:'◉'},{p:'games',t:'作战',i:'✧'},{p:'plan',t:'计划',i:'◇'},{p:'time',t:'时间',i:'◷'},{p:'domains',t:'领域',i:'▦'}] as const).map(n=><button key={n.p} aria-label={n.t} aria-current={page===n.p||page==='today'&&n.p==='orbit'||(page==='todayPlan'||page==='history'||page==='projects'||page==='newTask'||page==='newProject')&&n.p==='plan'||['resources','manage','config','settings'].includes(page)&&n.p==='domains'||page==='gameConfig'&&n.p==='games'?'page':undefined} onClick={()=>move(n.p)}><b aria-hidden="true">{n.i}</b>{n.t}</button>)}</nav></div>
 }
