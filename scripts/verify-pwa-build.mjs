@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import assert from 'node:assert/strict'
 import { env } from 'node:process'
 import { inflateSync } from 'node:zlib'
+import { Buffer } from 'node:buffer'
 
 const dist = 'dist'
 const manifestPath = join(dist, 'manifest.webmanifest')
