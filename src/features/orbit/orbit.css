@@ -371,3 +371,20 @@
 .or-resource-bulk button>span{font-size:16px;line-height:1;color:#b3cce5}
 .or-resource-search-hint{font-size:11px;color:#a9bfd5;padding:0 2px}
 @media(max-width:600px){.or-resource-search{grid-template-columns:minmax(0,1fr)}.or-resource-controls{justify-content:space-between}.or-resource-bulk{margin-left:auto}.or-app .or-resource-bulk button{padding-inline:6px}}
+
+/* Deadline alerts share the seven-day radar predicate, not the game tier palette. */
+.or-app{--or-alert-red:#ff8588;--or-alert-text:#ffd1d0;--or-alert-line:#e76d76;--or-alert-bg:#3b202d}
+.or-app .or-command-limited[data-deadline-alert=true]{border-color:var(--or-alert-line);background:linear-gradient(120deg,#472431,#251d2d);box-shadow:inset 0 0 0 1px #ee74752e}
+.or-app .or-command-tier .or-command-limited[data-deadline-alert=true] b{color:var(--or-alert-red);font-weight:800;text-shadow:0 0 10px #ff6b6b40}
+.or-deadline-count-label{font-size:10px;font-weight:700;white-space:nowrap}
+.or-app .or-ops-picker button[data-deadline-alert=true],.or-app .or-ops-period button[data-deadline-alert=true]{border-color:var(--or-alert-line);color:var(--or-alert-text);background:#352334}
+.or-app .or-ops-picker button[data-deadline-alert=true] small{color:var(--or-alert-red)}
+.or-app .or-ops-period button[data-deadline-alert=true][aria-pressed=true]{box-shadow:inset 0 -2px var(--or-alert-red)}
+.or-app .or-deadline-summary[data-deadline-alert=true],.or-app .or-deadline-card-count{color:var(--or-alert-red);font-weight:750}
+.or-deadline-card-count{display:inline-block;font-size:11px;line-height:1.4}
+.or-app .or-ops-card[data-has-deadline=true]{border-top-color:var(--or-alert-line)}
+.or-app .or-ops-card .or-task-wrap[data-deadline-alert=true]{border:1px solid #ab4f5d!important;border-left:4px solid var(--or-alert-red)!important;background:linear-gradient(105deg,#482532,#242137 82%)!important}
+.or-app .or-task-wrap[data-deadline-alert=true] .or-task strong{color:#ffe2df;font-weight:750}
+.or-app .or-task-wrap[data-deadline-alert=true] .or-task-meta,.or-app .or-task-wrap[data-deadline-alert=true] .or-priority-label{color:#f3b1b2}
+.or-app .or-task-wrap .or-deadline-task-tag{display:inline-flex;justify-self:start;max-width:100%;align-items:center;color:#ffd5d4;background:#6b303b;border:1px solid #bd5f6a;border-radius:4px;padding:1px 5px;font-size:11px;font-weight:750;line-height:1.35}
+.or-app .or-ops-card .or-task-wrap[data-deadline-band=critical]{border-color:#ff8588!important;background:linear-gradient(105deg,#582631,#2d2031 82%)!important}
