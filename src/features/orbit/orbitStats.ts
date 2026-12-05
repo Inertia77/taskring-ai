@@ -5,8 +5,11 @@ export const HOUR=3600000
 export function actionableLimited(a:Action,now:number){
  return a.period==='limited'&&!a.done&&!a.disabled&&(!a.opsState||a.opsState==='ready')&&(a.openMs===undefined||a.openMs<=now)&&(a.deadlineMs===undefined||a.deadlineMs>=now)
 }
+export function isDueSoon(a:Action,now:number){
+ return actionableLimited(a,now)&&typeof a.deadlineMs==='number'&&Number.isFinite(a.deadlineMs)&&a.deadlineMs>=now&&a.deadlineMs-now<7*24*HOUR
+}
 export function dueSoonActions(actions:Action[],now=Date.now()){
- return actions.filter(a=>actionableLimited(a,now)&&typeof a.deadlineMs==='number'&&Number.isFinite(a.deadlineMs)&&a.deadlineMs>=now&&a.deadlineMs-now<7*24*HOUR).sort((a,b)=>a.deadlineMs!-b.deadlineMs!||a.id.localeCompare(b.id))
+ return actions.filter(a=>isDueSoon(a,now)).sort((a,b)=>a.deadlineMs!-b.deadlineMs!||a.id.localeCompare(b.id))
 }
 export function deadlineBand(ms:number){return ms<24*HOUR?'critical':ms<72*HOUR?'soon':'week'}
 export function remainingLabel(ms:number){const h=Math.max(0,Math.floor(ms/HOUR));return h>=24?Math.floor(h/24)+' 天'+(h%24?' '+h%24+' 小时':''):h>0?h+' 小时': '不足 1 小时'}
