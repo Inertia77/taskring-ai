@@ -2,7 +2,7 @@
 import {afterEach,describe,it,expect,vi} from 'vitest'
 import {render,fireEvent,screen,cleanup,waitFor} from '@testing-library/react'
 import {demoOrbit,type Action} from '../src/features/orbit/orbitData'
-import {dueSoonActions,deadlineBand,remainingLabel,HOUR,gameProgress} from '../src/features/orbit/orbitStats'
+import {dueSoonActions,isDueSoon,deadlineBand,remainingLabel,HOUR,gameProgress} from '../src/features/orbit/orbitStats'
 import {dialProgress,sectorFraction} from '../src/features/orbit/starDialModel'
 import {DeadlineRadar} from '../src/features/orbit/DeadlineRadar'
 import {DailyRingMoment} from '../src/features/orbit/DailyRingMoment'
@@ -15,6 +15,10 @@ describe('deadline radar and ring semantics',()=>{
   const items=[task('late',167),task('over',168),task('soon',1),task('done',2,1,{done:true}),task('upcoming',3,1,{opsState:'upcoming',disabled:true}),task('unverified',4,1,{opsState:'verify'}),task('unknown',5,1,{deadlineMs:undefined}),task('expired',-1),task('middle',48)]
   expect(dueSoonActions(items,now).map(a=>a.id)).toEqual(['soon','middle','late'])
   expect(gameProgress(items,now).dueSoon).toHaveLength(3)
+  expect(items.filter(a=>isDueSoon(a,now)).map(a=>a.id)).toEqual(['late','soon','middle'])
+  expect(isDueSoon(task('opens later',1,1,{openMs:now+1}),now)).toBe(false)
+  expect(isDueSoon(task('regular',1,1,{period:'daily'}),now)).toBe(false)
+  expect(isDueSoon(task('at boundary',168),now)).toBe(false)
   expect(deadlineBand(23*HOUR)).toBe('critical')
   expect(deadlineBand(24*HOUR)).toBe('soon')
   expect(deadlineBand(72*HOUR)).toBe('week')
