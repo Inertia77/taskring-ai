@@ -3,12 +3,12 @@ import {executionStats,gameProgress} from './orbitStats'
 import {tierLabels,tierDescriptions,tierGreekNames,tierClassicalNames,tierFullLabel} from './gameConfigModel'
 import type {DeckPeriod} from './deckPrefs'
 export const tiers=[1,2,3,4].map(id=>({id,label:tierLabels[id]}))
-export function dashboardTiers(data:OrbitData){
- return tiers.map(t=>{const games=data.games.filter(g=>g.play_tier===t.id),actions=data.actions.filter(a=>a.domain==='游戏'&&a.tier===t.id),stats=gameProgress(actions);return {...t,games:games.length,stats,optional:actions.filter(a=>a.period!=='limited'&&a.optional&&!a.done).length}})
+export function dashboardTiers(data:OrbitData,now?:number){
+ return tiers.map(t=>{const games=data.games.filter(g=>g.play_tier===t.id),actions=data.actions.filter(a=>a.domain==='游戏'&&a.tier===t.id),stats=gameProgress(actions,now);return {...t,games:games.length,stats,optional:actions.filter(a=>a.period!=='limited'&&a.optional&&!a.done).length}})
 }
 const progress=(r:{done:number;total:number})=>r.total?r.done+'/'+r.total:'—'
-export function Dashboard({data,today,onToday,onGame,onPlan,onTime,onDomains}:{data:OrbitData;today:Action[];onToday:(domain:Domain|'全部')=>void;onGame:(tier:number,period:DeckPeriod)=>void;onPlan:()=>void;onTime:()=>void;onDomains:()=>void}){
- const groups=dashboardTiers(data),games=groups.reduce((sum,t)=>sum+t.games,0)
+export function Dashboard({data,today,now,onToday,onGame,onPlan,onTime,onDomains}:{data:OrbitData;today:Action[];now?:number;onToday:(domain:Domain|'全部')=>void;onGame:(tier:number,period:DeckPeriod)=>void;onPlan:()=>void;onTime:()=>void;onDomains:()=>void}){
+ const groups=dashboardTiers(data,now),games=groups.reduce((sum,t)=>sum+t.games,0)
  const weekly=data.actions.filter(a=>a.domain!=='游戏'&&a.period==='weekly')
  return <section className="or-command-dashboard">
  <section className="or-panel or-command-domains"><div className="or-command-heading"><h2>今日行动</h2><button onClick={()=>onToday('全部')}>查看今日行动 ›</button></div>
@@ -20,7 +20,7 @@ export function Dashboard({data,today,onToday,onGame,onPlan,onTime,onDomains}:{d
  {groups.map(t=><div className="or-command-tier" data-tier={t.id} key={t.id}><button className="or-command-tier-title" onClick={()=>onGame(t.id,'daily')} title={tierFullLabel(t.id)+' · '+tierDescriptions[t.id]} aria-label={t.label+' 全部游戏'}><strong>{t.label}</strong><span className="or-five-greek" aria-hidden="true">{tierClassicalNames[t.id]} · <span lang="el">{tierGreekNames[t.id]}</span></span><small>{t.games} 款{t.stats.dueSoon.length?' · '+t.stats.dueSoon.length+' 临期':''}</small></button>
  <button className="or-command-meter" onClick={()=>onGame(t.id,'daily')} aria-label={t.label+(t.id===1?' 核心日常':t.id===2?' 次要日常':' 日常')}><b>{progress(t.stats.daily)}</b><i><em style={{width:(t.stats.daily.total?t.stats.daily.done/t.stats.daily.total*100:0)+'%'}}/></i></button>
  <button className="or-command-meter" onClick={()=>onGame(t.id,'weekly')} aria-label={t.label+' 周常'}><b>{progress(t.stats.weekly)}</b><i><em style={{width:(t.stats.weekly.total?t.stats.weekly.done/t.stats.weekly.total*100:0)+'%'}}/></i></button>
- <button className="or-command-limited" onClick={()=>onGame(t.id,'limited')} aria-label={t.label+' 限时'}><b>{t.stats.dueSoon.length}</b><small>{t.stats.limited} 可做{t.stats.blockedLimited>0?' · '+t.stats.blockedLimited+' 待就绪':''}</small></button></div>)}
+ <button className="or-command-limited" data-deadline-alert={t.stats.dueSoon.length>0||undefined} onClick={()=>onGame(t.id,'limited')} aria-label={t.label+' 限时'}><b>{t.stats.dueSoon.length}{t.stats.dueSoon.length>0&&<span className="or-deadline-count-label" aria-hidden="true"> 临期</span>}</b><small>{t.stats.limited} 可做{t.stats.blockedLimited>0?' · '+t.stats.blockedLimited+' 待就绪':''}</small></button></div>)}
  </div><p className="or-command-footnote">α/β 常规必做 · 限时优先显示7日临期 · — 无配置</p></section>
  <div className="or-command-shortcuts"><button onClick={onPlan}><strong>◇ 本周计划</strong><small>{progress(executionStats(weekly))} 已完成</small></button><button onClick={onTime}><strong>◷ 时间星环</strong><small>计时 / 统计</small></button><button onClick={onDomains}><strong>▦ 领域资料</strong><small>管理 / 历史</small></button></div>
  </section>
