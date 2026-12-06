@@ -62,6 +62,8 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
   const [recent,setRecent]=useState<{owner:string;rows:Receipt[]}>(()=>({owner:userId,rows:demo?[]:readReceipts(userId)}))
   const receipts=recent.owner===userId?recent.rows:[]
   const [receiptId,setReceiptId]=useState<string|null>(null)
+  const [receiptHover,setReceiptHover]=useState(false)
+  const [receiptFocus,setReceiptFocus]=useState(false)
   const recordReceipt=(r:Receipt)=>{setRecent(old=>({owner:userId,rows:addReceipt(old.owner===userId?old.rows:demo?[]:readReceipts(userId),r)}));setReceiptId(r.id)}
   useEffect(()=>{if(!demo&&recent.owner===userId)saveReceipts(userId,recent.rows)},[demo,userId,recent])
   const [undo,setUndo]=useState<{actions:Action[];value:boolean;date:string;outcome?:LimitedOutcome}|null>(null)
@@ -186,6 +188,14 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
   const pendingReceipt=quickWrites[quickWrites.length-1]
   const showReceipt=!notice&&(!!pendingReceipt||!!receipt)&&page!=='history'&&editor===null
   const receiptRestore=receipt&&restoreTarget(receipt)
+  // Only confirmed action feedback expires; pending sync/errors and the persisted history remain intact.
+  useEffect(()=>{
+    if(!receiptId||!showReceipt||pendingReceipt||receiptHover||receiptFocus)return
+    const id=receiptId
+    const timer=window.setTimeout(()=>{setReceiptId(current=>current===id?null:current);setUndo(null)},3000)
+    return()=>window.clearTimeout(timer)
+  },[receiptId,showReceipt,!!pendingReceipt,receiptHover,receiptFocus])
+  useEffect(()=>{if(!showReceipt){setReceiptHover(false);setReceiptFocus(false)}},[showReceipt])
   return <div className="or-app" data-orbit-surface={page}><header className="or-header"><div><small title={'应用版本 '+appRelease}>TASKRING // ORBIT 05</small><h1>{page==='orbit'?'星环指挥中心':page==='today'||page==='plan'?'个人行动':page==='games'?'游戏作战':page==='resources'?'资料库':page==='time'?'时间星环':page==='manage'?'任务管理':page==='projects'?'项目与单次任务':page==='config'?'配置工作台':page==='todayPlan'?'手动每日计划':page==='history'?'执行历史':page==='settings'?'系统设置':page==='gameConfig'?'游戏配置与备份':page==='create'?'新增行动':page==='newTask'?'新增单次任务':page==='newProject'?'新增项目':'领域空间'}</h1></div><div className="or-head-actions"><button onClick={()=>move('create',true)} disabled={busy||!demo&&!online}>＋ 新增</button>{!demo&&<button onClick={()=>void query.refetch()} disabled={query.isFetching||!online||busy}>刷新</button>}{demo?<a href={legacy('?orbit=1')}>连接账户</a>:<button onClick={()=>move('settings')} aria-label="系统设置" title={appUpdate?'有新版本，进入设置更新':'系统设置'}>{appUpdate?'更新':'设置'}</button>}</div></header>
     <div className="or-status" role="status">{demo?'演示模式 · 不连接数据库':!online?'离线 · '+(baseData?'本地快照':'无可用快照'):query.isError?'读取失败 · 请刷新':quickWrites.length?'同步中 · '+quickWrites.length+' 项':query.isFetching?'读取中':data?'已读取共享工作区':'连接工作区中'}<span className="or-status-tail">{data?.date||''} · JST</span></div>
     {page!=='time'&&<LedgerIndicator key={userId} uid={userId} demo={demo} onOpen={()=>move('time',true)}/>}
@@ -197,7 +207,7 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
     {pending.length>0&&<section className="or-pending" aria-label="待同步操作"><div className="or-section-head"><h2>待同步 · {pending.length}</h2><button disabled={!online||busy} onClick={()=>syncNow()}>{reconciliation.isPending?'同步中…':'同步并核对'}</button></div><p className="or-muted">离线勾选仅代表本地状态；跨日或云端冲突不会自动覆盖。</p>{pending.map(p=><div key={p.id} className="or-pending-row"><span><strong>{p.title}</strong><small>{p.date} · {p.value?'完成':'撤销完成'} · {blocked[p.id]||'尚未同步'}</small></span><button disabled={busy} onClick={()=>cancelPending(p)}>撤回本地</button></div>)}</section>}
     {!demo&&!online&&baseData&&baseData.date!==businessDate()&&<p className="or-error">快照属于旧业务日。仅可查看，连接后才能执行新任务。</p>}
     {editor!==null&&<OrbitTools mode="editor" data={data?{...data,workspace:editorBaseline}:undefined} taskId={editor==='new'?null:editor} busy={busy} onClose={()=>setEditor(null)} onSave={draft=>{if(demo){setSample(s=>({...s,actions:[...s.actions,{id:'demo-'+crypto.randomUUID(),title:draft.title,domain:draft.domain,period:draft.mode==='weekly'?'weekly':'daily',required:!draft.optional&&draft.mode!=='weekly',optional:draft.optional,done:false}]}));setEditor(null);setNotice('演示任务已添加')}else editing.mutate({draft,id:editor==='new'?null:editor})}}/>}
-    {showReceipt&&<aside className="or-action-receipt" role="status" aria-label="最近任务操作"><div className="or-receipt-copy"><small>{pendingReceipt?'正在同步':receipt?.verb}</small><strong>{pendingReceipt?(pendingReceipt.actions.length===1?(pendingReceipt.stepKey?pendingReceipt.actions[0].steps?.find(s=>s.key===pendingReceipt.stepKey)?.title||pendingReceipt.actions[0].title:pendingReceipt.actions[0].title):pendingReceipt.actions.length+' 项任务'):receipt?.title}</strong></div>{receiptRestore&&<button disabled={busy||!receiptRestore.actions.every(canAct)||!demo&&!online} onClick={()=>restoreRecent(receipt!)}>撤销</button>}<button aria-label="最近操作历史" onClick={()=>move('history')}>记录</button><button aria-label="关闭操作提示" onClick={()=>{setReceiptId(null);setUndo(null)}}>×</button></aside>}
+    {showReceipt&&<aside className="or-action-receipt" role="status" aria-label="最近任务操作" onPointerEnter={e=>{if(e.pointerType==='mouse')setReceiptHover(true)}} onPointerLeave={()=>setReceiptHover(false)} onFocusCapture={()=>setReceiptFocus(true)} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))setReceiptFocus(false)}}><div className="or-receipt-copy"><small>{pendingReceipt?'正在同步':receipt?.verb}</small><strong>{pendingReceipt?(pendingReceipt.actions.length===1?(pendingReceipt.stepKey?pendingReceipt.actions[0].steps?.find(s=>s.key===pendingReceipt.stepKey)?.title||pendingReceipt.actions[0].title:pendingReceipt.actions[0].title):pendingReceipt.actions.length+' 项任务'):receipt?.title}</strong></div>{receiptRestore&&<button disabled={busy||!receiptRestore.actions.every(canAct)||!demo&&!online} onClick={()=>restoreRecent(receipt!)}>撤销</button>}<button aria-label="最近操作历史" onClick={()=>move('history')}>记录</button><button aria-label="关闭操作提示" onClick={()=>{setReceiptId(null);setUndo(null)}}>×</button></aside>}
     <main className="or-main">
     {page==='orbit'&&data&&confirmed&&<>
      <section className="or-hero or-command-hero">
