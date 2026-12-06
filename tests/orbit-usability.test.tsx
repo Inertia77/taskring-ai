@@ -20,7 +20,7 @@ describe('ORBIT 2 command deck',()=>{
   setup();fireEvent.click(screen.getByRole('button',{name:'作战'}))
   fireEvent.click(screen.getByRole('button',{name:'选择 绝区零'}))
   const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
-  fireEvent.click(screen.getByRole('button',{name:'完成剩余 1 项常规'}))
+  fireEvent.click(screen.getByRole('button',{name:'完成剩余 1 项必做'}))
   expect(confirm).not.toHaveBeenCalled()
   expect(screen.queryByRole('checkbox',{name:/每日常规挑战/})).toBeNull()
   fireEvent.click(screen.getByRole('button',{name:'选择 鸣潮'}))
@@ -29,11 +29,11 @@ describe('ORBIT 2 command deck',()=>{
  it('keeps confirmation for a cross-game batch and respects cancellation',()=>{
   setup();fireEvent.click(screen.getByRole('button',{name:'作战'}))
   const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
-  fireEvent.click(screen.getByRole('button',{name:'完成剩余 3 项常规'}))
+  fireEvent.click(screen.getByRole('button',{name:'完成剩余 3 项必做'}))
   expect(confirm).toHaveBeenCalledWith(expect.stringContaining('绝区零'))
   expect(screen.getAllByRole('checkbox',{name:/每日常规挑战/})).toHaveLength(3)
   confirm.mockReturnValue(true)
-  fireEvent.click(screen.getByRole('button',{name:'完成剩余 3 项常规'}))
+  fireEvent.click(screen.getByRole('button',{name:'完成剩余 3 项必做'}))
   expect(screen.queryByRole('checkbox',{name:/每日常规挑战/})).toBeNull()
  })
  it('filters search across game groups and restricts batch to matching tasks',()=>{
@@ -42,7 +42,7 @@ describe('ORBIT 2 command deck',()=>{
   fireEvent.change(screen.getByRole('textbox',{name:'搜索当前任务'}),{target:{value:'绝区零'}})
   expect(screen.getByRole('heading',{name:'绝区零'})).toBeTruthy()
   expect(screen.queryByRole('heading',{name:'鸣潮'})).toBeNull()
-  expect(screen.getByRole('button',{name:'完成剩余 1 项常规'})).toBeTruthy()
+  expect(screen.getByRole('button',{name:'完成剩余 1 项必做'})).toBeTruthy()
  })
  it('shows all four tiers directly and keeps each tier’s game selection',()=>{
   setup();fireEvent.click(screen.getByRole('button',{name:'作战'}))

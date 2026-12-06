@@ -14,7 +14,7 @@ export function Dashboard({data,today,now,onToday,onGame,onResources,onDomains}:
  return <section className="or-command-dashboard">
  <section className="or-panel or-command-domains"><div className="or-command-heading"><h2>个人行动</h2><button onClick={()=>onToday('全部','daily')}>查看今日行动 ›</button></div>
  <div className="or-personal-dashboard" aria-label="个人日常周常统计"><div className="or-personal-dashboard-head"><span>领域</span><span>日常</span><span>周常</span></div>{(['事务','成长','生活'] as Domain[]).map(domain=><div className="or-personal-dashboard-row" key={domain} data-domain={domain}><button className="or-personal-domain-label" onClick={()=>onToday(domain,'daily')}>{domain}</button>{(['daily','weekly'] as const).map(p=>{const stats=personalProgress((p==='daily'?today:weekly).filter(a=>a.domain===domain));return <button className="or-command-meter" key={p} aria-label={domain+' '+(p==='daily'?'日常':'周常')} onClick={()=>onToday(domain,p)}><b>{progress(stats)}</b><i><em style={{width:(stats.total?stats.done/stats.total*100:0)+'%'}}/></i></button>})}</div>)}</div>
- <div className="or-personal-dashboard-foot"><button onClick={()=>onToday('全部','weekly')}>本周常规 {progress(personalProgress(weekly))} ›</button><small>周常独立累计，不影响今日星环</small></div>
+ <div className="or-personal-dashboard-foot"><button onClick={()=>onToday('全部','weekly')}>本周必做 {progress(personalProgress(weekly))} ›</button><small>周常独立累计，不影响今日星环</small></div>
  </section>
  <section className="or-panel or-command-games"><div className="or-command-heading"><h2>游戏作战 <span className="or-five-heading">星巡五曜</span></h2><small>{games} 款管理中</small></div>
  <div className="or-command-game-table" aria-label="游戏分级统计">
@@ -23,7 +23,7 @@ export function Dashboard({data,today,now,onToday,onGame,onResources,onDomains}:
  <button className="or-command-meter" onClick={()=>onGame(t.id,'daily')} aria-label={t.label+(t.id===1?' 核心日常':t.id===2?' 次要日常':' 日常')}><b>{progress(t.stats.daily)}</b><i><em style={{width:(t.stats.daily.total?t.stats.daily.done/t.stats.daily.total*100:0)+'%'}}/></i></button>
  <button className="or-command-meter" onClick={()=>onGame(t.id,'weekly')} aria-label={t.label+' 周常'}><b>{progress(t.stats.weekly)}</b><i><em style={{width:(t.stats.weekly.total?t.stats.weekly.done/t.stats.weekly.total*100:0)+'%'}}/></i></button>
  <button className="or-command-limited" data-deadline-alert={t.stats.dueSoon.length>0||undefined} onClick={()=>onGame(t.id,'limited')} aria-label={t.label+' 限时'}><b>{t.stats.dueSoon.length}{t.stats.dueSoon.length>0&&<span className="or-deadline-count-label" aria-hidden="true"> 临期</span>}</b><small>{t.stats.limited} 可做{t.stats.blockedLimited>0?' · '+t.stats.blockedLimited+' 待就绪':''}</small></button></div>)}
- </div><p className="or-command-footnote">α/β 常规必做 · 限时优先显示7日临期 · — 无配置</p></section>
+ </div><p className="or-command-footnote">α/β 日常周常必做 · 限时优先显示7日临期 · — 无配置</p></section>
  <div className="or-command-shortcuts or-dual-shortcuts"><button onClick={onResources}><strong>▧ 资料库</strong><small>链接 / 参考</small></button><button onClick={onDomains}><strong>▦ 领域空间</strong><small>项目 / 管理</small></button></div>
  </section>
 }
