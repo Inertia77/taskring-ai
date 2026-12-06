@@ -1,4 +1,4 @@
-import {useRef,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import type {Domain,OrbitData} from './orbitData'
 import {gameProgress} from './orbitStats'
 import {phaseProgress} from './dashboardPhaseModel'
@@ -24,10 +24,12 @@ export function Dashboard({data,now,onToday,onPhaseGame,onGame}:Props){
  const group=(t:number)=>game.filter(a=>a.tier===t)
  const [fleetPhase,setFleetPhase]=useState<Phase>('required')
  const fleet=useRef<HTMLDialogElement>(null)
+ const [fleetOpen,setFleetOpen]=useState(false)
+ useEffect(()=>{const d=fleet.current;if(!d)return;if(fleetOpen&&!d.open)d.showModal();else if(!fleetOpen&&d.open)d.close()},[fleetOpen])
  const optional=fleetPhase==='free'
  const gameRows=data.games.filter(g=>g.play_tier<=4).map(g=>({g,x:phaseProgress(game.filter(a=>a.game===g.game_key),optional,now)})).filter(({x})=>x.daily.total||x.weekly.total||x.limited.ready||x.limited.waiting)
- const openFleet=(phase:Phase)=>{setFleetPhase(phase);fleet.current?.showModal()}
- const jump=(phase:Phase,period:DeckPeriod,tier?:number,key?:string)=>{fleet.current?.close();onPhaseGame(phase,period,tier,key)}
+ const openFleet=(phase:Phase)=>{setFleetPhase(phase);setFleetOpen(true)}
+ const jump=(phase:Phase,period:DeckPeriod,tier?:number,key?:string)=>{setFleetOpen(false);onPhaseGame(phase,period,tier,key)}
  const limited=(phase:Phase,x:typeof required)=> <button className="or-telemetry-limited" onClick={()=>onPhaseGame(phase,'limited')} aria-label={(phase==='required'?'指定必要限时':'自由限时')+' '+x.limited.ready+' 可做'}><span>{phase==='required'?'必要限时':'自由限时'}</span><b>{x.limited.ready}<small> 可做</small></b><small>{x.limited.waiting} 未就绪 ›</small></button>
  return <section className="or-command-dashboard or-phase-dashboard or-telemetry-dashboard">
  <section className="or-telemetry-panel" data-phase="required" aria-label="第一阶段 必要任务">
@@ -49,8 +51,8 @@ export function Dashboard({data,now,onToday,onPhaseGame,onGame}:Props){
  <button className="or-telemetry-fleet-link" onClick={()=>openFleet('free')}><span aria-hidden="true">✧</span><span>按游戏查看自由任务</span><small>游戏星图 ›</small></button>
  <p className="or-telemetry-note">自由进度不影响今日星环；未开放、待核验或过期活动不计为可做。</p>
  </section>
- <dialog ref={fleet} className="or-telemetry-dialog" aria-label="游戏星图明细" onClick={e=>{if(e.target===e.currentTarget)fleet.current?.close()}}>
- <div className="or-telemetry-sheet"><header><div><small>FLEET / ORBITAL ATLAS</small><h2>游戏星图</h2></div><button aria-label="关闭游戏星图" onClick={()=>fleet.current?.close()}>关闭 ×</button></header>
+ <dialog ref={fleet} className="or-telemetry-dialog" aria-label="游戏星图明细" onClose={()=>setFleetOpen(false)} onClick={e=>{if(e.target===e.currentTarget)setFleetOpen(false)}}>
+ <div className="or-telemetry-sheet"><header><div><small>FLEET / ORBITAL ATLAS</small><h2>游戏星图</h2></div><button aria-label="关闭游戏星图" onClick={()=>setFleetOpen(false)}>关闭 ×</button></header>
  <div className="or-telemetry-switch" role="group" aria-label="游戏星图阶段">{(['required','free'] as const).map(p=><button key={p} aria-pressed={p===fleetPhase} onClick={()=>setFleetPhase(p)}>{p==='required'?'Ⅰ 必要作战':'Ⅱ 自由巡游'}</button>)}</div>
  <div className="or-telemetry-planets">{gameRows.map(({g,x})=><article className="or-telemetry-planet" key={g.game_key} data-tier={g.play_tier}><button className="or-telemetry-planet-name" onClick={()=>jump(fleetPhase,x.daily.total?'daily':x.weekly.total?'weekly':'limited',g.play_tier,g.game_key)}><svg viewBox="0 0 76 60" aria-hidden="true"><circle cx="38" cy="30" r="22" fill="currentColor" fillOpacity=".09" stroke="currentColor" strokeOpacity=".75" strokeWidth=".8"/><circle cx="38" cy="30" r="27" fill="none" stroke="currentColor" strokeOpacity=".25" strokeDasharray="1 4"/><ellipse cx="38" cy="30" rx="35" ry="10" transform="rotate(-28 38 30)" fill="none" stroke="currentColor" strokeWidth="1"/><circle cx="63" cy="14" r="2" fill="currentColor"/><text x="38" y="34" textAnchor="middle" fontSize="10" fontWeight="700" fill="currentColor">{sigils[g.game_key]||g.game_key.slice(0,3).toUpperCase()}</text></svg><strong>{shortNames[g.game_key]||g.game_name}</strong></button><div className="or-telemetry-planet-meters">{(['daily','weekly'] as const).map(k=><div key={k}><small>{k==='daily'?'日常':'周常'}</small>{meter(g.game_name+' '+(optional?'自由':'必要')+(k==='daily'?'日常':'周常'),x[k],()=>jump(fleetPhase,k,g.play_tier,g.game_key))}</div>)}</div>{(optional||x.limited.ready>0||x.limited.waiting>0)&&<button className="or-telemetry-planet-limited" aria-label={g.game_name+' '+(optional?'自由':'必要')+'限时'} onClick={()=>jump(fleetPhase,'limited',g.play_tier,g.game_key)}><b>{x.limited.ready} 可做</b><small>{x.limited.waiting} 未就绪</small></button>}</article>)}</div>
  {!gameRows.length&&<p className="or-muted">此阶段暂无游戏任务。</p>}
