@@ -1,5 +1,6 @@
 import {useState,type ReactNode} from 'react'
 import {tierLabels,tierDescriptions,tierSymbols,tierGreekNames,tierFullLabel,type GamePhase} from './gameConfigModel'
+import {EventDeck} from './EventDeck'
 import {GroupWindow} from './GroupWindow'
 import {gameProgress,limitedGroup} from './orbitStats'
 import type {Action,OrbitData} from './orbitData'
@@ -15,7 +16,7 @@ export function GameOpsPanel(p:Props){
  const [expandedTier,setExpandedTier]=useState<number|null>(null)
  const [localPhase,setLocalPhase]=useState<GamePhase>('tier')
  const phase=p.phase??localPhase,setPhase=p.onPhase??setLocalPhase
- const phaseRows=(a:Action)=>a.domain==='游戏'&&(phase==='tier'?a.tier===p.tier:phase==='required'?a.period!=='limited'&&!a.optional:a.period==='limited'||a.optional)
+ const phaseRows=(a:Action)=>a.domain==='游戏'&&(phase==='tier'?a.tier===p.tier:a.period!=='limited'&&(!p.tier||a.tier===p.tier)&&(phase==='required'?!a.optional:a.optional))
  const phaseGames=new Set(p.data.actions.filter(phaseRows).map(a=>a.game))
  const games=p.data.games.filter(g=>phase==='tier'?g.play_tier===p.tier:phaseGames.has(g.game_key))
  const selectedGame=games.find(g=>g.game_key===p.game)
@@ -42,7 +43,7 @@ export function GameOpsPanel(p:Props){
  const name=selectedGame?.game_name||(phase==='required'?'必要作战':phase==='free'?'自由巡游':tierNames[p.tier])+' · 全部游戏'
  const hasSearch=!!p.search.trim()
  const necessary=p.confirmed.actions.filter(a=>a.domain==='游戏'&&!a.optional&&a.period==='daily'&&!a.done).length
- const switchPhase=(v:'required'|'free')=>{setPhase(v);p.onGame('');setExpandedTier(null);if(v==='required'&&p.period==='limited')p.onPeriod('daily')}
+ const switchPhase=(v:'required'|'free'|'limited')=>{setPhase(v);p.onTier(0);p.onGame('');p.onSearch('');setExpandedTier(null);p.onPeriod(v==='limited'?'limited':p.period==='weekly'?'weekly':'daily')}
  const pickGame=(key:string)=>{p.onGame(key);setExpandedTier(null)}
  const bulk=(items:Action[],title:string)=>{if(!items.length)return;const gamesInBatch=[...new Set(items.map(a=>p.data.games.find(g=>g.game_key===a.game)?.game_name||a.game))];if(gamesInBatch.length<=1||window.confirm('确认完成 '+title+' 的 '+items.length+' 项必做日常？\n'+gamesInBatch.join('、')+'\n仅处理当前游戏、筛选范围内的未完成必做任务（包括手动收起的任务）。'))p.apply(items,true)}
  const metric=(label:string,x:{done:number;total:number})=><div><small>{label}</small><b>{x.done}/{x.total}</b><i><em style={{width:(x.total?x.done/x.total*100:0)+'%'}}/></i></div>
@@ -55,10 +56,11 @@ export function GameOpsPanel(p:Props){
   })
  }
  const gameButton=(g:OrbitData['games'][number])=>{const rows=p.confirmed.actions.filter(a=>a.game===g.game_key&&phaseRows(a)),r=gameProgress(rows,now),regular=rows.filter(a=>a.period===p.period);return <button key={g.game_key} aria-label={'选择 '+g.game_name} data-deadline-alert={p.period==='limited'&&r.dueSoon.length>0||undefined} title={g.game_name+(p.period==='limited'&&r.dueSoon.length?' · '+r.dueSoon.length+' 项7日临期':'')} aria-pressed={selected===g.game_key} onClick={()=>pickGame(g.game_key)}><strong>{shortNames[g.game_key]||g.game_name}</strong><small>{p.period==='limited'?r.limited+' 可做':phase==='free'?regular.filter(a=>a.done).length+'/'+regular.length:p.period==='daily'?r.daily.done+'/'+r.daily.total:r.weekly.done+'/'+r.weekly.total}</small></button>}
- return <section className="or-games or-ops-v2" data-single={!!selected}>
-  <div className="or-phase-bar" role="group" aria-label="作战阶段"><button aria-pressed={phase==='required'} onClick={()=>switchPhase('required')}><strong>Ⅰ 必要作战</strong><small>{necessary?necessary+' 项必要日常待办':'今日必要日常完成'}</small></button><button aria-pressed={phase==='free'} onClick={()=>switchPhase('free')}><strong>Ⅱ 自由巡游</strong><small>无完成义务 · 随时进入</small></button></div>
+ const phaseBar=<div className="or-phase-bar or-three-phase" role="group" aria-label="作战阶段"><button data-mode="required" aria-pressed={phase==='required'||phase==='tier'} onClick={()=>switchPhase('required')}><strong>Ⅰ 必要作战</strong><small>{necessary?necessary+' 项日常待办':'必要日常完成'}</small></button><button data-mode="free" aria-pressed={phase==='free'} onClick={()=>switchPhase('free')}><strong>Ⅱ 自由巡游</strong><small>自主常规</small></button><button data-mode="limited" aria-pressed={phase==='limited'} onClick={()=>switchPhase('limited')}><strong>Ⅲ 限时周期</strong><small>按期限选择</small></button></div>
+ if(phase==='limited')return <section className="or-games or-event-page">{phaseBar}<EventDeck {...p} now={now}/></section>
+ return <section className="or-games or-ops-v2" data-phase={phase} data-single={!!selected}>{phaseBar}
   <div className="or-ops-controls or-five-constellation">
-   <div className="or-ops-tier" role="group" aria-label="游戏分级">{[1,2,3,4].map(t=><button key={t} data-tier={t} title={tierFullLabel(t)+' · '+tierDescriptions[t]} aria-label={tierNames[t]} aria-pressed={phase==='tier'&&p.tier===t} onClick={()=>{setPhase('tier');if(t!==p.tier)setExpandedTier(null);p.onTier(t)}}><span className="or-five-sigil" aria-hidden="true">{tierSymbols[t]}</span><span className="or-five-tier-copy"><strong>{tierNames[t].slice(2)}</strong><small lang="el" aria-hidden="true">{tierGreekNames[t]}</small></span></button>)}</div>
+   <div className="or-ops-tier" role="group" aria-label="游戏分级">{[1,2,3,4].map(t=><button key={t} data-tier={t} title={tierFullLabel(t)+' · '+tierDescriptions[t]} aria-label={tierNames[t]} aria-pressed={p.tier===t} onClick={()=>{if(t!==p.tier)setExpandedTier(null);p.onGame('');p.onTier(phase!=='tier'&&t===p.tier?0:t)}}><span className="or-five-sigil" aria-hidden="true">{tierSymbols[t]}</span><span className="or-five-tier-copy"><strong>{tierNames[t].slice(2)}</strong><small lang="el" aria-hidden="true">{tierGreekNames[t]}</small></span></button>)}</div>
    <div className="or-ops-game-row">
    <div className="or-ops-picker" role="group" aria-label="选择游戏">
     <button aria-pressed={!selected} onClick={()=>pickGame('')}>全部</button>
@@ -67,12 +69,12 @@ export function GameOpsPanel(p:Props){
     {expanded&&games.filter(g=>!compactGames.includes(g)).map(gameButton)}
    </div>
    </div>
-   <div className="or-ops-period" role="group" aria-label="任务类型">{(['daily','weekly','limited'] as const).filter(x=>phase!=='required'||x!=='limited').map(x=><button key={x} data-deadline-alert={x==='limited'&&stats.dueSoon.length>0||undefined} aria-pressed={p.period===x} onClick={()=>{p.onPeriod(x)}}>{periods[x]}{x==='limited'&&stats.limited>0?' '+stats.limited:''}</button>)}<button aria-label="搜索与筛选" aria-expanded={more} data-filter-active={hasSearch||undefined} onClick={()=>setMore(v=>!v)}>⌕ 筛选{hasSearch?' ·':''}</button></div>
+   <div className="or-ops-period" role="group" aria-label="任务类型">{(['daily','weekly','limited'] as const).filter(x=>phase==='tier'||x!=='limited').map(x=><button key={x} data-deadline-alert={x==='limited'&&stats.dueSoon.length>0||undefined} aria-pressed={p.period===x} onClick={()=>{p.onPeriod(x)}}>{periods[x]}{x==='limited'&&stats.limited>0?' '+stats.limited:''}</button>)}<button aria-label="搜索与筛选" aria-expanded={more} data-filter-active={hasSearch||undefined} onClick={()=>setMore(v=>!v)}>⌕ 筛选{hasSearch?' ·':''}</button></div>
    {more&&<div className="or-ops-more"><div className="or-search"><input aria-label="搜索当前任务" placeholder="搜索当前范围…" value={p.search} onChange={e=>p.onSearch(e.target.value)}/>{hasSearch&&<button onClick={()=>p.onSearch('')}>清除</button>}</div><button onClick={p.onConfig}>游戏配置</button></div>}
    {!more&&hasSearch&&<div className="or-ops-filter-summary"><span>正在筛选：{p.search.trim()}</span><button onClick={()=>p.onSearch('')}>清除筛选</button></div>}
-   <div className="or-ops-metrics" aria-label="已确认完成度">{metric(phase==='free'?'日常自由':'日常必做',phase==='free'?phaseMetric('daily'):stats.daily)}{metric(phase==='free'?'周常自由':'周常必做',phase==='free'?phaseMetric('weekly'):stats.weekly)}{phase!=='required'&&<div><small>限时待办</small><b>{stats.limited+stats.blockedLimited}</b><span className="or-ops-count-caption" title={'未就绪 '+stats.blockedLimited+' 项'}>{stats.limited} 可做 · {stats.blockedLimited} 未就绪</span></div>}</div>
+   <div className="or-ops-metrics" aria-label="已确认完成度">{metric(phase==='free'?'日常自由':'日常必做',phase==='free'?phaseMetric('daily'):stats.daily)}{metric(phase==='free'?'周常自由':'周常必做',phase==='free'?phaseMetric('weekly'):stats.weekly)}{phase==='tier'&&<div><small>限时待办</small><b>{stats.limited+stats.blockedLimited}</b><span className="or-ops-count-caption" title={'未就绪 '+stats.blockedLimited+' 项'}>{stats.limited} 可做 · {stats.blockedLimited} 未就绪</span></div>}</div>
   </div>
-  <div className="or-ops-toolbar"><label><input type="checkbox" checked={p.showDone} onChange={e=>p.onShowDone(e.target.checked)}/> {p.period==='limited'?'已处理':'已完成'} {completedCount}{p.period==='limited'?' 完成 · '+skippedCount+' 不做':''}</label>{p.period==='daily'&&<button className="or-bulk" disabled={!batch.length} onClick={()=>bulk(batch,name||'当前范围')}>完成剩余 {batch.length} 项必做</button>}{p.period==='limited'&&<small><span className="or-deadline-summary" data-deadline-alert={stats.dueSoon.length>0||undefined}>{stats.dueSoon.length} 项7日临期</span> · {stats.blockedLimited} 项未就绪</small>}</div>
+  <div className="or-ops-toolbar"><label><input type="checkbox" checked={p.showDone} onChange={e=>p.onShowDone(e.target.checked)}/> {p.period==='limited'?'已处理':'已完成'} {completedCount}{p.period==='limited'?' 完成 · '+skippedCount+' 不做':''}</label>{phase!=='free'&&p.period==='daily'&&<button className="or-bulk" disabled={!batch.length} onClick={()=>bulk(batch,name||'当前范围')}>完成剩余 {batch.length} 项必做</button>}{p.period==='limited'&&<small><span className="or-deadline-summary" data-deadline-alert={stats.dueSoon.length>0||undefined}>{stats.dueSoon.length} 项7日临期</span> · {stats.blockedLimited} 项未就绪</small>}</div>
   {!games.length&&<p className="or-panel or-muted">此等级暂无游戏。</p>}
   {!!games.length&&!shown.length&&<p className="or-panel or-muted">{hasSearch?'当前范围没有匹配任务。':current.length?'当前范围待处理任务已清空。可展开已处理记录。':'当前范围暂无任务。'}</p>}
   {games.filter(g=>!selected||g.game_key===selected).map(g=>{
