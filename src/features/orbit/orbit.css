@@ -494,7 +494,7 @@
 .or-app .or-resource-static{background:#192b3c;color:#a9bfd2}
 .or-app .or-resource-label small{color:#b2c5d8}
 @media(min-width:850px){
- .or-app .or-resource-grid{grid-auto-rows:4px;row-gap:0;column-gap:8px}
+ .or-app .or-resource-grid[data-masonry=true]{grid-auto-rows:4px;row-gap:0;column-gap:8px}
  .or-app .or-resource-card{margin:0;min-height:0}
 }
 @media(max-width:849px){.or-app .or-resource-card{grid-row-end:auto!important}}
