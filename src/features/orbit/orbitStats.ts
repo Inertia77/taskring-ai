@@ -1,9 +1,10 @@
+import {isSettled} from './limitedOutcome'
 import type {Action} from './orbitData'
 export const HOUR=3600000
 // A board checkbox can be available throughout its JST day. The radar only
 // counts events currently actionable within their actual official window.
 export function actionableLimited(a:Action,now:number){
- return a.period==='limited'&&!a.done&&!a.disabled&&(!a.opsState||a.opsState==='ready')&&(a.openMs===undefined||a.openMs<=now)&&(a.deadlineMs===undefined||a.deadlineMs>=now)
+ return a.period==='limited'&&!isSettled(a)&&!a.disabled&&(!a.opsState||a.opsState==='ready')&&(a.openMs===undefined||a.openMs<=now)&&(a.deadlineMs===undefined||a.deadlineMs>=now)
 }
 export function isDueSoon(a:Action,now:number){
  return actionableLimited(a,now)&&typeof a.deadlineMs==='number'&&Number.isFinite(a.deadlineMs)&&a.deadlineMs>=now&&a.deadlineMs-now<7*24*HOUR
@@ -20,6 +21,6 @@ export function gameProgress(actions:Action[],now=Date.now()){
  const limited=pendingLimited.filter(a=>actionableLimited(a,now))
  const urgent=limited.filter(a=>!a.disabled&&a.deadlineMs!==undefined&&a.deadlineMs>=now&&a.deadlineMs-now<=48*3600000).sort((a,b)=>a.deadlineMs!-b.deadlineMs!)
  const measure=(rows:Action[])=>({done:rows.filter(a=>a.done).length,total:rows.length})
- return {daily:measure(daily),weekly:measure(weekly),regular:measure(regular),all:measure(actions),limited:limited.length,blockedLimited:pendingLimited.length-limited.length,urgent,dueSoon:dueSoonActions(actions,now)}
+ return {daily:measure(daily),weekly:measure(weekly),regular:measure(regular),all:measure(actions.filter(a=>!a.skipped)),limited:limited.length,blockedLimited:pendingLimited.length-limited.length,urgent,dueSoon:dueSoonActions(actions,now)}
 }
 export function executionStats(actions:Action[]){const done=actions.filter(a=>a.done).length;return {done,total:actions.length}}
