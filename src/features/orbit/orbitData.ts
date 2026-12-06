@@ -147,6 +147,7 @@ export function demoOrbit():OrbitData{
   // Synthetic overflow fleet reproduces the wide selector's six-game case without any live data.
   for(let i=1;i<=6;i++)games.push({game_key:'demo-observe-'+i,game_name:i===1?'示例长标题：探索与冒险':('示例游戏 '+i),play_tier:3,sort_order:7+i})
   for(let i=1;i<=3;i++)actions.push({id:'demo-observe-'+i+'-limited',title:'示例限时任务 '+i,domain:'游戏',period:'limited',required:false,optional:true,done:false,game:'demo-observe-'+i,tier:3,opsState:'ready'})
+  actions.push({id:'demo-limited-upcoming',title:'示例未开放活动',domain:'游戏',period:'limited',required:false,optional:true,done:false,game:'zzz',tier:1,opsState:'upcoming',disabled:true,url:'https://example.com/upcoming'},{id:'demo-limited-verify',title:'示例待核验活动',domain:'游戏',period:'limited',required:false,optional:true,done:false,game:'zzz',tier:1,opsState:'verify',disabled:true,url:'https://example.com/verify'})
   const demoDeadlineNow=Date.now()
   for(const a of actions){if(a.period==='limited'&&a.game==='zzz')a.deadlineMs=demoDeadlineNow+18*3600000;else if(a.period==='limited'&&a.game==='hsr')a.deadlineMs=demoDeadlineNow+60*3600000;else if(a.id==='demo-observe-1-limited')a.deadlineMs=demoDeadlineNow+5*3600000}
   const refs:RefGroup[]=[
