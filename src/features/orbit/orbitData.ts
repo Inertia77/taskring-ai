@@ -72,7 +72,7 @@ export function projectOrbit(config:Config, execution:Execution, routines:Routin
     const completed=o.user_action==='DONE',skipped=o.user_action==='SKIP',fresh=(completed||skipped)&&!!o.archived_at&&Date.parse(o.archived_at)>=Date.parse(jst+'T00:00:00+09:00')
     if(o.archived_at&&!fresh)continue
     const timing=resolveOpsTiming(o,now,false),ready=timing.state as NonNullable<Action['opsReadyState']>,opsState=completed?'done':skipped?'skipped':ready
-    actions.push({id:o.id,title:o.task_name,domain:'游戏',period:'limited',required:false,optional:!(game.play_tier<=3&&config.settings?.phase_one_limited?.includes(o.id)),phaseKey:game.play_tier<=3?o.id:undefined,phaseKind:game.play_tier<=3?'limited':undefined,done:completed,skipped,game:game.game_key,tier:game.play_tier,note:({ready:'',done:'已完成 · ',skipped:'不做 · ',upcoming:'未开放 · ',verify:'待核验 · ',expired:'已过期 · '}[opsState])+formatOpsDeadline(timing.deadlineMs,timing.dateOnly)+timing.timeHint,url:o.source_url||undefined,openMs:timing.openMs,deadlineMs:timing.deadlineMs,deadlineDateOnly:timing.dateOnly,ops:o,opsState,opsReadyState:ready,disabled:!completed&&!skipped&&ready!=='ready'})
+    actions.push({id:o.id,title:o.task_name,domain:'游戏',period:'limited',required:false,optional:true,done:completed,skipped,game:game.game_key,tier:game.play_tier,note:({ready:'',done:'已完成 · ',skipped:'不做 · ',upcoming:'未开放 · ',verify:'待核验 · ',expired:'已过期 · '}[opsState])+formatOpsDeadline(timing.deadlineMs,timing.dateOnly)+timing.timeHint,url:o.source_url||undefined,openMs:timing.openMs,deadlineMs:timing.deadlineMs,deadlineDateOnly:timing.dateOnly,ops:o,opsState,opsReadyState:ready,disabled:!completed&&!skipped&&ready!=='ready'})
   }
   for(const a of actions)if(a.keys?.length){const stamp=(keys:string[])=>canonicalConfig(keys.map(key=>({key,value:done(key),meta:meta[key]??null})));a.stateStamp=stamp(a.keys);if(a.steps?.length)a.stepStamp=stamp([a.id,...a.steps.map(s=>s.key)])}
   return {actions,logs:(execution.time_logs||[]).filter(l=>!execution.time_logs_deleted?.[l.id]),refs:(config.refs||[]).filter(g=>g.enabled!==false),games:games.slice().sort((a,b)=>a.play_tier-b.play_tier||a.sort_order-b.sort_order),date,revision:execution.revision}
@@ -111,7 +111,7 @@ export async function loadOrbit(uid:string):Promise<OrbitData>{
   return {...result,workspace:head}
 }
 export async function saveOrbitPhase(uid:string,baseline:Action,required:boolean){
- if(!baseline.phaseKind||!baseline.phaseKey||baseline.configRevision===undefined)throw new Error('该任务不支持阶段调整')
+ if(baseline.phaseKind!=='routine'||!baseline.phaseKey||baseline.configRevision===undefined)throw new Error('该任务不支持阶段调整')
  const latest=await loadOrbit(uid),workspace=latest.workspace,current=latest.actions.find(a=>a.id===baseline.id)
  if(!workspace||workspace.config_revision!==baseline.configRevision||!current||current.phaseKind!==baseline.phaseKind||current.phaseKey!==baseline.phaseKey||current.optional!==baseline.optional||current.done||current.skipped)throw new Error('任务或配置已变化，请刷新后重试')
  const configuration={...workspace.configuration,settings:phaseMembership(workspace.configuration.settings,baseline.phaseKind,baseline.phaseKey,required)}
