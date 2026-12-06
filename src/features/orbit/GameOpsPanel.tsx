@@ -22,10 +22,13 @@ export function GameOpsPanel(p:Props){
  const selectedGame=games.find(g=>g.game_key===p.game)
  const selected=selectedGame?.game_key||''
  const expanded=expandedTier===p.tier
- const firstGames=games.slice(0,compactGameCount)
+ const hasOverflow=games.length>compactGameCount
+ // Keep a fixed first-row slot for the toggle and retain any selected hidden game.
+ const visibleGameCount=hasOverflow?compactGameCount-1:compactGameCount
+ const firstGames=games.slice(0,visibleGameCount)
  // A remembered selection outside the first row should never be hidden.
  const compactGames=selectedGame&&!firstGames.includes(selectedGame)
-  ? [...firstGames.slice(0,compactGameCount-1),selectedGame]
+  ? [...firstGames.slice(0,visibleGameCount-1),selectedGame]
   : firstGames
  const scope=p.data.actions.filter(a=>a.domain==='游戏'&&a.tier===p.tier&&(!selected||a.game===selected))
  const confirmedScope=p.confirmed.actions.filter(a=>a.domain==='游戏'&&a.tier===p.tier&&(!selected||a.game===selected))
@@ -49,15 +52,17 @@ export function GameOpsPanel(p:Props){
    return <div className="or-lane" key={lane} data-state={lane}><h4>{title} <small>{rr.length}</small></h4>{p.rows(rr)}</div>
   })
  }
+ const gameButton=(g:OrbitData['games'][number])=>{const r=gameProgress(p.confirmed.actions.filter(a=>a.game===g.game_key),p.now);return <button key={g.game_key} aria-label={'选择 '+g.game_name} data-deadline-alert={p.period==='limited'&&r.dueSoon.length>0||undefined} title={g.game_name+(p.period==='limited'&&r.dueSoon.length?' · '+r.dueSoon.length+' 项7日临期':'')} aria-pressed={selected===g.game_key} onClick={()=>pickGame(g.game_key)}><strong>{shortNames[g.game_key]||g.game_name}</strong><small>{p.period==='limited'?r.limited+' 可做':p.period==='daily'?r.daily.done+'/'+r.daily.total:r.weekly.done+'/'+r.weekly.total}</small></button>}
  return <section className="or-games or-ops-v2" data-single={!!selected}>
   <div className="or-ops-controls or-five-constellation">
    <div className="or-ops-tier" role="group" aria-label="游戏分级">{[1,2,3,4].map(t=><button key={t} data-tier={t} title={tierFullLabel(t)+' · '+tierDescriptions[t]} aria-label={tierNames[t]} aria-pressed={p.tier===t} onClick={()=>{if(t!==p.tier)setExpandedTier(null);setLaneFilter('all');p.onTier(t)}}><span className="or-five-sigil" aria-hidden="true">{tierSymbols[t]}</span><span className="or-five-tier-copy"><strong>{tierNames[t].slice(2)}</strong><small lang="el" aria-hidden="true">{tierGreekNames[t]}</small></span></button>)}</div>
    <div className="or-ops-game-row">
    <div className="or-ops-picker" role="group" aria-label="选择游戏">
     <button aria-pressed={!selected} onClick={()=>pickGame('')}>全部</button>
-    {(expanded?games:compactGames).map(g=>{const r=gameProgress(p.confirmed.actions.filter(a=>a.game===g.game_key),p.now);return <button key={g.game_key} aria-label={'选择 '+g.game_name} data-deadline-alert={p.period==='limited'&&r.dueSoon.length>0||undefined} title={g.game_name+(p.period==='limited'&&r.dueSoon.length?' · '+r.dueSoon.length+' 项7日临期':'')} aria-pressed={selected===g.game_key} onClick={()=>pickGame(g.game_key)}><strong>{shortNames[g.game_key]||g.game_name}</strong><small>{p.period==='limited'?r.limited+' 可做':p.period==='daily'?r.daily.done+'/'+r.daily.total:r.weekly.done+'/'+r.weekly.total}</small></button>})}
+    {compactGames.map(gameButton)}
+    {hasOverflow&&<button className="or-ops-expand" aria-label={expanded?'收起游戏':'更多游戏 · '+(games.length-compactGames.length)} aria-expanded={expanded} onClick={()=>setExpandedTier(expanded?null:p.tier)}><strong>{expanded?'收起':'更多'}</strong><small aria-hidden="true">{expanded?'⌃':'+'+(games.length-compactGames.length)+' ⌄'}</small></button>}
+    {expanded&&games.filter(g=>!compactGames.includes(g)).map(gameButton)}
    </div>
-   {games.length>compactGameCount&&<button className="or-ops-expand" aria-expanded={expanded} onClick={()=>setExpandedTier(expanded?null:p.tier)}>{expanded?'收起游戏':'更多游戏 · '+(games.length-compactGameCount)}</button>}
    </div>
    <div className="or-ops-period" role="group" aria-label="任务类型">{(['daily','weekly','limited'] as const).map(x=><button key={x} data-deadline-alert={x==='limited'&&stats.dueSoon.length>0||undefined} aria-pressed={p.period===x} onClick={()=>{setLaneFilter('all');p.onPeriod(x)}}>{periods[x]}{x==='limited'&&stats.limited>0?' '+stats.limited:''}</button>)}<button aria-label="搜索与筛选" aria-expanded={more} data-filter-active={hasSearch||undefined} onClick={()=>setMore(v=>!v)}>⌕ 筛选{hasSearch?' ·':''}</button></div>
    {more&&<div className="or-ops-more"><div className="or-search"><input aria-label="搜索当前任务" placeholder="搜索当前范围…" value={p.search} onChange={e=>p.onSearch(e.target.value)}/>{hasSearch&&<button onClick={()=>p.onSearch('')}>清除</button>}</div><button onClick={p.onConfig}>游戏配置</button></div>}
