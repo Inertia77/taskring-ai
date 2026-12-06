@@ -5,6 +5,7 @@ import { demoOrbit, businessDate, loadOrbit, writeOrbit, writeOrbitStep, stepCha
 import {Dashboard} from './Dashboard'
 import {dashboardDecision} from './dashboardPhaseModel'
 import {StarDial} from './StarDial'
+import {OrbitIntelligence} from './OrbitIntelligence'
 import {dialProgress} from './starDialModel'
 import {DeadlineRadar} from './DeadlineRadar'
 import {DailyRingMoment} from './DailyRingMoment'
@@ -220,7 +221,8 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
       <div className="or-command-hero-head"><small>ORBIT / 指挥台</small><button aria-label={compact?'展开星环':'收起星环'} onClick={()=>setCompact(!compact)}>{compact?'展开星环':'收起星环'}</button></div>
       <div className={'or-command-core or-hud-console'+(compact?'':' or-hud-console-expanded')}>
        <StarDial data={confirmed} compact={compact} uid={userId} demo={demo} pending={pending.length+quickWrites.length+interrupted.length} urgent={urgent.length} onDeadline={openRadar} onToday={openToday} onGame={quickFleet} onTime={()=>move('time',true)}/>
-       {decision&&<div className="or-daily-decision" data-clear={decision.kind==='clear'||undefined}><small>今日执行建议</small><strong>{decision.kind==='urgent'?'先处理必要临期':decision.kind==='clear'?'今日必要日常完成':decision.kind.startsWith('weekly')?'本周必要周常待收尾':'继续必要作战'}</strong><p>{decision.kind==='urgent'?'有指定必要活动将在24小时内截止。':decision.kind==='clear'?'周常与指定限时仍独立安排；现在可自由选择。':decision.kind.startsWith('weekly')?'本周循环即将刷新，先检查未完成的必要周常。':'优先完成必要日常；周常按周期安排。'}</p><button onClick={()=>decision.kind==='urgent'?openDeadline(decision.urgent!):decision.kind==='personal'?openToday('全部'):decision.kind==='games'?openPhaseGame('required','daily'):decision.kind==='weekly-personal'?openToday('全部','weekly'):decision.kind==='weekly-games'?openPhaseGame('required','weekly'):openPhaseGame('free','daily')}>{decision.kind==='urgent'?'查看必要临期':decision.kind==='personal'?'查看个人行动':decision.kind==='games'?'进入必要作战':decision.kind.startsWith('weekly')?'查看必要周常':'进入自由巡游'} ›</button></div>}
+       {!compact&&<OrbitIntelligence data={confirmed} now={radarNow} pending={pending.length+quickWrites.length+interrupted.length} onToday={openToday} onPhaseGame={openPhaseGame} onDeadline={openDeadline}/>}
+       {compact&&decision&&<div className="or-daily-decision" data-clear={decision.kind==='clear'||undefined}><small>今日执行建议</small><strong>{decision.kind==='urgent'?'先处理必要临期':decision.kind==='clear'?'今日必要日常完成':decision.kind.startsWith('weekly')?'本周必要周常待收尾':'继续必要作战'}</strong><p>{decision.kind==='urgent'?'有指定必要活动将在24小时内截止。':decision.kind==='clear'?'周常与指定限时仍独立安排；现在可自由选择。':decision.kind.startsWith('weekly')?'本周循环即将刷新，先检查未完成的必要周常。':'优先完成必要日常；周常按周期安排。'}</p><button onClick={()=>decision.kind==='urgent'?openDeadline(decision.urgent!):decision.kind==='personal'?openToday('全部'):decision.kind==='games'?openPhaseGame('required','daily'):decision.kind==='weekly-personal'?openToday('全部','weekly'):decision.kind==='weekly-games'?openPhaseGame('required','weekly'):openPhaseGame('free','daily')}>{decision.kind==='urgent'?'查看必要临期':decision.kind==='personal'?'查看个人行动':decision.kind==='games'?'进入必要作战':decision.kind.startsWith('weekly')?'查看必要周常':'进入自由巡游'} ›</button></div>}
       </div>
       {pending.length>0&&<small className="or-pending-text">{pending.length} 项待同步，未计入云端完成度</small>}
 
