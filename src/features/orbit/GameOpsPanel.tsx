@@ -1,10 +1,10 @@
 import {useState,type ReactNode} from 'react'
-import {tierLabels,tierDescriptions,tierSymbols,tierGreekNames,tierFullLabel} from './gameConfigModel'
+import {tierLabels,tierDescriptions,tierSymbols,tierGreekNames,tierFullLabel,type GamePhase} from './gameConfigModel'
 import {GroupWindow} from './GroupWindow'
 import {gameProgress,limitedGroup} from './orbitStats'
 import type {Action,OrbitData} from './orbitData'
 import type {DeckPeriod} from './deckPrefs'
-type Props={now?:number;data:OrbitData;confirmed:OrbitData;tier:number;game:string;period:DeckPeriod;search:string;showDone:boolean;onTier:(v:number)=>void;onGame:(v:string)=>void;onPeriod:(v:DeckPeriod)=>void;onSearch:(v:string)=>void;onShowDone:(v:boolean)=>void;onConfig:()=>void;matches:(a:Action)=>boolean;visible:(rows:Action[])=>Action[];canAct:(a:Action)=>boolean;apply:(a:Action[],v:boolean)=>void;rows:(a:Action[])=>ReactNode}
+type Props={phase?:GamePhase;onPhase?:(phase:GamePhase)=>void;now?:number;data:OrbitData;confirmed:OrbitData;tier:number;game:string;period:DeckPeriod;search:string;showDone:boolean;onTier:(v:number)=>void;onGame:(v:string)=>void;onPeriod:(v:DeckPeriod)=>void;onSearch:(v:string)=>void;onShowDone:(v:boolean)=>void;onConfig:()=>void;matches:(a:Action)=>boolean;visible:(rows:Action[])=>Action[];canAct:(a:Action)=>boolean;apply:(a:Action[],v:boolean)=>void;rows:(a:Action[])=>ReactNode}
 const tierNames=tierLabels
 const periods:Record<DeckPeriod,string>={daily:'日常',weekly:'周常',limited:'限时'}
 const shortNames:Record<string,string>={hsr:'崩铁',endfield:'终末地',azur_promilia:'蓝色星原'}
@@ -13,7 +13,8 @@ function bulkCandidates(actions:Action[],canAct:(a:Action)=>boolean){return acti
 export function GameOpsPanel(p:Props){
  const [more,setMore]=useState(false)
  const [expandedTier,setExpandedTier]=useState<number|null>(null)
- const [phase,setPhase]=useState<'tier'|'required'|'free'>('tier')
+ const [localPhase,setLocalPhase]=useState<GamePhase>('tier')
+ const phase=p.phase??localPhase,setPhase=p.onPhase??setLocalPhase
  const phaseRows=(a:Action)=>a.domain==='游戏'&&(phase==='tier'?a.tier===p.tier:phase==='required'?!a.optional:a.optional)
  const phaseGames=new Set(p.data.actions.filter(phaseRows).map(a=>a.game))
  const games=p.data.games.filter(g=>phase==='tier'?g.play_tier===p.tier:phaseGames.has(g.game_key))
@@ -33,6 +34,7 @@ export function GameOpsPanel(p:Props){
  const [initialNow]=useState(()=>Date.now())
  const now=p.now??initialNow
  const stats=gameProgress(confirmedScope,now)
+ const phaseMetric=(period:'daily'|'weekly')=>{const rows=confirmedScope.filter(a=>a.period===period);return {done:rows.filter(a=>a.done).length,total:rows.length}}
  const current=scope.filter(a=>a.period===p.period&&p.matches(a))
  const batch=bulkCandidates(current,p.canAct)
  const shown=p.visible(current)
@@ -68,7 +70,7 @@ export function GameOpsPanel(p:Props){
    <div className="or-ops-period" role="group" aria-label="任务类型">{(['daily','weekly','limited'] as const).map(x=><button key={x} data-deadline-alert={x==='limited'&&stats.dueSoon.length>0||undefined} aria-pressed={p.period===x} onClick={()=>{p.onPeriod(x)}}>{periods[x]}{x==='limited'&&stats.limited>0?' '+stats.limited:''}</button>)}<button aria-label="搜索与筛选" aria-expanded={more} data-filter-active={hasSearch||undefined} onClick={()=>setMore(v=>!v)}>⌕ 筛选{hasSearch?' ·':''}</button></div>
    {more&&<div className="or-ops-more"><div className="or-search"><input aria-label="搜索当前任务" placeholder="搜索当前范围…" value={p.search} onChange={e=>p.onSearch(e.target.value)}/>{hasSearch&&<button onClick={()=>p.onSearch('')}>清除</button>}</div><button onClick={p.onConfig}>游戏配置</button></div>}
    {!more&&hasSearch&&<div className="or-ops-filter-summary"><span>正在筛选：{p.search.trim()}</span><button onClick={()=>p.onSearch('')}>清除筛选</button></div>}
-   <div className="or-ops-metrics" aria-label="已确认完成度">{metric('日常必做',stats.daily)}{metric('周常必做',stats.weekly)}<div><small>限时待办</small><b>{stats.limited+stats.blockedLimited}</b><span className="or-ops-count-caption" title={'未就绪 '+stats.blockedLimited+' 项'}>{stats.limited} 可做 · {stats.blockedLimited} 未就绪</span></div></div>
+   <div className="or-ops-metrics" aria-label="已确认完成度">{metric(phase==='free'?'日常自由':'日常必做',phase==='free'?phaseMetric('daily'):stats.daily)}{metric(phase==='free'?'周常自由':'周常必做',phase==='free'?phaseMetric('weekly'):stats.weekly)}<div><small>限时待办</small><b>{stats.limited+stats.blockedLimited}</b><span className="or-ops-count-caption" title={'未就绪 '+stats.blockedLimited+' 项'}>{stats.limited} 可做 · {stats.blockedLimited} 未就绪</span></div></div>
   </div>
   <div className="or-ops-toolbar"><label><input type="checkbox" checked={p.showDone} onChange={e=>p.onShowDone(e.target.checked)}/> {p.period==='limited'?'已处理':'已完成'} {completedCount}{p.period==='limited'?' 完成 · '+skippedCount+' 不做':''}</label>{p.period==='daily'&&<button className="or-bulk" disabled={!batch.length} onClick={()=>bulk(batch,name||'当前范围')}>完成剩余 {batch.length} 项必做</button>}{p.period==='limited'&&<small><span className="or-deadline-summary" data-deadline-alert={stats.dueSoon.length>0||undefined}>{stats.dueSoon.length} 项7日临期</span> · {stats.blockedLimited} 项未就绪</small>}</div>
   {!games.length&&<p className="or-panel or-muted">此等级暂无游戏。</p>}
