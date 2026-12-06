@@ -1,6 +1,7 @@
 import {useState,type ReactNode} from 'react'
 import {tierLabels,tierDescriptions,tierSymbols,tierGreekNames,tierFullLabel} from './gameConfigModel'
 import {GroupWindow} from './GroupWindow'
+import {limitedState} from './limitedOutcome'
 import {gameProgress} from './orbitStats'
 import {WeeklyLaneFilter} from './WeeklyLaneFilter'
 import {weeklyLane,laneMatches,type LaneFilter} from './personalOpsModel'
@@ -36,7 +37,7 @@ export function GameOpsPanel(p:Props){
  const current=scope.filter(a=>a.period===p.period&&p.matches(a)&&(p.period!=='weekly'||laneMatches(a,activeLane)))
  const batch=bulkCandidates(current,p.canAct)
  const shown=p.visible(current)
- const completedCount=current.filter(a=>a.done).length
+ const completedCount=current.filter(a=>a.done).length,skippedCount=current.filter(a=>a.skipped).length
  const name=selectedGame?.game_name||tierNames[p.tier]+' · 全部游戏'
  const hasSearch=!!p.search.trim()
  const pickGame=(key:string)=>{p.onGame(key);setExpandedTier(null);setLaneFilter('all')}
@@ -44,8 +45,8 @@ export function GameOpsPanel(p:Props){
  const metric=(label:string,x:{done:number;total:number})=><div><small>{label}</small><b>{x.done}/{x.total}</b><i><em style={{width:(x.total?x.done/x.total*100:0)+'%'}}/></i></div>
  const groups=(list:Action[])=>{
   if(p.period==='limited'){
-   const order=[['ready','可执行'],['upcoming','未开放'],['verify','待核验'],['expired','已过期'],['done','已完成']] as const
-   return order.map(([state,title])=>{const rr=list.filter(a=>(a.opsState||(a.done?'done':a.disabled?'verify':'ready'))===state).sort((a,b)=>(a.deadlineMs??Infinity)-(b.deadlineMs??Infinity));return rr.length?<div className="or-lane" key={state} data-state={state}><h4>{title} <small>{rr.length}</small></h4>{p.rows(rr)}</div>:null})
+   const order=[['ready','可执行'],['upcoming','未开放'],['verify','待核验'],['expired','已过期'],['done','已完成'],['skipped','不做']] as const
+   return order.map(([state,title])=>{const rr=list.filter(a=>limitedState(a)===state).sort((a,b)=>(a.deadlineMs??Infinity)-(b.deadlineMs??Infinity));return rr.length?<div className="or-lane" key={state} data-state={state}><h4>{title} <small>{rr.length}</small></h4>{p.rows(rr)}</div>:null})
   }
   return lanes[p.period].map(([lane,title])=>{const rr=list.filter(a=>(p.period==='weekly'?weeklyLane(a):a.optional?'optional':'must')===lane);if(!rr.length)return null
    if(lane==='optional')return <details key={lane} className="or-optional-group" open={hasSearch||activeLane==='optional'||undefined}><summary>可选任务 <span>{rr.filter(a=>!a.done).length} 待办 / {rr.length} 项</span></summary>{p.rows(rr)}</details>
@@ -70,14 +71,14 @@ export function GameOpsPanel(p:Props){
    {p.period==='weekly'&&<WeeklyLaneFilter actions={confirmedScope.filter(p.matches)} value={activeLane} onChange={setLaneFilter}/>}
    <div className="or-ops-metrics" aria-label="已确认完成度">{metric('日常',stats.daily)}{metric('周常',stats.weekly)}{metric('全部',stats.all)}<div><small>可做限时</small><b>{stats.limited}</b><span className="or-ops-count-caption" title={'未就绪 '+stats.blockedLimited+' 项'}>{stats.blockedLimited} 未就绪</span></div></div>
   </div>
-  <div className="or-ops-toolbar"><label><input type="checkbox" checked={p.showDone} onChange={e=>p.onShowDone(e.target.checked)}/> 已完成 {completedCount}</label>{p.period==='daily'&&<button className="or-bulk" disabled={!batch.length} onClick={()=>bulk(batch,name||'当前范围')}>完成剩余 {batch.length} 项常规</button>}{p.period==='limited'&&<small><span className="or-deadline-summary" data-deadline-alert={stats.dueSoon.length>0||undefined}>{stats.dueSoon.length} 项7日临期</span> · {stats.blockedLimited} 项未就绪</small>}</div>
+  <div className="or-ops-toolbar"><label><input type="checkbox" checked={p.showDone} onChange={e=>p.onShowDone(e.target.checked)}/> {p.period==='limited'?'已处理':'已完成'} {completedCount}{p.period==='limited'?' 完成 · '+skippedCount+' 不做':''}</label>{p.period==='daily'&&<button className="or-bulk" disabled={!batch.length} onClick={()=>bulk(batch,name||'当前范围')}>完成剩余 {batch.length} 项常规</button>}{p.period==='limited'&&<small><span className="or-deadline-summary" data-deadline-alert={stats.dueSoon.length>0||undefined}>{stats.dueSoon.length} 项7日临期</span> · {stats.blockedLimited} 项未就绪</small>}</div>
   {!games.length&&<p className="or-panel or-muted">此等级暂无游戏。</p>}
-  {!!games.length&&!shown.length&&<p className="or-panel or-muted">{hasSearch?'当前范围没有匹配任务。':current.length?'当前范围未完成任务已清空。可展开已完成记录。':'当前范围暂无任务。'}</p>}
+  {!!games.length&&!shown.length&&<p className="or-panel or-muted">{hasSearch?'当前范围没有匹配任务。':current.length?'当前范围待处理任务已清空。可展开已处理记录。':'当前范围暂无任务。'}</p>}
   {games.filter(g=>!selected||g.game_key===selected).map(g=>{
    const rr=shown.filter(a=>a.game===g.game_key),all=current.filter(a=>a.game===g.game_key),done=confirmedScope.filter(a=>a.game===g.game_key&&a.period===p.period),r=gameProgress(done,p.now),gb=bulkCandidates(all,p.canAct)
    const optional=p.period==='limited'?[]:rr.filter(a=>a.optional)
    const primary=rr.filter(a=>p.period==='limited'||!a.optional).sort((a,b)=>{
-    if(p.period==='limited'){const rank=(x:Action)=>['ready','upcoming','verify','expired','done'].indexOf(x.opsState||(x.done?'done':x.disabled?'verify':'ready'));return rank(a)-rank(b)||(a.deadlineMs??Infinity)-(b.deadlineMs??Infinity)}
+    if(p.period==='limited'){const rank=(x:Action)=>['ready','upcoming','verify','expired','done','skipped'].indexOf(limitedState(x));return rank(a)-rank(b)||(a.deadlineMs??Infinity)-(b.deadlineMs??Infinity)}
     const lane=(x:Action)=>['must','sprint','steady','wait','optional'].indexOf(p.period==='weekly'?weeklyLane(x):x.lane||'must')
     return Number(a.done)-Number(b.done)||lane(a)-lane(b)
    })
