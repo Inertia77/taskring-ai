@@ -526,3 +526,12 @@
  .or-app .or-personal-domains button{min-height:48px}
  .or-app .or-personal-metrics>div{padding-inline:8px}
 }
+
+/* Personal actions: one simple resource sits beside the task, not in a full-width second row. */
+.or-app .or-personal-ops .or-task-wrap:has(>.or-task-resources[data-compact=true]){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:4px}
+.or-app .or-personal-ops .or-task-wrap:has(>.or-task-resources[data-compact=true])>.or-task-resources{margin:0;min-width:0;max-width:120px}
+.or-app .or-personal-ops .or-task-wrap:has(>.or-task-resources[data-compact=true])>.or-child-wrap{grid-column:1/-1}
+.or-app .or-personal-ops .or-task-resources .or-quick-links,.or-app .or-personal-ops .or-task-resources .or-task-links{display:flex;flex-wrap:wrap;gap:2px;padding:0;justify-content:flex-start}
+.or-app .or-personal-ops .or-task-resources .or-task-links a{display:inline-flex;flex:0 1 auto;width:auto;min-width:44px;min-height:44px;padding:2px 5px;background:transparent;border:0;border-radius:4px;color:#a6c8e8;font-size:11px;box-shadow:none;text-align:center}
+.or-app .or-personal-ops .or-task-resources .or-task-links a:hover,.or-app .or-personal-ops .or-task-resources .or-task-links a:focus-visible{color:#e3f1ff;background:#24384d;text-decoration:underline}
+.or-app .or-personal-ops .or-task-resources[data-compact=true] .or-quick-links a{white-space:nowrap}
