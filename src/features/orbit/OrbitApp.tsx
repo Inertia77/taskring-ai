@@ -85,7 +85,7 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
   const pendingIds=new Set(pending.map(p=>p.actionId))
   const quickIds=new Set(quickWrites.flatMap(w=>w.actions.map(a=>a.id)))
   const quickKeys=new Set(quickWrites.flatMap(w=>w.actions.flatMap(a=>a.keys||[])))
-  const mutation=useMutation({scope:{id:'orbit-execution-'+userId},mutationFn:({actions,value,date,stepKey,outcome}:QuickWrite)=>stepKey?writeOrbitStep(userId,actions[0],stepKey,value,date):writeOrbit(userId,actions,value,date,outcome),onSuccess:async(result,vars)=>{
+  const mutation=useMutation({scope:{id:'orbit-execution-'+userId},mutationFn:({actions,value,date,stepKey,outcome}:QuickWrite)=>stepKey?writeOrbitStep(userId,actions[0],stepKey,value,date):outcome?writeOrbit(userId,actions,value,date,outcome):writeOrbit(userId,actions,value,date),onSuccess:async(result,vars)=>{
     await qc.cancelQueries({queryKey:['orbit-preview',userId]})
     qc.setQueryData(['orbit-preview',userId],result)
     if(vars.journal){try{setRecovery(removeRecovery(userId,vars.journal))}catch{setNotice('云端已确认，本地恢复记录待清理')}}
