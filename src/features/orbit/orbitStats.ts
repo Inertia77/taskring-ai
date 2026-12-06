@@ -17,7 +17,7 @@ export function remainingLabel(ms:number){const h=Math.max(0,Math.floor(ms/HOUR)
 export function gameProgress(actions:Action[],now=Date.now()){
  const regular=actions.filter(a=>!a.optional&&(a.period==='daily'||a.period==='weekly'))
  const daily=regular.filter(a=>a.period==='daily'),weekly=regular.filter(a=>a.period==='weekly')
- const pendingLimited=actions.filter(a=>a.period==='limited'&&!a.done)
+ const pendingLimited=actions.filter(a=>a.period==='limited'&&!isSettled(a))
  const limited=pendingLimited.filter(a=>actionableLimited(a,now))
  const urgent=limited.filter(a=>!a.disabled&&a.deadlineMs!==undefined&&a.deadlineMs>=now&&a.deadlineMs-now<=48*3600000).sort((a,b)=>a.deadlineMs!-b.deadlineMs!)
  const measure=(rows:Action[])=>({done:rows.filter(a=>a.done).length,total:rows.length})
