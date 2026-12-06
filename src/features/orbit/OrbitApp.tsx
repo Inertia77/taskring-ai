@@ -180,11 +180,11 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
   }
   const legacy=(path:string)=>import.meta.env.BASE_URL+path
   const radarItems=dueSoonActions(confirmed?.actions.filter(a=>a.domain==='游戏'&&a.tier!==undefined&&a.tier>=1&&a.tier<=4)||[],radarNow)
-  const urgent=radarItems.filter(a=>!a.optional||a.tier===1||a.tier===2)
+  const urgent=radarItems
   const openRadar=()=>{const el=document.getElementById('or-deadline-radar');el?.focus({preventScroll:true});el?.scrollIntoView({block:'start',behavior:'instant'})}
   const fullRingEligible=!demo&&online&&query.isSuccess&&!query.isError&&!query.isFetching&&!busy&&!interrupted.length&&!!confirmed&&confirmed.date===businessDate()&&dialProgress(confirmed).complete&&!!data&&dialProgress(data).complete
   const openGame=(a:Action)=>{setGamePhase('tier');setTier(a.tier||1);setGameByTier(old=>({...old,[a.tier||1]:a.game||''}));setPeriod('limited');move('games',true)}
-  const openDeadline=(a:Action)=>{openGame(a);setSearch(a.title)}
+  const openDeadline=(a:Action)=>{openGame(a);setGamePhase('free');setSearch(a.title)}
   const quickFleet=(t:number,period:DeckPeriod='daily')=>{setGamePhase('tier');setTier(t);setGameByTier(old=>({...old,[t]:''}));setPeriod(period);move('games',true)}
   const openToday=(domain:Domain|'全部',p:PersonalPeriod='daily',optionalOnly=false)=>{setPersonalOptionalOnly(optionalOnly);setFilter(domain);move(p==='weekly'?'plan':'today',true)}
   const openPhaseGame=(phase:'required'|'free',period:DeckPeriod,t=1,game='')=>{setGamePhase(phase);setTier(t);setGameByTier(old=>({...old,[t]:game}));setPeriod(period);move('games',true)}
@@ -221,8 +221,8 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
       <div className="or-command-hero-head"><small>ORBIT / 指挥台</small><button aria-label={compact?'展开星环':'收起星环'} onClick={()=>setCompact(!compact)}>{compact?'展开星环':'收起星环'}</button></div>
       <div className={'or-command-core or-hud-console'+(compact?'':' or-hud-console-expanded')}>
        <StarDial data={confirmed} compact={compact} uid={userId} demo={demo} pending={pending.length+quickWrites.length+interrupted.length} urgent={urgent.length} onDeadline={openRadar} onToday={openToday} onGame={quickFleet} onTime={()=>move('time',true)}/>
-       {!compact&&<OrbitIntelligence data={confirmed} now={radarNow} pending={pending.length+quickWrites.length+interrupted.length} onToday={openToday} onPhaseGame={openPhaseGame} onDeadline={openDeadline}/>}
-       {compact&&decision&&<div className="or-daily-decision" data-clear={decision.kind==='clear'||undefined}><small>今日执行建议</small><strong>{decision.kind==='urgent'?'先处理必要临期':decision.kind==='clear'?'今日必要日常完成':decision.kind.startsWith('weekly')?'本周必要周常待收尾':'继续必要作战'}</strong><p>{decision.kind==='urgent'?'有指定必要活动将在24小时内截止。':decision.kind==='clear'?'周常与指定限时仍独立安排；现在可自由选择。':decision.kind.startsWith('weekly')?'本周循环即将刷新，先检查未完成的必要周常。':'优先完成必要日常；周常按周期安排。'}</p><button onClick={()=>decision.kind==='urgent'?openDeadline(decision.urgent!):decision.kind==='personal'?openToday('全部'):decision.kind==='games'?openPhaseGame('required','daily'):decision.kind==='weekly-personal'?openToday('全部','weekly'):decision.kind==='weekly-games'?openPhaseGame('required','weekly'):openPhaseGame('free','daily')}>{decision.kind==='urgent'?'查看必要临期':decision.kind==='personal'?'查看个人行动':decision.kind==='games'?'进入必要作战':decision.kind.startsWith('weekly')?'查看必要周常':'进入自由巡游'} ›</button></div>}
+       {!compact&&<OrbitIntelligence data={confirmed} now={radarNow} pending={pending.length+quickWrites.length+interrupted.length} onToday={openToday} onPhaseGame={openPhaseGame}/>}
+       {compact&&decision&&<div className="or-daily-decision" data-clear={decision.kind==='clear'||undefined}><small>今日执行建议</small><strong>{decision.kind==='clear'?'今日必要日常完成':decision.kind.startsWith('weekly')?'本周必要周常待收尾':'继续必要作战'}</strong><p>{decision.kind==='clear'?'周常独立安排；限时活动按截止时间自主选择。':decision.kind.startsWith('weekly')?'本周循环即将刷新，先检查未完成的必要周常。':'优先完成必要日常；周常按周期安排。'}</p><button onClick={()=>decision.kind==='personal'?openToday('全部'):decision.kind==='games'?openPhaseGame('required','daily'):decision.kind==='weekly-personal'?openToday('全部','weekly'):decision.kind==='weekly-games'?openPhaseGame('required','weekly'):openPhaseGame('free','daily')}>{decision.kind==='personal'?'查看个人行动':decision.kind==='games'?'进入必要作战':decision.kind.startsWith('weekly')?'查看必要周常':'进入自由巡游'} ›</button></div>}
       </div>
       {pending.length>0&&<small className="or-pending-text">{pending.length} 项待同步，未计入云端完成度</small>}
 
