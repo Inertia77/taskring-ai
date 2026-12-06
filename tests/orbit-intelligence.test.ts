@@ -13,10 +13,11 @@ describe('orbit intelligence',()=>{
   expect(x.personal.status).toBe('待收尾')
   expect(x.steps.map(s=>s.kind)).toEqual(['daily','daily','weekly','free'])
  })
- it('prioritizes actionable urgent required limited events but never treats waiting or free activities as urgent',()=>{
+ it('never treats limited activities as obligations even with legacy flags',()=>{
   const x=intelligence(data([a('daily'),a('event',{period:'limited',required:false,deadlineMs:now+1000}),a('free event',{period:'limited',required:false,optional:true,deadlineMs:now+500}),a('future',{period:'limited',required:false,disabled:true,opsState:'upcoming',deadlineMs:now+100})]),now)
-  expect(x.steps[0]).toMatchObject({kind:'urgent',action:{id:'event'}})
-  expect(x.games.waiting).toBe(1)
+  expect(x.steps.map(s=>s.kind)).toEqual(['daily','free'])
+  expect(x.games.status).toBe('待收尾')
+  expect(intelligence(data([a('event',{period:'limited',required:false,deadlineMs:now+1000})]),now).allClear).toBe(true)
   expect(x.allClear).toBe(false)
  })
  it('distinguishes daily full light from remaining weekly obligations and an empty day',()=>{
