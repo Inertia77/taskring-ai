@@ -13,7 +13,10 @@ function bulkCandidates(actions:Action[],canAct:(a:Action)=>boolean){return acti
 export function GameOpsPanel(p:Props){
  const [more,setMore]=useState(false)
  const [expandedTier,setExpandedTier]=useState<number|null>(null)
- const games=p.data.games.filter(g=>g.play_tier===p.tier)
+ const [phase,setPhase]=useState<'tier'|'required'|'free'>('tier')
+ const phaseRows=(a:Action)=>a.domain==='游戏'&&(phase==='tier'?a.tier===p.tier:phase==='required'?!a.optional:a.optional)
+ const phaseGames=new Set(p.data.actions.filter(phaseRows).map(a=>a.game))
+ const games=p.data.games.filter(g=>phase==='tier'?g.play_tier===p.tier:phaseGames.has(g.game_key))
  const selectedGame=games.find(g=>g.game_key===p.game)
  const selected=selectedGame?.game_key||''
  const expanded=expandedTier===p.tier
@@ -25,8 +28,8 @@ export function GameOpsPanel(p:Props){
  const compactGames=selectedGame&&!firstGames.includes(selectedGame)
   ? [...firstGames.slice(0,visibleGameCount-1),selectedGame]
   : firstGames
- const scope=p.data.actions.filter(a=>a.domain==='游戏'&&a.tier===p.tier&&(!selected||a.game===selected))
- const confirmedScope=p.confirmed.actions.filter(a=>a.domain==='游戏'&&a.tier===p.tier&&(!selected||a.game===selected))
+ const scope=p.data.actions.filter(a=>phaseRows(a)&&(!selected||a.game===selected))
+ const confirmedScope=p.confirmed.actions.filter(a=>phaseRows(a)&&(!selected||a.game===selected))
  const [initialNow]=useState(()=>Date.now())
  const now=p.now??initialNow
  const stats=gameProgress(confirmedScope,now)
@@ -34,8 +37,10 @@ export function GameOpsPanel(p:Props){
  const batch=bulkCandidates(current,p.canAct)
  const shown=p.visible(current)
  const completedCount=current.filter(a=>a.done).length,skippedCount=current.filter(a=>a.skipped).length
- const name=selectedGame?.game_name||tierNames[p.tier]+' · 全部游戏'
+ const name=selectedGame?.game_name||(phase==='required'?'必要作战':phase==='free'?'自由巡游':tierNames[p.tier])+' · 全部游戏'
  const hasSearch=!!p.search.trim()
+ const necessary=p.confirmed.actions.filter(a=>a.domain==='游戏'&&!a.optional&&a.period==='daily'&&!a.done).length
+ const switchPhase=(v:'required'|'free')=>{setPhase(v);p.onGame('');setExpandedTier(null)}
  const pickGame=(key:string)=>{p.onGame(key);setExpandedTier(null)}
  const bulk=(items:Action[],title:string)=>{if(!items.length)return;const gamesInBatch=[...new Set(items.map(a=>p.data.games.find(g=>g.game_key===a.game)?.game_name||a.game))];if(gamesInBatch.length<=1||window.confirm('确认完成 '+title+' 的 '+items.length+' 项必做日常？\n'+gamesInBatch.join('、')+'\n仅处理当前游戏、筛选范围内的未完成必做任务（包括手动收起的任务）。'))p.apply(items,true)}
  const metric=(label:string,x:{done:number;total:number})=><div><small>{label}</small><b>{x.done}/{x.total}</b><i><em style={{width:(x.total?x.done/x.total*100:0)+'%'}}/></i></div>
@@ -49,8 +54,9 @@ export function GameOpsPanel(p:Props){
  }
  const gameButton=(g:OrbitData['games'][number])=>{const r=gameProgress(p.confirmed.actions.filter(a=>a.game===g.game_key),now);return <button key={g.game_key} aria-label={'选择 '+g.game_name} data-deadline-alert={p.period==='limited'&&r.dueSoon.length>0||undefined} title={g.game_name+(p.period==='limited'&&r.dueSoon.length?' · '+r.dueSoon.length+' 项7日临期':'')} aria-pressed={selected===g.game_key} onClick={()=>pickGame(g.game_key)}><strong>{shortNames[g.game_key]||g.game_name}</strong><small>{p.period==='limited'?r.limited+' 可做':p.period==='daily'?r.daily.done+'/'+r.daily.total:r.weekly.done+'/'+r.weekly.total}</small></button>}
  return <section className="or-games or-ops-v2" data-single={!!selected}>
+  <div className="or-phase-bar" role="group" aria-label="作战阶段"><button aria-pressed={phase==='required'} onClick={()=>switchPhase('required')}><strong>Ⅰ 必要作战</strong><small>{necessary?necessary+' 项必要日常待办':'今日必要日常完成'}</small></button><button aria-pressed={phase==='free'} onClick={()=>switchPhase('free')}><strong>Ⅱ 自由巡游</strong><small>无完成义务 · 随时进入</small></button></div>
   <div className="or-ops-controls or-five-constellation">
-   <div className="or-ops-tier" role="group" aria-label="游戏分级">{[1,2,3,4].map(t=><button key={t} data-tier={t} title={tierFullLabel(t)+' · '+tierDescriptions[t]} aria-label={tierNames[t]} aria-pressed={p.tier===t} onClick={()=>{if(t!==p.tier)setExpandedTier(null);p.onTier(t)}}><span className="or-five-sigil" aria-hidden="true">{tierSymbols[t]}</span><span className="or-five-tier-copy"><strong>{tierNames[t].slice(2)}</strong><small lang="el" aria-hidden="true">{tierGreekNames[t]}</small></span></button>)}</div>
+   <div className="or-ops-tier" role="group" aria-label="游戏分级">{[1,2,3,4].map(t=><button key={t} data-tier={t} title={tierFullLabel(t)+' · '+tierDescriptions[t]} aria-label={tierNames[t]} aria-pressed={phase==='tier'&&p.tier===t} onClick={()=>{setPhase('tier');if(t!==p.tier)setExpandedTier(null);p.onTier(t)}}><span className="or-five-sigil" aria-hidden="true">{tierSymbols[t]}</span><span className="or-five-tier-copy"><strong>{tierNames[t].slice(2)}</strong><small lang="el" aria-hidden="true">{tierGreekNames[t]}</small></span></button>)}</div>
    <div className="or-ops-game-row">
    <div className="or-ops-picker" role="group" aria-label="选择游戏">
     <button aria-pressed={!selected} onClick={()=>pickGame('')}>全部</button>
@@ -69,14 +75,14 @@ export function GameOpsPanel(p:Props){
   {!!games.length&&!shown.length&&<p className="or-panel or-muted">{hasSearch?'当前范围没有匹配任务。':current.length?'当前范围待处理任务已清空。可展开已处理记录。':'当前范围暂无任务。'}</p>}
   {games.filter(g=>!selected||g.game_key===selected).map(g=>{
    const rr=shown.filter(a=>a.game===g.game_key),all=current.filter(a=>a.game===g.game_key),done=confirmedScope.filter(a=>a.game===g.game_key&&a.period===p.period),r=gameProgress(done,now),gb=bulkCandidates(all,p.canAct)
-   const optional=p.period==='limited'?[]:rr.filter(a=>a.optional)
-   const primary=rr.filter(a=>p.period==='limited'||!a.optional).sort((a,b)=>{
+   const optional=p.period==='limited'||phase==='free'?[]:rr.filter(a=>a.optional)
+   const primary=rr.filter(a=>p.period==='limited'||phase==='free'||!a.optional).sort((a,b)=>{
     if(p.period==='limited'){const rank=(x:Action)=>['ready','blocked','processed'].indexOf(limitedGroup(x,now));return rank(a)-rank(b)||(a.deadlineMs??Infinity)-(b.deadlineMs??Infinity)}
     return Number(a.done)-Number(b.done)
    })
-   return rr.length?<section className="or-panel or-fleet-card or-ops-card or-compact-group" data-game={g.game_key} data-tier={p.tier} data-has-deadline={p.period==='limited'&&r.dueSoon.length>0||undefined} key={g.game_key+':'+p.period}>
+   return rr.length?<section className="or-panel or-fleet-card or-ops-card or-compact-group" data-game={g.game_key} data-tier={g.play_tier} data-has-deadline={p.period==='limited'&&r.dueSoon.length>0||undefined} key={g.game_key+':'+p.period}>
     <GroupWindow title={g.game_name} items={primary} secondaryCount={optional.length} previewLimit={p.period==='limited'?3:null} forceExpanded={hasSearch}
-     header={<div className="or-ops-card-head"><span className="or-mini-orbit" aria-hidden="true"><span>{g.game_key.slice(0,3).toUpperCase()}</span></span><span><h3>{g.game_name}</h3><small>{p.period==='limited'?r.limited+' 可执行 · '+r.blockedLimited+' 未就绪':(p.period==='daily'?r.daily.done+'/'+r.daily.total:r.weekly.done+'/'+r.weekly.total)+' 必做'} · {rr.length} 项显示范围</small>{p.period==='limited'&&r.dueSoon.length>0&&<span className="or-deadline-card-count">{r.dueSoon.length} 项7日临期</span>}</span>{!selected&&p.period==='daily'&&gb.length>0&&<button onClick={()=>bulk(gb,g.game_name)}>完成 {gb.length}</button>}</div>}
+     header={<div className="or-ops-card-head"><span className="or-mini-orbit" aria-hidden="true"><span>{g.game_key.slice(0,3).toUpperCase()}</span></span><span><h3>{g.game_name}</h3><small>{p.period==='limited'?r.limited+' 可执行 · '+r.blockedLimited+' 未就绪':(phase==='free'?done.filter(a=>a.done).length+'/'+done.length+' 自由':(p.period==='daily'?r.daily.done+'/'+r.daily.total:r.weekly.done+'/'+r.weekly.total)+' 必做')} · {rr.length} 项显示范围</small>{p.period==='limited'&&r.dueSoon.length>0&&<span className="or-deadline-card-count">{r.dueSoon.length} 项7日临期</span>}</span>{!selected&&p.period==='daily'&&gb.length>0&&<button onClick={()=>bulk(gb,g.game_name)}>完成 {gb.length}</button>}</div>}
      renderItems={groups} secondary={optional.length>0?optionalGroup(optional):undefined}/>
    </section>:null
   })}
