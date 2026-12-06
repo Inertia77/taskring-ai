@@ -446,3 +446,27 @@
 .or-app .or-task-wrap[data-priority=skipped]{border-left:3px solid #677b90;background:#172335}
 .or-app .or-task-wrap[data-priority=skipped] .or-task strong{color:#8fa5ba}
 .or-app .or-task-wrap[data-limited=true] .or-task label{padding-bottom:0}
+
+/* Explicit check hit areas: text is deliberately outside the actionable label. */
+.or-app .or-task>.or-guarded-check,.or-app .or-child>.or-guarded-check{display:flex;flex:0 0 44px;width:44px;min-width:44px;min-height:44px;justify-content:center;align-items:center;padding:0;gap:0;cursor:pointer;touch-action:pan-y;user-select:none}
+.or-app .or-task>.or-task-copy{flex:1;min-width:0;display:grid;gap:3px;padding:5px 0;cursor:default;overflow-wrap:anywhere}
+.or-app .or-task>.or-guarded-check input,.or-app .or-child>.or-guarded-check input{margin:0;cursor:pointer}
+.or-app .or-task>.or-guarded-check:has(input:disabled),.or-app .or-child>.or-guarded-check:has(input:disabled){cursor:default}
+.or-app .or-limited-footer .or-guarded-check{display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;flex:0 0 auto;color:#a9bdd0;font-size:11px;cursor:pointer;touch-action:pan-y;user-select:none}
+.or-app .or-limited-footer .or-guarded-check input{width:17px;height:17px;accent-color:#819ab0;margin:0}
+.or-app .or-child{cursor:default;padding-block:0}
+.or-app .or-child>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.or-app .or-task-wrap{scroll-margin-bottom:150px}
+.or-action-receipt{position:fixed;z-index:20;left:50%;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom));width:min(480px,calc(100% - 24px));box-sizing:border-box;display:flex;align-items:center;gap:5px;padding:7px 8px 7px 12px;border:1px solid #6d8b88;border-left:3px solid #91d7c4;border-radius:10px;background:#172e39;box-shadow:0 8px 25px #0008;color:#e5f1f7}
+.or-receipt-copy{flex:1;min-width:0;display:grid;gap:2px}
+.or-receipt-copy small{color:#a4d8c9;font-size:11px}
+.or-receipt-copy strong{font-size:12px;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.or-app .or-action-receipt button{flex:none;min-height:44px;min-width:44px;padding:4px 6px;font-size:12px;background:#243e48;border-color:#58787c}
+.or-app .or-action-receipt button:last-child{min-width:36px;background:transparent;border-color:transparent;color:#b8cbdc}
+.or-app:has(.or-action-receipt) .or-main{padding-bottom:110px}
+.or-recent-actions{display:grid;gap:5px}
+.or-recent-actions .or-recent-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #34465c}
+.or-recent-row>div{display:grid;gap:3px;min-width:0;flex:1}
+.or-recent-row strong{font-size:13px;overflow-wrap:anywhere}
+.or-recent-row small{font-size:11px;color:#9fb7ce;overflow-wrap:anywhere}
+.or-recent-row button{flex:none;min-height:44px}
