@@ -12,7 +12,7 @@ export const tierSymbols:Record<number,string>={1:'α',2:'β',3:'γ',4:'δ',5:'�
 export const tierFullLabel=(tier:number)=>tierLabels[tier]+' · '+tierClassicalNames[tier]+' · '+tierGreekNames[tier]
 export const isRequiredRoutineTier=(tier:number)=>tier===1||tier===2
 export const tierDescriptions:Record<number,string>={1:'核心优先，常规必做，限时活动按期限自主选择',2:'伴随长期（次要），常规必做，限时活动按期限自主选择',3:'自由巡游，默认无常规义务；仅指定维持任务例外',4:'观测新游，无常规义务',5:'休眠，停止常规及限时维护'}
-export type GamePhase='tier'|'required'|'free'
+export type GamePhase='tier'|'required'|'free'|'limited'
 export type PhaseSettings={phase_one_routines?:string[];phase_one_limited?:string[]}
 export function phaseMembership(settings:PhaseSettings|undefined,kind:'routine'|'limited',key:string,required:boolean):PhaseSettings{
  const field=kind==='routine'?'phase_one_routines':'phase_one_limited'
