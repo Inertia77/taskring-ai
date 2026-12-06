@@ -426,3 +426,11 @@
 .or-resource-toolbar{justify-content:flex-end}
 @media(min-width:850px){.or-dual-domains{grid-template-columns:repeat(2,minmax(0,1fr))}.or-dual-domains>.or-domain-module:last-child{grid-column:1/-1}.or-personal-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.or-personal-controls>.or-weekly-lanes,.or-personal-controls>.or-personal-metrics,.or-personal-controls>.or-search{grid-column:1/-1}}
 @media(min-width:1200px){.or-dual-domains>.or-domain-module:last-child .or-domain-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* Inline game overflow: a stable fifth cell, rather than a detached control row. */
+.or-app .or-ops-picker>.or-ops-expand{justify-self:stretch;align-self:stretch;min-width:0;min-height:44px;border-style:dashed;border-color:#58728e;color:#aec6dd;background:#142438;display:grid;justify-items:center;align-content:center;gap:2px;padding:4px 3px}
+.or-app .or-ops-picker>.or-ops-expand strong{font-size:12px;text-align:center;line-height:1.2}
+.or-app .or-ops-picker>.or-ops-expand small{color:#92b6d6;font-size:11px;line-height:1.2}
+.or-app .or-ops-picker>.or-ops-expand[aria-expanded=true]{border-color:#829bb5;background:#23374b;color:#d3e4f5}
+@media(max-width:849px){.or-ops-controls .or-ops-picker:has(>.or-ops-expand){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.or-app .or-ops-picker>.or-ops-expand{width:100%;max-width:none}}
+@media(min-width:850px){.or-app .or-ops-picker>.or-ops-expand{display:flex;align-items:center;justify-content:center;gap:5px;padding:5px 10px;min-width:72px}}
