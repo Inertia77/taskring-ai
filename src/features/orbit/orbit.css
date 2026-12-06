@@ -550,3 +550,71 @@
 .or-phase-summary-link:not(button){border:1px solid #344b62;border-radius:8px;min-height:38px}.or-phase-detail-row[data-tier="1"]{--tier:#eab94e}.or-phase-detail-row[data-tier="2"]{--tier:#a478e8}.or-phase-detail-row[data-tier="3"]{--tier:#4b91e8}.or-phase-detail-row[data-tier="4"]{--tier:#36b986}.or-phase-game-name{color:var(--tier)}
 
 .or-phase-table-label .or-phase-header-link{min-height:36px;padding:2px 4px;justify-content:flex-start;text-align:left;background:transparent;border:0;color:#c4d6e8;font-size:12px;font-weight:650}
+
+/* ORBIT telemetry dashboard — isolated from the StarDial and other task surfaces. */
+.or-app .or-telemetry-dashboard{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;container-type:inline-size}
+.or-telemetry-panel{--phase-tone:#8ed9c5;position:relative;isolation:isolate;display:grid;gap:4px;padding:8px 7px 6px;background:linear-gradient(135deg,#1a35454d,#101e30 43%,#0d192a);border-block:1px solid #385469;clip-path:polygon(13px 0,calc(100% - 12px) 0,100% 12px,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 13px)}
+.or-telemetry-panel:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:linear-gradient(135deg,var(--phase-tone),transparent 80%) top left/48px 1px no-repeat,linear-gradient(90deg,transparent,var(--phase-tone)) bottom right/42px 1px no-repeat,repeating-linear-gradient(120deg,transparent 0 19px,#8ab7ce06 20px 21px,transparent 22px 40px)}
+.or-telemetry-panel[data-phase=free]{--phase-tone:#a8c2ee;background:linear-gradient(135deg,#26385765,#101e30 45%,#0d192a)}
+.or-telemetry-heading{display:flex;align-items:center;gap:7px;padding:0 3px 4px;border-bottom:1px solid #385064}
+.or-telemetry-index{color:var(--phase-tone);font:700 25px/1 Georgia,serif;text-shadow:0 0 13px color-mix(in srgb,var(--phase-tone) 30%,transparent)}
+.or-telemetry-heading h2{font-size:15px;line-height:1.2;margin:0;color:var(--phase-tone);letter-spacing:1.4px}
+.or-telemetry-heading small{font-size:8px;color:#91a8bf;letter-spacing:1px}
+.or-telemetry-status{font-size:10px;color:#a6bacf;margin-left:auto;text-align:right;white-space:nowrap}
+.or-telemetry-wings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.or-app .or-telemetry-wing{display:grid;align-content:start;gap:0;padding:0 2px;background:linear-gradient(145deg,#24394d55,transparent);border-inline-start:1px solid #47617870}
+.or-app .or-telemetry-track-head,.or-app .or-telemetry-track{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;align-items:center;gap:0;padding:0;min-width:0}
+.or-app .or-telemetry-track-head{min-height:25px;font-size:10px;color:#91a9c0;text-align:center}
+.or-telemetry-track-head>span:first-child{text-align:left;padding-left:3px;color:#c1d2e4;font-weight:650}
+.or-app .or-telemetry-track-head button{min-height:28px;justify-content:flex-start;padding:0 2px;border:0;background:transparent;border-radius:0;font-size:10px;color:#c1d2e4;white-space:nowrap}
+.or-app .or-telemetry-track{--tier:#83c5f0;min-height:44px;border:0;border-top:1px solid #40566b50}
+.or-telemetry-track[data-domain=成长],.or-telemetry-track[data-tier="2"]{--tier:#b7a1ef}
+.or-telemetry-track[data-domain=生活]{--tier:#87d5c1}
+.or-telemetry-track[data-tier="1"]{--tier:#e9ca89}
+.or-telemetry-track[data-tier="3"]{--tier:#87b8e9}
+.or-app .or-telemetry-dashboard .or-telemetry-track .or-telemetry-label{display:grid;justify-items:start;align-content:center;text-align:left;gap:1px;min-height:44px;padding:0 2px 0 5px;color:var(--tier);background:transparent;border:0;border-left:1px solid color-mix(in srgb,var(--tier) 55%,transparent);border-radius:0;font-size:11px;font-weight:650;line-height:1.2}
+.or-telemetry-label strong{font-size:11px!important;letter-spacing:0}
+.or-telemetry-label small{font-size:9px!important;color:#91a8bc!important}
+.or-app .or-telemetry-dashboard .or-telemetry-meter{display:grid;position:relative;place-items:center;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--tier,#a7c2ed);font-variant-numeric:tabular-nums;justify-self:center}
+.or-telemetry-meter svg{grid-area:1/1;width:39px;height:39px;overflow:visible}
+.or-telemetry-meter b{grid-area:1/1;z-index:1;font-size:12px!important;line-height:1;color:#d1dfed;font-weight:750}
+.or-telemetry-meter[data-clear=true]{color:#89d9c4!important}
+.or-telemetry-meter[data-clear=true] b{color:#a1e3cf!important}
+.or-telemetry-meter[data-empty=true]{color:#53697e!important}
+.or-telemetry-meter[data-empty=true] b{color:#92a6ba!important}
+.or-app .or-telemetry-meter:hover{background:#90b7dd14}
+.or-telemetry-total{display:grid;grid-template-columns:1fr 1fr 1.35fr;gap:0;border-block:1px solid #40576d70;background:#10253955}
+.or-telemetry-total>div{display:grid;align-content:center;justify-items:start;padding:4px 7px;min-height:44px;border-right:1px solid #40576d70}
+.or-telemetry-total small,.or-telemetry-limited>span{font-size:10px;color:#a4bbd0}
+.or-telemetry-total b{color:#a4ddcf;font-size:17px;line-height:1.2;font-variant-numeric:tabular-nums}
+.or-app .or-telemetry-limited{display:grid;align-content:center;justify-items:start;gap:1px;text-align:left;padding:3px 6px;border:0;border-radius:0;min-height:44px;background:transparent;color:var(--phase-tone)}
+.or-telemetry-limited b{font-size:17px;line-height:1.15;color:var(--phase-tone);font-variant-numeric:tabular-nums}
+.or-telemetry-limited small{font-size:9px;color:#a4b9cd;white-space:nowrap;font-weight:400}
+.or-app .or-telemetry-fleet-link{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:5px;align-items:center;min-height:44px;padding:2px 5px;text-align:left;border:0;border-radius:0;background:linear-gradient(90deg,#46628a1a,transparent);font-size:11px;color:#c1d2e5}
+.or-telemetry-fleet-link>span:first-child{color:var(--phase-tone);font-size:18px}
+.or-telemetry-fleet-link>small{font-size:10px;color:var(--phase-tone)}
+.or-telemetry-free{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:5px}
+.or-telemetry-free .or-telemetry-track{--tier:#a1bbe5}
+.or-telemetry-free .or-telemetry-track-head,.or-telemetry-free .or-telemetry-track{grid-template-columns:minmax(0,1fr) 48px 48px}
+.or-telemetry-free>.or-telemetry-limited{border-left:1px solid #45627d80;justify-items:center;text-align:center;background:radial-gradient(ellipse,#31476a44,transparent)}
+.or-telemetry-free>.or-telemetry-limited b{font-size:26px}
+.or-telemetry-note{font-size:9px;color:#93a9bf;line-height:1.3;margin:0 3px}
+.or-app .or-telemetry-dialog{position:fixed;inset:auto 0 0;margin:0 auto;padding:0;border:1px solid #57718d;border-radius:17px 17px 0 0;width:min(100%,680px);max-width:100%;max-height:min(85dvh,750px);overflow:auto;overscroll-behavior:contain;background:linear-gradient(145deg,#172b45,#0a1424 72%);color:#dce8f5;box-shadow:0 -10px 50px #0009}
+.or-telemetry-dialog::backdrop{background:#030912bb;backdrop-filter:blur(4px)}
+.or-telemetry-sheet{padding:12px 10px calc(12px + env(safe-area-inset-bottom));display:grid;gap:10px}
+.or-telemetry-sheet>header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.or-telemetry-sheet>header h2{margin:2px 0;font-size:20px;color:#e7d0a0}
+.or-telemetry-sheet>header small{font-size:9px;letter-spacing:2px;color:#9db3cb}
+.or-telemetry-switch{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.or-telemetry-planets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.or-telemetry-planet{--tier:#8ab9e9;display:grid;align-content:start;gap:1px;padding:4px 2px;border:1px solid color-mix(in srgb,var(--tier) 26%,transparent);background:radial-gradient(ellipse at 50% 20%,color-mix(in srgb,var(--tier) 11%,transparent),transparent 70%),#101e30;border-radius:8px}
+.or-telemetry-planet[data-tier="1"]{--tier:#e9ca89}.or-telemetry-planet[data-tier="2"]{--tier:#b7a1ef}.or-telemetry-planet[data-tier="4"]{--tier:#75cdb4}
+.or-app .or-telemetry-planet-name{display:grid;justify-items:center;gap:0;color:var(--tier);background:transparent;border:0;padding:2px;font-size:12px}
+.or-telemetry-planet-name svg{width:70px;height:55px;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--tier) 25%,transparent))}
+.or-telemetry-planet-meters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));text-align:center}
+.or-telemetry-planet-meters>div{display:grid;justify-items:center;color:#9eb5ce;font-size:10px}
+.or-app .or-telemetry-planet-limited{display:grid;gap:2px;padding:2px;color:var(--tier);font-size:11px;background:transparent;border:0;border-top:1px solid #40576d70;border-radius:0;line-height:1.2}
+.or-telemetry-planet-limited small{font-size:9px;color:#9db1c9}
+@media(min-width:850px){.or-app .or-telemetry-dialog{inset:0;margin:auto;border-radius:16px}.or-telemetry-panel{padding:12px}.or-telemetry-wings{gap:12px}}
+@container (min-width:500px){.or-app .or-telemetry-track-head,.or-app .or-telemetry-track{grid-template-columns:minmax(0,1fr) 64px 64px}.or-app .or-telemetry-track .or-telemetry-label,.or-telemetry-label strong{font-size:13px!important}.or-telemetry-free{grid-template-columns:minmax(0,1fr) 145px}}
+@container (max-width:290px){.or-app .or-telemetry-track-head,.or-app .or-telemetry-track{grid-template-columns:minmax(0,1fr) 40px 40px}.or-app .or-telemetry-dashboard .or-telemetry-meter{width:40px;min-width:40px}.or-telemetry-meter svg{width:35px;height:35px}.or-telemetry-label strong{font-size:10px!important}}
