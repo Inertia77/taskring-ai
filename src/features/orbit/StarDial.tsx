@@ -48,6 +48,5 @@ export function StarDial({data,compact,uid,demo,pending,urgent,onToday,onGame,on
    </g>
    {statuses.map((s,i)=>{const angle=90+i*120,p=dialPoint(113,angle);return <g key={s.label} onClick={s.action} className={s.action?'or-hud-sector':undefined}><title>{s.label+' '+s.value}</title><circle cx={p.x} cy={p.y} r="5" fill="#0a1424" stroke={s.color}/><circle cx={p.x} cy={p.y} r="2.5" fill={s.color}/></g>})}
   </svg>
-  {!compact&&<div className="or-hud-legend"><div className="or-hud-legend-group"><small>内环 · 今日必做</small>{domains.map(d=><button key={d.key} onClick={()=>onToday(d.key)}><i style={{background:d.color}}/>{d.key}<b>{d.total?d.done+'/'+d.total:'—'}</b></button>)}</div><div className="or-hud-legend-group"><small>外环 · 游戏态势</small>{tiers.map(t=><button key={t.key} onClick={()=>onGame(t.key,t.key<=2||t.total>0?'daily':'limited')}><i style={{background:t.color}}/>{tierLabels[t.key]}<b>{t.key<=2||t.total>0?(t.total?t.done+'/'+t.total:'—'):t.ready+' 限时'}</b></button>)}</div><div className="or-hud-state-legend">{statuses.map(s=><span key={s.label}><i style={{background:s.color}}/>{s.label} {s.value}</span>)}</div></div>}
  </div>
 }
