@@ -419,9 +419,9 @@ try{
   assert.equal(await library.getByRole('link').count(),5)
   assert.equal(await library.locator('.or-resource-heading[aria-expanded=false]').count(),0)
   if(width>=850){
-   await page.waitForFunction(()=>[...document.querySelectorAll('.or-resource-card')].every(el=>el.style.gridRowEnd.startsWith('span ')))
+   await page.waitForFunction(()=>[...document.querySelectorAll('.or-resource-card')].every(el=>{const span=parseInt(el.style.gridRowEnd.replace('span ',''));const h=el.getBoundingClientRect().height;return span*4>=h+7&&span*4<=h+12}))
    const geometry=await library.locator('.or-resource-card').evaluateAll(nodes=>nodes.map(el=>({box:el.getBoundingClientRect().toJSON(),span:parseInt(el.style.gridRowEnd.replace('span ','')),group:getComputedStyle(el).backgroundImage,item:el.querySelector('.or-resource-item')?getComputedStyle(el.querySelector('.or-resource-item')).backgroundColor:null})))
-   assert.ok(geometry.every(g=>g.span*4>=g.box.height+7&&g.span*4<=g.box.height+12),name+' resource masonry tracks do not match card heights')
+   assert.ok(geometry.every(g=>g.span*4>=g.box.height+7&&g.span*4<=g.box.height+12),name+' resource masonry tracks do not match card heights: '+JSON.stringify(geometry))
    assert.ok(geometry.every(g=>g.group!=='none'&&g.item),name+' resource surface distinction missing')
    for(let i=0;i<geometry.length;i++)for(let j=i+1;j<geometry.length;j++){const a=geometry[i].box,b=geometry[j].box;assert.ok(a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1,name+' overlapping resource cards')}
   }
