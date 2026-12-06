@@ -92,6 +92,22 @@ try{
   await page.getByRole('button',{name:'星环',exact:true}).click()
   await page.getByRole('heading',{name:'星环指挥中心'}).waitFor()
   await checkLayout()
+  // The telemetry wings must sit side by side without disturbing the original dial.
+  const wings=await page.locator('.or-telemetry-wing').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height}}))
+  assert.equal(wings.length,2)
+  assert.ok(Math.abs(wings[0].y-wings[1].y)<=1&&wings[0].x+wings[0].width<=wings[1].x+1,name+' telemetry wings not side by side')
+  const dashboardHeight=await page.locator('.or-telemetry-dashboard').boundingBox()
+  await page.getByRole('button',{name:/按游戏查看必要进度/}).click()
+  const fleet=page.getByRole('dialog',{name:'游戏星图明细'})
+  assert.ok(await fleet.isVisible())
+  assert.ok(await fleet.locator('.or-telemetry-planet').count()>0)
+  await fleet.getByRole('button',{name:'Ⅱ 自由巡游'}).click()
+  assert.ok(await fleet.locator('.or-telemetry-planet').count()>0)
+  await page.screenshot({path:'orbit-browser-results/'+name+'-fleet-atlas.png'})
+  await fleet.getByRole('button',{name:'关闭游戏星图'}).click()
+  assert.equal(await fleet.isVisible(),false)
+  assert.ok(Math.abs((await page.locator('.or-telemetry-dashboard').boundingBox()).height-dashboardHeight.height)<=1,name+' fleet modal changed dashboard height')
+  await checkLayout()
   // Grid tracks and tier text must share their left edge, regardless of label length.
   const alignment=await page.locator('.or-command-game-table').evaluate(el=>{
     const headers=[...el.querySelectorAll('.or-command-table-head > span')].map(n=>n.getBoundingClientRect().left)
