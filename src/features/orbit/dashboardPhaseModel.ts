@@ -17,5 +17,9 @@ export function dashboardDecision(data:OrbitData,now:number){
  const games=required.filter(a=>a.domain==='游戏'&&!a.done).length
  const necessary=phaseProgress(data.actions,false,now)
  const urgent=necessary.dueSoon.find(a=>a.deadlineMs!-now<24*3600000)
- return {personal,games,necessary,urgent,kind:urgent?'urgent':personal?'personal':games?'games':'clear'} as const
+ const weekClosing=new Date(data.date+'T00:00:00Z').getUTCDay()===0
+ const personalWeekly=phaseProgress(data.actions.filter(a=>a.domain!=='游戏'),false,now).weekly
+ const gameWeekly=phaseProgress(data.actions.filter(a=>a.domain==='游戏'),false,now).weekly
+ const kind=urgent?'urgent':personal?'personal':games?'games':weekClosing&&personalWeekly.done<personalWeekly.total?'weekly-personal':weekClosing&&gameWeekly.done<gameWeekly.total?'weekly-games':'clear'
+ return {personal,games,necessary,urgent,weekClosing,kind} as const
 }

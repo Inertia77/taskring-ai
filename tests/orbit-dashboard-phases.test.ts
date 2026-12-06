@@ -11,7 +11,8 @@ describe('dashboard phases',()=>{
   const data:OrbitData={actions,games:[],date:'2026-12-06',revision:1}
   expect(dashboardDecision(data,now).kind).toBe('urgent')
   data.actions=actions.filter(x=>x.id!=='event').map(x=>x.required&&!x.optional?{...x,done:true}:x)
-  expect(dashboardDecision(data,now).kind).toBe('clear')
+  expect(dashboardDecision(data,now).kind).toBe('weekly-games')
+  expect(dashboardDecision({...data,date:'2026-12-07'},now).kind).toBe('clear')
   expect(dashboardDecision(data,now).necessary.weekly.total).toBe(1)
  })
 })

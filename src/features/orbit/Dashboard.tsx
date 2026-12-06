@@ -1,4 +1,4 @@
-import type {Action,Domain,OrbitData} from './orbitData'
+import type {Domain,OrbitData} from './orbitData'
 import {gameProgress} from './orbitStats'
 import {phaseProgress} from './dashboardPhaseModel'
 import {tierLabels,tierDescriptions,tierFullLabel} from './gameConfigModel'
@@ -10,11 +10,11 @@ export function dashboardTiers(data:OrbitData,now?:number){
 }
 const progress=(r:{done:number;total:number})=>r.total?r.done+'/'+r.total:'—'
 type Phase='required'|'free'
-type Props={data:OrbitData;now?:number;onToday:(domain:Domain|'全部',period?:PersonalPeriod,optionalOnly?:boolean)=>void;onPhaseGame:(phase:Phase,period:DeckPeriod,tier?:number,game?:string)=>void;onGame:(tier:number,period:DeckPeriod)=>void}
+type Props={data:OrbitData;now:number;onToday:(domain:Domain|'全部',period?:PersonalPeriod,optionalOnly?:boolean)=>void;onPhaseGame:(phase:Phase,period:DeckPeriod,tier?:number,game?:string)=>void;onGame:(tier:number,period:DeckPeriod)=>void}
 const domains=['事务','成长','生活'] as const
 const shortNames:Record<string,string>={hsr:'崩铁',endfield:'终末地',azur_promilia:'蓝色星原'}
 const meter=(label:string,x:{done:number;total:number},onClick:()=>void)=><button className="or-command-meter or-phase-meter" aria-label={label} onClick={onClick} data-clear={x.total>0&&x.done===x.total||undefined}><b>{progress(x)}</b><i><em style={{width:(x.total?x.done/x.total*100:0)+'%'}}/></i></button>
-export function Dashboard({data,now=Date.now(),onToday,onPhaseGame,onGame}:Props){
+export function Dashboard({data,now,onToday,onPhaseGame,onGame}:Props){
  const personal=data.actions.filter(a=>a.domain!=='游戏'),game=data.actions.filter(a=>a.domain==='游戏')
  const required=phaseProgress(data.actions,false,now),free=phaseProgress(data.actions,true,now)
  const freePersonal=phaseProgress(personal,true,now),freeGame=phaseProgress(game,true,now)
@@ -27,7 +27,7 @@ export function Dashboard({data,now=Date.now(),onToday,onPhaseGame,onGame}:Props
  <div className="or-phase-table-label"><span>个人行动</span><span>日常</span><span>周常</span></div>
  <div className="or-personal-dashboard" aria-label="个人日常周常统计">{domains.map(domain=>{const x=phaseProgress(personal.filter(a=>a.domain===domain),false,now);return <div className="or-personal-dashboard-row" key={domain} data-domain={domain}><button className="or-personal-domain-label" onClick={()=>onToday(domain,'daily')}>{domain}</button>{meter(domain+' 日常',x.daily,()=>onToday(domain,'daily'))}{meter(domain+' 周常',x.weekly,()=>onToday(domain,'weekly'))}</div>})}</div>
  <div className="or-command-game-table" aria-label="游戏分级统计"><div className="or-command-table-head"><span>游戏作战</span><span>日常</span><span>周常</span></div>
- {[1,2,3].map(t=>{const x=phaseProgress(group(t),false,now);if(t===3&&!x.daily.total&&!x.weekly.total)return null;return <div className="or-command-tier" data-tier={t} key={t}><button className="or-command-tier-title" onClick={()=>onGame(t,'daily')} title={tierFullLabel(t)+' · '+tierDescriptions[t]} aria-label={tierLabels[t]+' 全部游戏'}><strong>{t===3?'γ 专项维持':tierLabels[t]}</strong><small>{t===3?'仅指定任务':data.games.filter(g=>g.play_tier===t).length+' 款'}</small></button>{meter(tierLabels[t]+(t===1?' 核心日常':t===2?' 次要日常':' 必要日常'),x.daily,()=>onGame(t,'daily'))}{meter(tierLabels[t]+' 周常',x.weekly,()=>onGame(t,'weekly'))}</div>})}</div>
+ {[1,2,3].map(t=>{const x=phaseProgress(group(t),false,now);if(t===3&&!x.daily.total&&!x.weekly.total)return null;return <div className="or-command-tier" data-tier={t} key={t}><button className="or-command-tier-title" onClick={()=>t===3?onPhaseGame('required','daily'):onGame(t,'daily')} title={tierFullLabel(t)+' · '+tierDescriptions[t]} aria-label={tierLabels[t]+' 全部游戏'}><strong>{t===3?'γ 专项维持':tierLabels[t]}</strong><small>{t===3?'仅指定任务':data.games.filter(g=>g.play_tier===t).length+' 款'}</small></button>{meter(tierLabels[t]+(t===1?' 核心日常':t===2?' 次要日常':' 必要日常'),x.daily,()=>t===3?onPhaseGame('required','daily'):onGame(t,'daily'))}{meter(tierLabels[t]+' 周常',x.weekly,()=>t===3?onPhaseGame('required','weekly'):onGame(t,'weekly'))}</div>})}</div>
  {detail(false)}
  <div className="or-phase-summary-link"><span>本周必要任务</span><b>{progress(required.weekly)}</b><small>独立累计</small></div>
  <button className="or-phase-summary-link" onClick={()=>onPhaseGame('required','limited')}><span>指定必要限时</span><b>{required.limited.ready} 可做</b><small>{required.limited.waiting} 未就绪 ›</small></button>

@@ -546,3 +546,5 @@
 @media(min-width:850px){.or-daily-decision{border-left:0;border-top:1px solid #39536a}.or-phase-panel{padding:12px!important}.or-phase-dashboard{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.or-phase-dashboard .or-phase-panel{min-width:0}}
 @media(min-width:850px) and (max-width:1250px){.or-phase-dashboard{grid-template-columns:1fr}}
 @media(max-width:600px){.or-phase-panel{padding:6px!important}.or-phase-summary-link{gap:5px}.or-phase-heading h2{font-size:15px}.or-phase-status{font-size:10px}.or-phase-detail-row button{padding:3px;font-size:11px}.or-daily-decision{padding:4px}}
+
+.or-phase-summary-link:not(button){border:1px solid #344b62;border-radius:8px;min-height:38px}.or-phase-detail-row[data-tier="1"]{--tier:#eab94e}.or-phase-detail-row[data-tier="2"]{--tier:#a478e8}.or-phase-detail-row[data-tier="3"]{--tier:#4b91e8}.or-phase-detail-row[data-tier="4"]{--tier:#36b986}.or-phase-game-name{color:var(--tier)}
