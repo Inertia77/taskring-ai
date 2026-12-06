@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../../lib/supabaseClient'
 import {resolveOpsTiming,formatOpsDeadline} from './opsTiming'
+import {limitedOutcome,limitedOutcomePatch,type LimitedOutcome} from './limitedOutcome'
 import {taskLinks,type TaskLink} from './taskDetailsModel'
 import { applyConfigPatch,canonicalConfig } from './configPatch'
 import {isRequiredRoutineTier,policyChange,routineChange,routineEqual,type GameConfig,type GamePolicy,type GameRoutine,type RoutineEdit} from './gameConfigModel'
@@ -18,7 +19,7 @@ export type Workspace = {configuration:Config;config_revision:number}
 type Routine = {note?:string|null;game_key:string; board:string; task_key:string; title:string; enabled:boolean; lane:string; active_from:string|null; active_until:string|null; archived_at:string|null; sort_order:number; url:string|null}
 type Policy = {game_key:string;game_name:string;play_tier:number;sort_order:number}
 type Ops = {id:string;game:string;task_name:string;user_action:string;archived_at:string|null;updated_at:string;open_at:string|null;open_date:string|null;deadline_at:string|null;deadline_date:string|null;claim_end_at:string|null;gameplay_end_at:string|null;lifecycle_status:string;verification:string;source_url:string|null}
-export type Action = {id:string;title:string;domain:Domain;period:'daily'|'weekly'|'limited'|'sequence';required:boolean;optional:boolean;core?:boolean;important?:boolean;links?:TaskLink[];done:boolean;game?:string;tier?:number;lane?:string;note?:string;url?:string;keys?:string[];sequence?:{itemId:string;date:string};ops?:Ops;planned?:boolean;planKey?:string;definitionId?:string;disabled?:boolean;stateStamp?:string;configRevision?:number;openMs?:number;deadlineMs?:number;deadlineDateOnly?:boolean;opsState?:'ready'|'upcoming'|'verify'|'expired'|'done';steps?:{key:string;title:string;done:boolean;note?:string;url?:string;links?:TaskLink[]}[];stepStamp?:string}
+export type Action = {id:string;title:string;domain:Domain;period:'daily'|'weekly'|'limited'|'sequence';required:boolean;optional:boolean;core?:boolean;important?:boolean;links?:TaskLink[];done:boolean;skipped?:boolean;game?:string;tier?:number;lane?:string;note?:string;url?:string;keys?:string[];sequence?:{itemId:string;date:string};ops?:Ops;planned?:boolean;planKey?:string;definitionId?:string;disabled?:boolean;stateStamp?:string;configRevision?:number;openMs?:number;deadlineMs?:number;deadlineDateOnly?:boolean;opsState?:'ready'|'upcoming'|'verify'|'expired'|'done'|'skipped';opsReadyState?:'ready'|'upcoming'|'verify'|'expired';steps?:{key:string;title:string;done:boolean;note?:string;url?:string;links?:TaskLink[]}[];stepStamp?:string}
 export type OrbitData = {actions:Action[];games:Policy[];date:string;revision:number;workspace?:Workspace;logs?:TimeLog[];refs?:RefGroup[]}
 const PREFIX='taskring_github_v2_'
 const aliases:Record<string,string>={ZZZ:'zzz',WUWA:'wuwa',NTE:'nte',HSR:'hsr',ONMYOJI:'onmyoji',ENF:'endfield',WWM:'wwm'}
@@ -68,10 +69,10 @@ export function projectOrbit(config:Config, execution:Execution, routines:Routin
   for(const o of ops){
     const game=games.find(g=>g.game_key===(aliases[o.game.toUpperCase()]||o.game.toLowerCase()))
     if(!game||game.play_tier===5)continue
-    const completed=o.user_action==='DONE',fresh=completed&&!!o.archived_at&&Date.parse(o.archived_at)>=Date.parse(jst+'T00:00:00+09:00')
+    const completed=o.user_action==='DONE',skipped=o.user_action==='SKIP',fresh=(completed||skipped)&&!!o.archived_at&&Date.parse(o.archived_at)>=Date.parse(jst+'T00:00:00+09:00')
     if(o.archived_at&&!fresh)continue
-    const timing=resolveOpsTiming(o,now,completed),opsState=timing.state as NonNullable<Action['opsState']>
-    actions.push({id:o.id,title:o.task_name,domain:'游戏',period:'limited',required:false,optional:true,done:completed,game:game.game_key,tier:game.play_tier,note:({ready:'',done:'已完成 · ',upcoming:'未开放 · ',verify:'待核验 · ',expired:'已过期 · '}[opsState])+formatOpsDeadline(timing.deadlineMs,timing.dateOnly)+timing.timeHint,url:o.source_url||undefined,openMs:timing.openMs,deadlineMs:timing.deadlineMs,deadlineDateOnly:timing.dateOnly,ops:o,opsState,disabled:opsState!=='ready'&&opsState!=='done'})
+    const timing=resolveOpsTiming(o,now,false),ready=timing.state as NonNullable<Action['opsReadyState']>,opsState=completed?'done':skipped?'skipped':ready
+    actions.push({id:o.id,title:o.task_name,domain:'游戏',period:'limited',required:false,optional:true,done:completed,skipped,game:game.game_key,tier:game.play_tier,note:({ready:'',done:'已完成 · ',skipped:'不做 · ',upcoming:'未开放 · ',verify:'待核验 · ',expired:'已过期 · '}[opsState])+formatOpsDeadline(timing.deadlineMs,timing.dateOnly)+timing.timeHint,url:o.source_url||undefined,openMs:timing.openMs,deadlineMs:timing.deadlineMs,deadlineDateOnly:timing.dateOnly,ops:o,opsState,opsReadyState:ready,disabled:!completed&&!skipped&&ready!=='ready'})
   }
   for(const a of actions)if(a.keys?.length){const stamp=(keys:string[])=>canonicalConfig(keys.map(key=>({key,value:done(key),meta:meta[key]??null})));a.stateStamp=stamp(a.keys);if(a.steps?.length)a.stepStamp=stamp([a.id,...a.steps.map(s=>s.key)])}
   return {actions,logs:(execution.time_logs||[]).filter(l=>!execution.time_logs_deleted?.[l.id]),refs:(config.refs||[]).filter(g=>g.enabled!==false),games:games.slice().sort((a,b)=>a.play_tier-b.play_tier||a.sort_order-b.sort_order),date,revision:execution.revision}
@@ -84,7 +85,7 @@ async function readActiveOps(uid:string,now=Date.now()):Promise<Ops[]>{
   const columns='id,game,task_name,user_action,archived_at,updated_at,open_at,open_date,deadline_at,deadline_date,claim_end_at,gameplay_end_at,lifecycle_status,verification,source_url'
   for(const recent of [false,true])for(let offset=0;;offset+=200){
     const base=c.from('game_ops_tasks').select(columns).eq('user_id',uid)
-    const query=recent?base.eq('user_action','DONE').gte('archived_at',since):base.is('archived_at',null)
+    const query=recent?base.in('user_action',['DONE','SKIP']).gte('archived_at',since):base.is('archived_at',null)
     const {data,error}=await query.order('id').range(offset,offset+199)
     if(error)throw error
     for(const row of data as Ops[])rows.set(row.id,row)
@@ -109,15 +110,15 @@ export async function loadOrbit(uid:string):Promise<OrbitData>{
   for(const a of result.actions)a.configRevision=head.config_revision
   return {...result,workspace:head}
 }
-export async function writeOrbit(uid:string,selected:Action[],value:boolean,date:string){
+export async function writeOrbit(uid:string,selected:Action[],value:boolean,date:string,outcome?:LimitedOutcome){
   await owner(uid)
   if(businessDate()!==date)throw new Error('已进入新业务日，请刷新后操作')
   const latest=await loadOrbit(uid)
-  const current=selected.map(a=>{const r=latest.actions.find(x=>x.id===a.id);if(!r||r.disabled||r.done!==a.done||JSON.stringify(r.keys)!==JSON.stringify(a.keys)||JSON.stringify(r.sequence)!==JSON.stringify(a.sequence)||r.ops?.updated_at!==a.ops?.updated_at||a.stateStamp!==undefined&&r.stateStamp!==a.stateStamp||a.configRevision!==undefined&&r.configRevision!==a.configRevision)throw new Error('任务已在其他终端变化，请刷新后重试');return r})
+  const current=selected.map(a=>{const r=latest.actions.find(x=>x.id===a.id);if(!r||r.disabled&&!r.ops||r.done!==a.done||!!r.skipped!==!!a.skipped||JSON.stringify(r.keys)!==JSON.stringify(a.keys)||JSON.stringify(r.sequence)!==JSON.stringify(a.sequence)||r.ops?.updated_at!==a.ops?.updated_at||a.stateStamp!==undefined&&r.stateStamp!==a.stateStamp||a.configRevision!==undefined&&r.configRevision!==a.configRevision)throw new Error('任务已在其他终端变化，请刷新后重试');return r})
   if(current.some(x=>x.ops)){
     if(current.length!==1)throw new Error('限时任务仅支持单项操作')
     const o=current[0].ops!
-    const patch=value?{user_action:'DONE',archive_reason:'DONE',lifecycle_status:'ARCHIVED'}:{user_action:'NONE',archive_reason:null,archived_at:null,lifecycle_status:'ACTIVE'}
+    const patch=limitedOutcomePatch(current[0],outcome??(value?'DONE':'NONE'),Date.now())
     const {error}=await client().from('game_ops_tasks').update(patch).eq('user_id',uid).eq('id',o.id).eq('updated_at',o.updated_at).select('id').single()
     if(error)throw error
   }else{
@@ -133,7 +134,7 @@ export async function writeOrbit(uid:string,selected:Action[],value:boolean,date
     await rpc('save_taskring_execution_delta',{p_expected_revision:state.revision,p_state_meta:meta,p_time_logs:null,p_time_logs_deleted:null})
   }
   const confirmed=await loadOrbit(uid)
-  if(current.some(a=>confirmed.actions.find(x=>x.id===a.id)?.done!==value))throw new Error('服务器状态尚未确认，请刷新核对')
+  if(current.some(a=>{const result=confirmed.actions.find(x=>x.id===a.id);return !result||(a.ops?limitedOutcome(result)!==(outcome??(value?'DONE':'NONE')):result.done!==value)}))throw new Error('服务器状态尚未确认，请刷新核对')
   return confirmed
 }
 export function demoOrbit():OrbitData{
@@ -146,6 +147,7 @@ export function demoOrbit():OrbitData{
   // Synthetic overflow fleet reproduces the wide selector's six-game case without any live data.
   for(let i=1;i<=6;i++)games.push({game_key:'demo-observe-'+i,game_name:i===1?'示例长标题：探索与冒险':('示例游戏 '+i),play_tier:3,sort_order:7+i})
   for(let i=1;i<=3;i++)actions.push({id:'demo-observe-'+i+'-limited',title:'示例限时任务 '+i,domain:'游戏',period:'limited',required:false,optional:true,done:false,game:'demo-observe-'+i,tier:3,opsState:'ready'})
+  actions.push({id:'demo-limited-upcoming',title:'示例未开放活动',domain:'游戏',period:'limited',required:false,optional:true,done:false,game:'zzz',tier:1,opsState:'upcoming',disabled:true,url:'https://example.com/upcoming'},{id:'demo-limited-verify',title:'示例待核验活动',domain:'游戏',period:'limited',required:false,optional:true,done:false,game:'zzz',tier:1,opsState:'verify',disabled:true,url:'https://example.com/verify'})
   const demoDeadlineNow=Date.now()
   for(const a of actions){if(a.period==='limited'&&a.game==='zzz')a.deadlineMs=demoDeadlineNow+18*3600000;else if(a.period==='limited'&&a.game==='hsr')a.deadlineMs=demoDeadlineNow+60*3600000;else if(a.id==='demo-observe-1-limited')a.deadlineMs=demoDeadlineNow+5*3600000}
   const refs:RefGroup[]=[

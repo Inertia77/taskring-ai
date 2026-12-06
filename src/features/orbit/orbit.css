@@ -434,3 +434,15 @@
 .or-app .or-ops-picker>.or-ops-expand[aria-expanded=true]{border-color:#829bb5;background:#23374b;color:#d3e4f5}
 @media(max-width:849px){.or-ops-controls .or-ops-picker:has(>.or-ops-expand){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.or-app .or-ops-picker>.or-ops-expand{width:100%;max-width:none}}
 @media(min-width:850px){.or-app .or-ops-picker>.or-ops-expand{display:flex;align-items:center;justify-content:center;gap:5px;padding:5px 10px;min-width:72px}}
+
+/* Limited events: one small action footer, no full-width source button. */
+.or-app .or-limited-footer{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:0 2px 0 27px;min-width:0}
+.or-app .or-limited-footer .or-skip-check{display:inline-flex;align-items:center;gap:5px;min-height:44px;flex:0 0 auto;color:#a9bdd0;font-size:11px;cursor:pointer}
+.or-app .or-limited-footer .or-skip-check input{width:17px;height:17px;accent-color:#819ab0}
+.or-app .or-limited-footer .or-task-resources{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0;min-width:0;flex:1;justify-content:flex-end}
+.or-app .or-limited-footer .or-task-links{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;padding:0}
+.or-app .or-limited-footer .or-task-links a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;width:auto;padding:0 5px;background:transparent;border:0;border-radius:4px;color:#a6c8e8;font-size:11px;text-decoration:none;box-shadow:none}
+.or-app .or-limited-footer .or-task-links a:hover,.or-app .or-limited-footer .or-task-links a:focus-visible{color:#e3f1ff;background:#24384d;text-decoration:underline}
+.or-app .or-task-wrap[data-priority=skipped]{border-left:3px solid #677b90;background:#172335}
+.or-app .or-task-wrap[data-priority=skipped] .or-task strong{color:#8fa5ba}
+.or-app .or-task-wrap[data-limited=true] .or-task label{padding-bottom:0}
