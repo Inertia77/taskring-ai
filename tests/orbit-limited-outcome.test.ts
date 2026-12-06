@@ -26,7 +26,7 @@ describe('limited task user outcomes',()=>{
   expect(rows).toHaveLength(1)
   expect(rows[0].skipped).toBe(true)
   expect(rows[0].done).toBe(false)
-  expect(gameProgress(rows,now).all).toEqual({done:0,total:0})
+  expect(gameProgress(rows,now).regular).toEqual({done:0,total:0})
   expect(gameProgress(rows,now).blockedLimited).toBe(0)
   expect(isDueSoon(rows[0],now)).toBe(false)
  })
