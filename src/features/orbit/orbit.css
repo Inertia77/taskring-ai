@@ -388,3 +388,41 @@
 .or-app .or-task-wrap[data-deadline-alert=true] .or-task-meta,.or-app .or-task-wrap[data-deadline-alert=true] .or-priority-label{color:#f3b1b2}
 .or-app .or-task-wrap .or-deadline-task-tag{display:inline-flex;justify-self:start;max-width:100%;align-items:center;color:#ffd5d4;background:#6b303b;border:1px solid #bd5f6a;border-radius:4px;padding:1px 5px;font-size:11px;font-weight:750;line-height:1.35}
 .or-app .or-ops-card .or-task-wrap[data-deadline-band=critical]{border-color:#ff8588!important;background:linear-gradient(105deg,#582631,#2d2031 82%)!important}
+
+/* Dual Command: parallel personal and game execution decks. */
+.or-personal-controls{display:grid;gap:5px;min-width:0;background:#142238;border:1px solid #344960;border-radius:10px;padding:7px}
+.or-personal-controls .or-ops-period,.or-personal-controls .or-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.or-personal-controls .or-filters{grid-template-columns:repeat(4,minmax(0,1fr))}
+.or-personal-controls button{min-height:44px}
+.or-personal-controls .or-ops-period button[aria-pressed=true],.or-personal-controls .or-filters button[aria-pressed=true]{background:#303c4c;border-color:#b39a6d;color:#efcb8a}
+.or-personal-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.or-personal-metrics>div{min-width:0;padding:3px 4px}
+.or-weekly-lanes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;min-width:0}
+.or-ops-controls>.or-weekly-lanes{grid-column:1/-1}
+.or-app .or-weekly-lanes button{--lane:#efcb8a;display:grid;justify-items:center;gap:2px;padding:4px 2px;min-height:44px;line-height:1.15;background:#17263a;border-color:#344960;color:var(--lane);font-size:11px}
+.or-app .or-weekly-lanes button[data-lane=steady]{--lane:#82b9e6}
+.or-app .or-weekly-lanes button[data-lane=wait]{--lane:#baa5fc}
+.or-app .or-weekly-lanes button[data-lane=optional]{--lane:#95aabd}
+.or-app .or-weekly-lanes button[aria-pressed=true]{border-color:var(--lane);background:#303b4d;box-shadow:inset 0 -2px var(--lane)}
+.or-weekly-lanes b{font-size:15px;font-variant-numeric:tabular-nums}
+.or-personal-card .or-lane[data-state=sprint] h4,.or-ops-card .or-lane[data-state=sprint] h4{color:#efcb8a}
+.or-personal-card .or-lane[data-state=steady] h4,.or-ops-card .or-lane[data-state=steady] h4{color:#82b9e6}
+.or-personal-card .or-lane[data-state=wait] h4,.or-ops-card .or-lane[data-state=wait] h4{color:#baa5fc}
+.or-personal-dashboard{display:grid;gap:3px}
+.or-personal-dashboard-head,.or-personal-dashboard-row{display:grid;grid-template-columns:minmax(72px,1.15fr) repeat(2,minmax(0,1fr));gap:4px;align-items:stretch}
+.or-personal-dashboard-head{font-size:10px;text-align:center;color:#a9bfd5;padding:0 4px}
+.or-personal-dashboard-head span:first-child{text-align:left}
+.or-personal-dashboard-row{--tier:#82c9ff}
+.or-personal-dashboard-row[data-domain=成长]{--tier:#baa5fc}
+.or-personal-dashboard-row[data-domain=生活]{--tier:#72dbbc}
+.or-personal-dashboard-row button{display:grid;justify-items:center;align-content:center;gap:3px;min-height:44px;padding:4px 6px;background:#15253a;border-color:#344960}
+.or-personal-dashboard-row .or-personal-domain-label{justify-items:start;color:var(--tier);border-left:3px solid var(--tier);font-weight:700}
+.or-personal-dashboard-row b{font-size:16px;font-variant-numeric:tabular-nums;color:var(--tier)}
+.or-personal-dashboard-foot{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
+.or-personal-dashboard-foot button{min-height:44px;font-size:11px;color:#efcb8a;padding:4px 8px}
+.or-personal-dashboard-foot small{font-size:10px;color:#a9bfd5}
+.or-dual-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.or-dual-domains .or-module-tile{text-decoration:none;color:#dce8f5;border:1px solid var(--or-tool-border)}
+.or-resource-toolbar{justify-content:flex-end}
+@media(min-width:850px){.or-dual-domains{grid-template-columns:repeat(2,minmax(0,1fr))}.or-dual-domains>.or-domain-module:last-child{grid-column:1/-1}.or-personal-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.or-personal-controls>.or-weekly-lanes,.or-personal-controls>.or-personal-metrics,.or-personal-controls>.or-search{grid-column:1/-1}}
+@media(min-width:1200px){.or-dual-domains>.or-domain-module:last-child .or-domain-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
