@@ -483,3 +483,46 @@
 .or-app .or-event-state[data-state=done]{color:#9fe0ce}
 .or-app .or-ops-card .or-lane[data-state=blocked] h4{color:#d5c29c}
 .or-app .or-ops-card .or-lane[data-state=processed] h4{color:#a1b5c9}
+
+/* Resource masonry: independent card heights, 4px tracks and an 8px visual gap. */
+.or-app .or-resource-grid{align-items:start;grid-auto-flow:row dense}
+.or-app .or-panel.or-resource-card{background:linear-gradient(145deg,#102033,#0c1828);border-color:#38556e;padding:7px!important;border-top:2px solid #587d99;box-shadow:0 3px 10px #050b1540}
+.or-app .or-resource-heading{background:#142940;border-color:transparent;color:#b9d8f1;padding-inline:7px}
+.or-app .or-resource-heading small{color:#a5bed1}
+.or-app .or-resource-item{background:#22374c;border-color:#466079;color:#eef4fc}
+.or-app .or-resource-item:hover,.or-app .or-resource-item:focus-visible{background:#2d465e;border-color:#d7b57a}
+.or-app .or-resource-static{background:#192b3c;color:#a9bfd2}
+.or-app .or-resource-label small{color:#b2c5d8}
+@media(min-width:850px){
+ .or-app .or-resource-grid[data-masonry=true]{grid-auto-rows:4px;row-gap:0;column-gap:8px}
+ .or-app .or-resource-card{margin:0;min-height:0}
+}
+@media(max-width:849px){.or-app .or-resource-card{grid-row-end:auto!important}}
+/* Personal control hierarchy mirrors the game deck: period and filter, then domains. */
+.or-app .or-personal-controls{grid-template-columns:minmax(0,1fr);padding:7px;gap:5px}
+.or-personal-filter-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(64px,1fr);gap:5px;min-width:0}
+.or-app .or-personal-filter-row .or-ops-period{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.or-app .or-personal-filter-toggle{background:#172a40;color:#b7cce0}
+.or-app .or-personal-filter-toggle[data-filter-active=true]{border-color:#c6a875;color:#efcb8a}
+.or-app .or-personal-domains{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.or-app .or-personal-domains button{min-width:0;display:grid;justify-items:center;align-content:center;gap:3px;padding:5px 3px;border-color:color-mix(in srgb,var(--domain-tone,#9eb5cf) 38%,#344960);color:var(--domain-tone,#b9cbe0);background:linear-gradient(135deg,color-mix(in srgb,var(--domain-tone,#9eb5cf) 10%,#142238),#142238)}
+.or-app .or-personal-domains button[data-domain=事务]{--domain-tone:#82c9ff}
+.or-app .or-personal-domains button[data-domain=成长]{--domain-tone:#baa5fc}
+.or-app .or-personal-domains button[data-domain=生活]{--domain-tone:#72dbbc}
+.or-app .or-personal-domains button[aria-pressed=true]{border-color:var(--domain-tone,#efcb8a);box-shadow:inset 0 -2px var(--domain-tone,#efcb8a);color:var(--domain-tone,#efcb8a)}
+.or-app .or-personal-domains button small{font-size:10px;color:#b7cce0;font-variant-numeric:tabular-nums}
+.or-app .or-personal-controls .or-personal-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;grid-column:1/-1}
+.or-app .or-personal-metrics>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:3px;min-width:0;padding:4px;border-right:1px solid #344960}
+.or-app .or-personal-metrics>div:last-child{border-right:0}
+.or-app .or-personal-metrics i{grid-column:1/-1;height:3px}
+.or-app .or-personal-metrics small{font-size:10px}
+.or-app .or-personal-metrics b{font-variant-numeric:tabular-nums;font-size:15px}
+.or-personal-filter-summary{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;color:#b9cbe0;font-size:12px}
+.or-personal-filter-summary span{min-width:0;overflow-wrap:anywhere}
+.or-personal-filter-summary button{flex:none}
+@media(min-width:850px){
+ .or-app .or-personal-controls{grid-template-columns:minmax(0,1fr);padding:8px 10px;gap:6px}
+ .or-app .or-personal-filter-row{grid-template-columns:minmax(0,1fr) minmax(96px,140px)}
+ .or-app .or-personal-domains button{min-height:48px}
+ .or-app .or-personal-metrics>div{padding-inline:8px}
+}
