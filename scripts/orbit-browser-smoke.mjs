@@ -154,6 +154,11 @@ try{
   assert.equal(await page.locator('.or-hud-svg').getAttribute('aria-label'),coreBefore)
   await page.getByRole('button',{name:/查看今日行动/}).click()
   const task=page.getByRole('checkbox',{name:/处理重要事务/})
+  const periodBounds=await page.getByRole('group',{name:'个人任务周期'}).boundingBox()
+  const domainBounds=await page.getByRole('group',{name:'个人任务领域'}).boundingBox()
+  const personalMetrics=await page.locator('.or-personal-metrics').boundingBox()
+  assert.ok(periodBounds.y+periodBounds.height<=domainBounds.y&&domainBounds.y+domainBounds.height<=personalMetrics.y,name+' personal hierarchy not stacked')
+  assert.equal(await page.locator('.or-personal-domains button small').count(),4)
   const homePosition=await task.boundingBox()
   if(width<600)assert.ok(homePosition.y<450,name+' home first task below target: '+homePosition.y)
   const taskCard=page.locator('.or-task-wrap').filter({has:task})
@@ -202,7 +207,9 @@ try{
   assert.ok((await recent.locator('.or-recent-row').first().innerText()).includes('已取消勾选'))
   await page.goBack()
   assert.equal(await task.isChecked(),false)
-  await page.getByRole('button',{name:'关闭操作提示'}).click()
+  // The confirmation may expire while navigating; history is independent of the toast.
+  await page.mouse.move(0,0)
+  await page.locator('.or-action-receipt').waitFor({state:'hidden',timeout:5000})
   assert.equal(await stellar.count(),0)
   await page.getByRole('button',{name:'星环',exact:true}).click()
   await page.getByRole('button',{name:/次要日常/}).click()
@@ -411,6 +418,13 @@ try{
   await expandAll.click()
   assert.equal(await library.getByRole('link').count(),5)
   assert.equal(await library.locator('.or-resource-heading[aria-expanded=false]').count(),0)
+  if(width>=850){
+   await page.waitForFunction(()=>[...document.querySelectorAll('.or-resource-card')].every(el=>el.style.gridRowEnd.startsWith('span ')))
+   const geometry=await library.locator('.or-resource-card').evaluateAll(nodes=>nodes.map(el=>({box:el.getBoundingClientRect().toJSON(),span:parseInt(el.style.gridRowEnd.replace('span ','')),group:getComputedStyle(el).backgroundImage,item:el.querySelector('.or-resource-item')?getComputedStyle(el.querySelector('.or-resource-item')).backgroundColor:null})))
+   assert.ok(geometry.every(g=>g.span*4>=g.box.height+7&&g.span*4<=g.box.height+12),name+' resource masonry tracks do not match card heights')
+   assert.ok(geometry.every(g=>g.group!=='none'&&g.item),name+' resource surface distinction missing')
+   for(let i=0;i<geometry.length;i++)for(let j=i+1;j<geometry.length;j++){const a=geometry[i].box,b=geometry[j].box;assert.ok(a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1,name+' overlapping resource cards')}
+  }
   const bulkBounds=await library.locator('.or-resource-bulk button').evaluateAll(nodes=>nodes.map(n=>{const b=n.getBoundingClientRect();return {height:b.height,x:b.x,right:b.right}}))
   assert.ok(bulkBounds.every(b=>b.height>=44&&b.x>=0&&b.right<=width+1),name+' bulk resource controls unreachable')
   const core=library.getByRole('button',{name:/核心入口/})
