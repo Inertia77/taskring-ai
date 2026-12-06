@@ -4,7 +4,7 @@ import {resolveOpsTiming,formatOpsDeadline} from './opsTiming'
 import {limitedOutcome,limitedOutcomePatch,type LimitedOutcome} from './limitedOutcome'
 import {taskLinks,type TaskLink} from './taskDetailsModel'
 import { applyConfigPatch,canonicalConfig } from './configPatch'
-import {isRequiredRoutineTier,policyChange,routineChange,routineEqual,type GameConfig,type GamePolicy,type GameRoutine,type RoutineEdit} from './gameConfigModel'
+import {isRequiredRoutineTier,routineRequired,routinePhaseKey,seatError,type PhaseSettings,policyChange,routineChange,routineEqual,type GameConfig,type GamePolicy,type GameRoutine,type RoutineEdit} from './gameConfigModel'
 
 export type Domain = '事务' | '成长' | '游戏' | '生活'
 type Meta = {value: string; updatedAt?: string; deviceId?: string; sequence?: {itemId: string; date: string}}
@@ -14,7 +14,7 @@ type Track = {items:{id:string;title:string;enabled?:boolean;url?:string}[]; pau
 export type TimeLog = {id:string;title:string;category:string;started_at:string;ended_at:string;duration_minutes:number;duration_seconds?:number;kind?:string;task_id?:string;task_code?:string;cycle?:string;day_id?:number;source?:string;status?:string}
 type RefGroup={id:string;title:string;enabled?:boolean;items?:{id:string;title:string;url?:string;note?:string;enabled?:boolean}[]}
 type FitnessItem={id:string;title:string;enabled?:boolean;optional?:boolean;kindOfContent?:string;note?:string;url?:string}
-export type Config = {tasks?:LegacyTask[]; sequences?:Record<string,Track>;fitness?:{sections?:{id:string;name:string;enabled?:boolean}[];days?:Record<string,Record<string,FitnessItem[]>>};refs?:RefGroup[];retired_task_codes?:string[];updatedAt?:string}
+export type Config = {settings?:PhaseSettings;tasks?:LegacyTask[]; sequences?:Record<string,Track>;fitness?:{sections?:{id:string;name:string;enabled?:boolean}[];days?:Record<string,Record<string,FitnessItem[]>>};refs?:RefGroup[];retired_task_codes?:string[];updatedAt?:string}
 export type Workspace = {configuration:Config;config_revision:number}
 type Routine = {note?:string|null;game_key:string; board:string; task_key:string; title:string; enabled:boolean; lane:string; active_from:string|null; active_until:string|null; archived_at:string|null; sort_order:number; url:string|null}
 type Policy = {game_key:string;game_name:string;play_tier:number;sort_order:number}
@@ -61,9 +61,9 @@ export function projectOrbit(config:Config, execution:Execution, routines:Routin
   }
   for(const r of routines){
     const game=games.find(g=>g.game_key===r.game_key)
-    if(!game||game.play_tier>2||!r.enabled||r.archived_at||!['daily','weekly'].includes(r.board)||(r.active_from&&r.active_from>date)||(r.active_until&&r.active_until<date))continue
-    const key=routineKey(r.board,r.game_key,r.task_key,date),optional=r.lane==='optional'
-    actions.push({id:key,title:r.title,domain:'游戏',period:r.board==='daily'?'daily':'weekly',required:isRequiredRoutineTier(game.play_tier)&&r.board==='daily'&&!optional,optional,done:done(key),game:r.game_key,tier:game.play_tier,lane:r.lane,keys:[key],url:r.url||undefined,note:r.note||undefined,links:taskLinks(r)})
+    if(!game||game.play_tier>3||!r.enabled||r.archived_at||!['daily','weekly'].includes(r.board)||(r.active_from&&r.active_from>date)||(r.active_until&&r.active_until<date))continue
+    const key=routineKey(r.board,r.game_key,r.task_key,date),optional=!routineRequired(game.play_tier,r.lane,routinePhaseKey(r.game_key,r.board,r.task_key),config.settings)
+    actions.push({id:key,title:r.title,domain:'游戏',period:r.board==='daily'?'daily':'weekly',required:r.board==='daily'&&!optional,optional,done:done(key),game:r.game_key,tier:game.play_tier,lane:r.lane,keys:[key],url:r.url||undefined,note:r.note||undefined,links:taskLinks(r)})
   }
   const jst=new Date(now+9*3600000).toISOString().slice(0,10)
   for(const o of ops){
@@ -72,7 +72,7 @@ export function projectOrbit(config:Config, execution:Execution, routines:Routin
     const completed=o.user_action==='DONE',skipped=o.user_action==='SKIP',fresh=(completed||skipped)&&!!o.archived_at&&Date.parse(o.archived_at)>=Date.parse(jst+'T00:00:00+09:00')
     if(o.archived_at&&!fresh)continue
     const timing=resolveOpsTiming(o,now,false),ready=timing.state as NonNullable<Action['opsReadyState']>,opsState=completed?'done':skipped?'skipped':ready
-    actions.push({id:o.id,title:o.task_name,domain:'游戏',period:'limited',required:false,optional:true,done:completed,skipped,game:game.game_key,tier:game.play_tier,note:({ready:'',done:'已完成 · ',skipped:'不做 · ',upcoming:'未开放 · ',verify:'待核验 · ',expired:'已过期 · '}[opsState])+formatOpsDeadline(timing.deadlineMs,timing.dateOnly)+timing.timeHint,url:o.source_url||undefined,openMs:timing.openMs,deadlineMs:timing.deadlineMs,deadlineDateOnly:timing.dateOnly,ops:o,opsState,opsReadyState:ready,disabled:!completed&&!skipped&&ready!=='ready'})
+    actions.push({id:o.id,title:o.task_name,domain:'游戏',period:'limited',required:false,optional:!(game.play_tier<=3&&config.settings?.phase_one_limited?.includes(o.id)),done:completed,skipped,game:game.game_key,tier:game.play_tier,note:({ready:'',done:'已完成 · ',skipped:'不做 · ',upcoming:'未开放 · ',verify:'待核验 · ',expired:'已过期 · '}[opsState])+formatOpsDeadline(timing.deadlineMs,timing.dateOnly)+timing.timeHint,url:o.source_url||undefined,openMs:timing.openMs,deadlineMs:timing.deadlineMs,deadlineDateOnly:timing.dateOnly,ops:o,opsState,opsReadyState:ready,disabled:!completed&&!skipped&&ready!=='ready'})
   }
   for(const a of actions)if(a.keys?.length){const stamp=(keys:string[])=>canonicalConfig(keys.map(key=>({key,value:done(key),meta:meta[key]??null})));a.stateStamp=stamp(a.keys);if(a.steps?.length)a.stepStamp=stamp([a.id,...a.steps.map(s=>s.key)])}
   return {actions,logs:(execution.time_logs||[]).filter(l=>!execution.time_logs_deleted?.[l.id]),refs:(config.refs||[]).filter(g=>g.enabled!==false),games:games.slice().sort((a,b)=>a.play_tier-b.play_tier||a.sort_order-b.sort_order),date,revision:execution.revision}
@@ -317,6 +317,7 @@ export async function saveGameTier(uid:string,baseline:GamePolicy,tier:number){
  const current=await loadGameConfig(uid)
  const match=current.policies.find(p=>p.game_key===baseline.game_key)
  if(!match||canonicalConfig(match)!==canonicalConfig(baseline))throw new Error('游戏分级已经变化，请重新读取')
+ const error=seatError(current.policies,baseline.game_key,tier);if(error)throw new Error(error)
  const change=policyChange(baseline,tier)
  const workspace=await rpc<Workspace>('get_taskring_workspace_head')
  if(!workspace||!Number.isSafeInteger(workspace.config_revision))throw new Error('共享配置不可用')

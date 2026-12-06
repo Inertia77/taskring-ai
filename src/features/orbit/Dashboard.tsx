@@ -23,7 +23,7 @@ export function Dashboard({data,today,now,onToday,onGame,onResources,onDomains}:
  <button className="or-command-meter" onClick={()=>onGame(t.id,'daily')} aria-label={t.label+(t.id===1?' 核心日常':t.id===2?' 次要日常':' 日常')}><b>{progress(t.stats.daily)}</b><i><em style={{width:(t.stats.daily.total?t.stats.daily.done/t.stats.daily.total*100:0)+'%'}}/></i></button>
  <button className="or-command-meter" onClick={()=>onGame(t.id,'weekly')} aria-label={t.label+' 周常'}><b>{progress(t.stats.weekly)}</b><i><em style={{width:(t.stats.weekly.total?t.stats.weekly.done/t.stats.weekly.total*100:0)+'%'}}/></i></button>
  <button className="or-command-limited" data-deadline-alert={t.stats.dueSoon.length>0||undefined} onClick={()=>onGame(t.id,'limited')} aria-label={t.label+' 限时'}><b>{t.stats.dueSoon.length}{t.stats.dueSoon.length>0&&<span className="or-deadline-count-label" aria-hidden="true"> 临期</span>}</b><small>{t.stats.limited} 可做{t.stats.blockedLimited>0?' · '+t.stats.blockedLimited+' 待就绪':''}</small></button></div>)}
- </div><p className="or-command-footnote">α/β 日常周常必做 · 限时优先显示7日临期 · — 无配置</p></section>
+ </div><p className="or-command-footnote">四席制 α ≤ 2 / β ≤ 2 · γ 仅指定维持必做 · 周常独立累计</p></section>
  <div className="or-command-shortcuts or-dual-shortcuts"><button onClick={onResources}><strong>▧ 资料库</strong><small>链接 / 参考</small></button><button onClick={onDomains}><strong>▦ 领域空间</strong><small>项目 / 管理</small></button></div>
  </section>
 }
