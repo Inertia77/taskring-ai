@@ -24,5 +24,5 @@ export function actionPriority(a:Action):'must'|'regular'|'optional'|'limited'|'
 }
 export function priorityLabel(a:Action){
  const priority=actionPriority(a)
- return priority==='must'?(a.core?'保底必做':'必做'):priority==='regular'?(a.domain==='游戏'&&a.tier===2?'次要必做':'常规'):priority==='optional'?'可选':priority==='limited'?'限时':priority==='blocked'?'未就绪':priority==='skipped'?'不做':'已完成'
+ return priority==='must'?'必做':priority==='regular'?'必做':priority==='optional'?'可选':priority==='limited'?'限时':priority==='blocked'?'未就绪':priority==='skipped'?'不做':'已完成'
 }
