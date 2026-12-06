@@ -64,7 +64,7 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
   const [receiptId,setReceiptId]=useState<string|null>(null)
   const [receiptHover,setReceiptHover]=useState(false)
   const [receiptFocus,setReceiptFocus]=useState(false)
-  const recordReceipt=(r:Receipt)=>{setRecent(old=>({owner:userId,rows:addReceipt(old.owner===userId?old.rows:demo?[]:readReceipts(userId),r)}));setReceiptId(r.id)}
+  const recordReceipt=(r:Receipt)=>{setRecent(old=>({owner:userId,rows:addReceipt(old.owner===userId?old.rows:demo?[]:readReceipts(userId),r)}));setReceiptId(r.id);setReceiptHover(false);setReceiptFocus(false)}
   useEffect(()=>{if(!demo&&recent.owner===userId)saveReceipts(userId,recent.rows)},[demo,userId,recent])
   const [undo,setUndo]=useState<{actions:Action[];value:boolean;date:string;outcome?:LimitedOutcome}|null>(null)
   const [notice,setNoticeText]=useState('')
@@ -188,14 +188,15 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
   const pendingReceipt=quickWrites[quickWrites.length-1]
   const showReceipt=!notice&&(!!pendingReceipt||!!receipt)&&page!=='history'&&editor===null
   const receiptRestore=receipt&&restoreTarget(receipt)
+  const receiptPending=!!pendingReceipt
   // Only confirmed action feedback expires; pending sync/errors and the persisted history remain intact.
   useEffect(()=>{
-    if(!receiptId||!showReceipt||pendingReceipt||receiptHover||receiptFocus)return
+    if(!receiptId||!showReceipt||receiptPending||receiptHover||receiptFocus)return
     const id=receiptId
     const timer=window.setTimeout(()=>{setReceiptId(current=>current===id?null:current);setUndo(null)},3000)
     return()=>window.clearTimeout(timer)
-  },[receiptId,showReceipt,!!pendingReceipt,receiptHover,receiptFocus])
-  useEffect(()=>{if(!showReceipt){setReceiptHover(false);setReceiptFocus(false)}},[showReceipt])
+  },[receiptId,showReceipt,receiptPending,receiptHover,receiptFocus])
+
   return <div className="or-app" data-orbit-surface={page}><header className="or-header"><div><small title={'应用版本 '+appRelease}>TASKRING // ORBIT 05</small><h1>{page==='orbit'?'星环指挥中心':page==='today'||page==='plan'?'个人行动':page==='games'?'游戏作战':page==='resources'?'资料库':page==='time'?'时间星环':page==='manage'?'任务管理':page==='projects'?'项目与单次任务':page==='config'?'配置工作台':page==='todayPlan'?'手动每日计划':page==='history'?'执行历史':page==='settings'?'系统设置':page==='gameConfig'?'游戏配置与备份':page==='create'?'新增行动':page==='newTask'?'新增单次任务':page==='newProject'?'新增项目':'领域空间'}</h1></div><div className="or-head-actions"><button onClick={()=>move('create',true)} disabled={busy||!demo&&!online}>＋ 新增</button>{!demo&&<button onClick={()=>void query.refetch()} disabled={query.isFetching||!online||busy}>刷新</button>}{demo?<a href={legacy('?orbit=1')}>连接账户</a>:<button onClick={()=>move('settings')} aria-label="系统设置" title={appUpdate?'有新版本，进入设置更新':'系统设置'}>{appUpdate?'更新':'设置'}</button>}</div></header>
     <div className="or-status" role="status">{demo?'演示模式 · 不连接数据库':!online?'离线 · '+(baseData?'本地快照':'无可用快照'):query.isError?'读取失败 · 请刷新':quickWrites.length?'同步中 · '+quickWrites.length+' 项':query.isFetching?'读取中':data?'已读取共享工作区':'连接工作区中'}<span className="or-status-tail">{data?.date||''} · JST</span></div>
     {page!=='time'&&<LedgerIndicator key={userId} uid={userId} demo={demo} onOpen={()=>move('time',true)}/>}
