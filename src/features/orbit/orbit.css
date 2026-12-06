@@ -470,3 +470,16 @@
 .or-recent-row strong{font-size:13px;overflow-wrap:anywhere}
 .or-recent-row small{font-size:11px;color:#9fb7ce;overflow-wrap:anywhere}
 .or-recent-row button{flex:none;min-height:44px}
+
+/* Reduced hierarchy: independent obligations and a compact three-column summary. */
+.or-app .or-ops-controls .or-ops-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+.or-app .or-ops-controls .or-ops-metrics>div{min-width:0}
+.or-app .or-ops-count-caption{white-space:normal;line-height:1.25}
+.or-app .or-event-state{display:inline-flex;align-items:center;border:1px solid #456078;border-radius:4px;font-size:10px;padding:0 4px;color:#b6cce0;line-height:1.35;margin-left:4px}
+.or-app .or-event-state[data-state=ready]{color:#9fe0ce;border-color:#48776e}
+.or-app .or-event-state[data-state=upcoming]{color:#e5c78e;border-color:#887447}
+.or-app .or-event-state[data-state=verify]{color:#c9b8f1;border-color:#77679f}
+.or-app .or-event-state[data-state=expired],.or-app .or-event-state[data-state=skipped]{color:#9db0c5}
+.or-app .or-event-state[data-state=done]{color:#9fe0ce}
+.or-app .or-ops-card .or-lane[data-state=blocked] h4{color:#d5c29c}
+.or-app .or-ops-card .or-lane[data-state=processed] h4{color:#a1b5c9}
