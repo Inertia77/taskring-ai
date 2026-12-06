@@ -3,12 +3,13 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { demoOrbit, businessDate, loadOrbit, writeOrbit, writeOrbitStep, stepChanges, saveOrbitTask, appendOrbitTime, changeOrbitTime, planTimeChange, buildTimeLog, saveOrbitConfigPatch, saveOrbitPhase, type Workspace, type TimeDraft, type TimeChange, type TaskDraft, type Action, type Domain, type OrbitData } from './orbitData'
 import {Dashboard} from './Dashboard'
+import {dashboardDecision} from './dashboardPhaseModel'
 import {StarDial} from './StarDial'
 import {dialProgress} from './starDialModel'
 import {DeadlineRadar} from './DeadlineRadar'
 import {DailyRingMoment} from './DailyRingMoment'
 import {PersonalOpsPanel} from './PersonalOpsPanel'
-import {personalActions,type PersonalPeriod} from './personalOpsModel'
+import type {PersonalPeriod} from './personalOpsModel'
 import {TaskDetails} from './TaskDetails'
 import {GuardedCheck} from './GuardedCheck'
 import {addReceipt,makeReceipt,readReceipts,saveReceipts,restoreReceipt,type Receipt} from './actionReceipts'
@@ -40,6 +41,7 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
   const appUpdate=useSyncExternalStore(subscribeAppUpdate,appUpdateAvailable,()=>false)
   const [page,setPage]=useState<OrbitPage>(()=>typeof window==='undefined'?'orbit':parseOrbitPage(window.location.hash))
   const [filter,setFilter]=useState<Domain|'全部'>('全部')
+  const [personalOptionalOnly,setPersonalOptionalOnly]=useState(false)
   const [prefs]=useState(()=>readDeckPrefs(userId,demo))
   const [tier,setTier]=useState(prefs.tier)
   const [gamePhase,setGamePhase]=useState<GamePhase>(demo?'tier':'required')
@@ -179,15 +181,16 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
   }
   const legacy=(path:string)=>import.meta.env.BASE_URL+path
   const radarItems=dueSoonActions(confirmed?.actions.filter(a=>a.domain==='游戏'&&a.tier!==undefined&&a.tier>=1&&a.tier<=4)||[],radarNow)
-  const urgent=radarItems.filter(a=>a.tier===1||a.tier===2)
+  const urgent=radarItems.filter(a=>!a.optional||a.tier===1||a.tier===2)
   const openRadar=()=>{const el=document.getElementById('or-deadline-radar');el?.focus({preventScroll:true});el?.scrollIntoView({block:'start',behavior:'instant'})}
   const fullRingEligible=!demo&&online&&query.isSuccess&&!query.isError&&!query.isFetching&&!busy&&!interrupted.length&&!!confirmed&&confirmed.date===businessDate()&&dialProgress(confirmed).complete&&!!data&&dialProgress(data).complete
   const openGame=(a:Action)=>{setGamePhase('tier');setTier(a.tier||1);setGameByTier(old=>({...old,[a.tier||1]:a.game||''}));setPeriod('limited');move('games',true)}
   const openDeadline=(a:Action)=>{openGame(a);setSearch(a.title)}
   const quickFleet=(t:number,period:DeckPeriod='daily')=>{setGamePhase('tier');setTier(t);setGameByTier(old=>({...old,[t]:''}));setPeriod(period);move('games',true)}
-  const openToday=(domain:Domain|'全部',p:PersonalPeriod='daily')=>{setFilter(domain);move(p==='weekly'?'plan':'today',true)}
+  const openToday=(domain:Domain|'全部',p:PersonalPeriod='daily',optionalOnly=false)=>{setPersonalOptionalOnly(optionalOnly);setFilter(domain);move(p==='weekly'?'plan':'today',true)}
+  const openPhaseGame=(phase:'required'|'free',period:DeckPeriod,t=1,game='')=>{setGamePhase(phase);setTier(t);setGameByTier(old=>({...old,[t]:game}));setPeriod(period);move('games',true)}
   const matchesSearch=(a:Action)=>!search.trim()||[a.title,a.note,...(a.links||[]).flatMap(l=>[l.label,l.url]),data?.games.find(g=>g.game_key===a.game)?.game_name,...(a.steps||[]).map(s=>s.title)].join(' ').toLowerCase().includes(search.trim().toLowerCase())
-  const todayActions=personalActions(confirmed?.actions||[],'daily')
+  const decision=confirmed?dashboardDecision(confirmed,radarNow):null
   const receipt=receipts.find(r=>r.id===receiptId)
   const pendingReceipt=quickWrites[quickWrites.length-1]
   const showReceipt=!notice&&(!!pendingReceipt||!!receipt)&&page!=='history'&&editor===null
@@ -219,14 +222,14 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
       <div className="or-command-hero-head"><small>ORBIT / 指挥台</small><button aria-label={compact?'展开星环':'收起星环'} onClick={()=>setCompact(!compact)}>{compact?'展开星环':'收起星环'}</button></div>
       <div className={'or-command-core or-hud-console'+(compact?'':' or-hud-console-expanded')}>
        <StarDial data={confirmed} compact={compact} uid={userId} demo={demo} pending={pending.length+quickWrites.length+interrupted.length} urgent={urgent.length} onDeadline={openRadar} onToday={openToday} onGame={quickFleet} onTime={()=>move('time',true)}/>
-       <div className="or-command-core-side"><button onClick={()=>openToday('全部')}><small>个人必做剩余</small><b>{todayActions.filter(a=>!a.optional&&!a.done).length}</b></button><button onClick={()=>openToday('全部')}><small>个人可选剩余</small><b>{todayActions.filter(a=>a.optional&&!a.done).length}</b></button><button onClick={openRadar} className="or-command-urgent"><small>7日临期</small><b>{urgent.length}</b></button></div>
+       {decision&&<div className="or-daily-decision" data-clear={decision.kind==='clear'||undefined}><small>今日执行建议</small><strong>{decision.kind==='urgent'?'先处理必要临期':decision.kind==='clear'?'今日必要日常完成':'继续必要作战'}</strong><p>{decision.kind==='urgent'?'有指定必要活动将在24小时内截止。':decision.kind==='clear'?'周常与指定限时仍独立安排；现在可自由选择。':'优先完成必要日常；周常按周期安排。'}</p><button onClick={()=>decision.kind==='urgent'?openDeadline(decision.urgent!):decision.kind==='personal'?openToday('全部'):decision.kind==='games'?openPhaseGame('required','daily'):openPhaseGame('free','daily')}>{decision.kind==='urgent'?'查看必要临期':decision.kind==='personal'?'查看个人行动':decision.kind==='games'?'进入必要作战':'进入自由巡游'} ›</button></div>}
       </div>
       {pending.length>0&&<small className="or-pending-text">{pending.length} 项待同步，未计入云端完成度</small>}
 
      </section>
-     <div className="or-queue or-dashboard-stack"><DeadlineRadar data={confirmed} items={radarItems} now={radarNow} onOpen={openDeadline}/><Dashboard now={radarNow} data={confirmed} today={todayActions} onToday={openToday} onGame={quickFleet} onResources={()=>move('resources',true)} onDomains={()=>move('domains',true)}/></div>
+     <div className="or-queue or-dashboard-stack"><DeadlineRadar data={confirmed} items={radarItems} now={radarNow} onOpen={openDeadline}/><Dashboard now={radarNow} data={confirmed} onToday={openToday} onGame={quickFleet} onPhaseGame={openPhaseGame}/></div>
     </>}
-    {(page==='today'||page==='plan')&&data&&confirmed&&<PersonalOpsPanel key={page} data={data} confirmed={confirmed} period={page==='plan'?'weekly':'daily'} domain={filter} onPeriod={p=>move(p==='weekly'?'plan':'today',true)} onDomain={setFilter} showDone={showDone} onShowDone={setShowDone} search={search} onSearch={setSearch} matches={matchesSearch} visible={visible} rows={rows}/>}
+    {(page==='today'||page==='plan')&&data&&confirmed&&<PersonalOpsPanel key={page} optionalOnly={personalOptionalOnly} onOptionalOnly={setPersonalOptionalOnly} data={data} confirmed={confirmed} period={page==='plan'?'weekly':'daily'} domain={filter} onPeriod={p=>move(p==='weekly'?'plan':'today',true)} onDomain={setFilter} showDone={showDone} onShowDone={setShowDone} search={search} onSearch={setSearch} matches={matchesSearch} visible={visible} rows={rows}/>}
     {page==='games'&&data&&confirmed&&<GameOpsPanel phase={gamePhase} onPhase={setGamePhase} now={radarNow} data={data} confirmed={confirmed} tier={tier} game={game} period={period} search={search} showDone={showDone} onTier={setTier} onGame={setGame} onPeriod={setPeriod} onSearch={setSearch} onShowDone={setShowDone} onConfig={()=>move('gameConfig')} matches={matchesSearch} visible={visible} canAct={canAct} apply={apply} rows={rows}/>}
     {page==='create'&&<section className="or-queue"><button onClick={()=>goBack('orbit')}>‹ 返回</button><div className="or-panel or-create-menu"><h2>选择新增类型</h2><button disabled={busy||!demo&&(!data?.workspace||!online)} onClick={()=>openEditor('new')}><strong>循环任务</strong><small>每日、指定星期、每周 · 与 Classic 共用</small></button><button disabled={!demo&&!online} onClick={()=>move('newTask',true)}><strong>单次任务</strong><small>期限、优先级、预计耗时 · 手动计划</small></button><button disabled={!demo&&!online} onClick={()=>move('newProject',true)}><strong>项目</strong><small>目标日期、关联任务、阶段管理</small></button><button onClick={()=>move('time',true)}><strong>时间记录</strong><small>开始计时或手动补记</small></button></div></section>}
     {page==='domains'&&<section className="or-queue or-domain-deck or-dual-domains">
