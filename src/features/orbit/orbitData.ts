@@ -4,7 +4,7 @@ import {resolveOpsTiming,formatOpsDeadline} from './opsTiming'
 import {limitedOutcome,limitedOutcomePatch,type LimitedOutcome} from './limitedOutcome'
 import {taskLinks,type TaskLink} from './taskDetailsModel'
 import { applyConfigPatch,canonicalConfig } from './configPatch'
-import {isRequiredRoutineTier,routineRequired,routinePhaseKey,seatError,type PhaseSettings,policyChange,routineChange,routineEqual,type GameConfig,type GamePolicy,type GameRoutine,type RoutineEdit} from './gameConfigModel'
+import {isRequiredRoutineTier,routineRequired,routinePhaseKey,seatError,phaseMembership,type PhaseSettings,policyChange,routineChange,routineEqual,type GameConfig,type GamePolicy,type GameRoutine,type RoutineEdit} from './gameConfigModel'
 
 export type Domain = '事务' | '成长' | '游戏' | '生活'
 type Meta = {value: string; updatedAt?: string; deviceId?: string; sequence?: {itemId: string; date: string}}
@@ -19,7 +19,7 @@ export type Workspace = {configuration:Config;config_revision:number}
 type Routine = {note?:string|null;game_key:string; board:string; task_key:string; title:string; enabled:boolean; lane:string; active_from:string|null; active_until:string|null; archived_at:string|null; sort_order:number; url:string|null}
 type Policy = {game_key:string;game_name:string;play_tier:number;sort_order:number}
 type Ops = {id:string;game:string;task_name:string;user_action:string;archived_at:string|null;updated_at:string;open_at:string|null;open_date:string|null;deadline_at:string|null;deadline_date:string|null;claim_end_at:string|null;gameplay_end_at:string|null;lifecycle_status:string;verification:string;source_url:string|null}
-export type Action = {id:string;title:string;domain:Domain;period:'daily'|'weekly'|'limited'|'sequence';required:boolean;optional:boolean;core?:boolean;important?:boolean;links?:TaskLink[];done:boolean;skipped?:boolean;game?:string;tier?:number;lane?:string;note?:string;url?:string;keys?:string[];sequence?:{itemId:string;date:string};ops?:Ops;planned?:boolean;planKey?:string;definitionId?:string;disabled?:boolean;stateStamp?:string;configRevision?:number;openMs?:number;deadlineMs?:number;deadlineDateOnly?:boolean;opsState?:'ready'|'upcoming'|'verify'|'expired'|'done'|'skipped';opsReadyState?:'ready'|'upcoming'|'verify'|'expired';steps?:{key:string;title:string;done:boolean;note?:string;url?:string;links?:TaskLink[]}[];stepStamp?:string}
+export type Action = {id:string;title:string;domain:Domain;period:'daily'|'weekly'|'limited'|'sequence';required:boolean;optional:boolean;phaseKey?:string;phaseKind?:'routine'|'limited';core?:boolean;important?:boolean;links?:TaskLink[];done:boolean;skipped?:boolean;game?:string;tier?:number;lane?:string;note?:string;url?:string;keys?:string[];sequence?:{itemId:string;date:string};ops?:Ops;planned?:boolean;planKey?:string;definitionId?:string;disabled?:boolean;stateStamp?:string;configRevision?:number;openMs?:number;deadlineMs?:number;deadlineDateOnly?:boolean;opsState?:'ready'|'upcoming'|'verify'|'expired'|'done'|'skipped';opsReadyState?:'ready'|'upcoming'|'verify'|'expired';steps?:{key:string;title:string;done:boolean;note?:string;url?:string;links?:TaskLink[]}[];stepStamp?:string}
 export type OrbitData = {actions:Action[];games:Policy[];date:string;revision:number;workspace?:Workspace;logs?:TimeLog[];refs?:RefGroup[]}
 const PREFIX='taskring_github_v2_'
 const aliases:Record<string,string>={ZZZ:'zzz',WUWA:'wuwa',NTE:'nte',HSR:'hsr',ONMYOJI:'onmyoji',ENF:'endfield',WWM:'wwm'}
@@ -63,7 +63,7 @@ export function projectOrbit(config:Config, execution:Execution, routines:Routin
     const game=games.find(g=>g.game_key===r.game_key)
     if(!game||game.play_tier>3||!r.enabled||r.archived_at||!['daily','weekly'].includes(r.board)||(r.active_from&&r.active_from>date)||(r.active_until&&r.active_until<date))continue
     const key=routineKey(r.board,r.game_key,r.task_key,date),optional=!routineRequired(game.play_tier,r.lane,routinePhaseKey(r.game_key,r.board,r.task_key),config.settings)
-    actions.push({id:key,title:r.title,domain:'游戏',period:r.board==='daily'?'daily':'weekly',required:r.board==='daily'&&!optional,optional,done:done(key),game:r.game_key,tier:game.play_tier,lane:r.lane,keys:[key],url:r.url||undefined,note:r.note||undefined,links:taskLinks(r)})
+    actions.push({id:key,title:r.title,domain:'游戏',period:r.board==='daily'?'daily':'weekly',required:r.board==='daily'&&!optional,optional,phaseKey:game.play_tier===3&&r.lane!=='optional'?routinePhaseKey(r.game_key,r.board,r.task_key):undefined,phaseKind:game.play_tier===3&&r.lane!=='optional'?'routine':undefined,done:done(key),game:r.game_key,tier:game.play_tier,lane:r.lane,keys:[key],url:r.url||undefined,note:r.note||undefined,links:taskLinks(r)})
   }
   const jst=new Date(now+9*3600000).toISOString().slice(0,10)
   for(const o of ops){
@@ -72,7 +72,7 @@ export function projectOrbit(config:Config, execution:Execution, routines:Routin
     const completed=o.user_action==='DONE',skipped=o.user_action==='SKIP',fresh=(completed||skipped)&&!!o.archived_at&&Date.parse(o.archived_at)>=Date.parse(jst+'T00:00:00+09:00')
     if(o.archived_at&&!fresh)continue
     const timing=resolveOpsTiming(o,now,false),ready=timing.state as NonNullable<Action['opsReadyState']>,opsState=completed?'done':skipped?'skipped':ready
-    actions.push({id:o.id,title:o.task_name,domain:'游戏',period:'limited',required:false,optional:!(game.play_tier<=3&&config.settings?.phase_one_limited?.includes(o.id)),done:completed,skipped,game:game.game_key,tier:game.play_tier,note:({ready:'',done:'已完成 · ',skipped:'不做 · ',upcoming:'未开放 · ',verify:'待核验 · ',expired:'已过期 · '}[opsState])+formatOpsDeadline(timing.deadlineMs,timing.dateOnly)+timing.timeHint,url:o.source_url||undefined,openMs:timing.openMs,deadlineMs:timing.deadlineMs,deadlineDateOnly:timing.dateOnly,ops:o,opsState,opsReadyState:ready,disabled:!completed&&!skipped&&ready!=='ready'})
+    actions.push({id:o.id,title:o.task_name,domain:'游戏',period:'limited',required:false,optional:!(game.play_tier<=3&&config.settings?.phase_one_limited?.includes(o.id)),phaseKey:game.play_tier<=3?o.id:undefined,phaseKind:game.play_tier<=3?'limited':undefined,done:completed,skipped,game:game.game_key,tier:game.play_tier,note:({ready:'',done:'已完成 · ',skipped:'不做 · ',upcoming:'未开放 · ',verify:'待核验 · ',expired:'已过期 · '}[opsState])+formatOpsDeadline(timing.deadlineMs,timing.dateOnly)+timing.timeHint,url:o.source_url||undefined,openMs:timing.openMs,deadlineMs:timing.deadlineMs,deadlineDateOnly:timing.dateOnly,ops:o,opsState,opsReadyState:ready,disabled:!completed&&!skipped&&ready!=='ready'})
   }
   for(const a of actions)if(a.keys?.length){const stamp=(keys:string[])=>canonicalConfig(keys.map(key=>({key,value:done(key),meta:meta[key]??null})));a.stateStamp=stamp(a.keys);if(a.steps?.length)a.stepStamp=stamp([a.id,...a.steps.map(s=>s.key)])}
   return {actions,logs:(execution.time_logs||[]).filter(l=>!execution.time_logs_deleted?.[l.id]),refs:(config.refs||[]).filter(g=>g.enabled!==false),games:games.slice().sort((a,b)=>a.play_tier-b.play_tier||a.sort_order-b.sort_order),date,revision:execution.revision}
@@ -109,6 +109,17 @@ export async function loadOrbit(uid:string):Promise<OrbitData>{
   const result=projectOrbit(head.configuration,state,routine.rows,pol.data as Policy[],ops)
   for(const a of result.actions)a.configRevision=head.config_revision
   return {...result,workspace:head}
+}
+export async function saveOrbitPhase(uid:string,baseline:Action,required:boolean){
+ if(!baseline.phaseKind||!baseline.phaseKey||baseline.configRevision===undefined)throw new Error('该任务不支持阶段调整')
+ const latest=await loadOrbit(uid),workspace=latest.workspace,current=latest.actions.find(a=>a.id===baseline.id)
+ if(!workspace||workspace.config_revision!==baseline.configRevision||!current||current.phaseKind!==baseline.phaseKind||current.phaseKey!==baseline.phaseKey||current.optional!==baseline.optional||current.done||current.skipped)throw new Error('任务或配置已变化，请刷新后重试')
+ const configuration={...workspace.configuration,settings:phaseMembership(workspace.configuration.settings,baseline.phaseKind,baseline.phaseKey,required)}
+ await owner(uid)
+ await rpc('save_taskring_workspace_config_compact',{p_expected_revision:workspace.config_revision,p_configuration:configuration,p_routine_revision:null,p_routine_changes:[],p_policy_changes:[],p_ops_changes:[]})
+ const verified=await loadOrbit(uid),saved=verified.actions.find(a=>a.id===baseline.id)
+ if(!saved||saved.optional===required)throw new Error('阶段写入未回读确认，请刷新')
+ return verified
 }
 export async function writeOrbit(uid:string,selected:Action[],value:boolean,date:string,outcome?:LimitedOutcome){
   await owner(uid)
