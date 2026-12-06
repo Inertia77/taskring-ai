@@ -27,6 +27,7 @@ export function ResourceLibrary({data}:{data?:OrbitData}){
  useEffect(()=>{
   const grid=gridRef.current
   if(!grid||typeof ResizeObserver==='undefined')return
+  grid.dataset.masonry='true'
   let frame=0
   const layout=()=>{
    const columns=window.getComputedStyle(grid).gridTemplateColumns.split(' ').length
@@ -42,7 +43,7 @@ export function ResourceLibrary({data}:{data?:OrbitData}){
   observer.observe(grid)
   for(const card of Array.from(grid.children))observer.observe(card)
   schedule()
-  return()=>{observer.disconnect();cancelAnimationFrame(frame)}
+  return()=>{observer.disconnect();cancelAnimationFrame(frame);delete grid.dataset.masonry}
  },[data,collapsed,query])
  const term=query.trim().toLowerCase()
  const groups=(data?.refs||[]).filter(g=>g.enabled!==false).map(g=>({...g,items:(g.items||[]).filter(i=>i.enabled!==false&&[g.title,i.title,i.note].join(' ').toLowerCase().includes(term))})).filter(g=>g.items.length)
