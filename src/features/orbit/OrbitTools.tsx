@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react'
+import {useLayoutEffect,useRef,useState} from 'react'
 import {type OrbitData,type TaskDraft,type Domain,type TimeChange} from './orbitData'
 import {TimeOrbit} from './TimeOrbit'
 type Props={mode:'editor'|'resources'|'time'|'manage';data?:OrbitData;busy:boolean;taskId?:string|null;onClose?:()=>void;onSave?:(draft:TaskDraft)=>void;onEdit?:(id:string)=>void;canEditTime?:boolean;onChangeLog?:(change:TimeChange)=>Promise<void>}
@@ -24,25 +24,24 @@ export function ResourceLibrary({data}:{data?:OrbitData}){
  const [collapsed,setCollapsed]=useState<Record<string,boolean>>({})
  const gridRef=useRef<HTMLDivElement>(null)
  // Measure each card independently; dense row spans allow later cards to fill earlier gaps.
- useEffect(()=>{
+ useLayoutEffect(()=>{
   const grid=gridRef.current
   if(!grid||typeof ResizeObserver==='undefined')return
   grid.dataset.masonry='true'
   let frame=0
   const layout=()=>{
    const columns=window.getComputedStyle(grid).gridTemplateColumns.split(' ').length
-   for(const card of Array.from(grid.children) as HTMLElement[]){
-    const height=card.getBoundingClientRect().height
-    const span=columns>1?String(Math.ceil((height+8)/4)):''
-    const value=span?'span '+span:''
-    if(card.style.gridRowEnd!==value)card.style.gridRowEnd=value
-   }
+   // Read all natural heights before writing spans, to avoid repeated layout.
+   const cards=Array.from(grid.children) as HTMLElement[]
+   const values=cards.map(card=>columns>1?'span '+Math.ceil((card.getBoundingClientRect().height+8)/4):'')
+   cards.forEach((card,i)=>{if(card.style.gridRowEnd!==values[i])card.style.gridRowEnd=values[i]})
   }
   const schedule=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(layout)}
   const observer=new ResizeObserver(schedule)
   observer.observe(grid)
   for(const card of Array.from(grid.children))observer.observe(card)
-  schedule()
+  // Recompute synchronously on expand/collapse and filtering, before painting.
+  layout()
   return()=>{observer.disconnect();cancelAnimationFrame(frame);delete grid.dataset.masonry}
  },[data,collapsed,query])
  const term=query.trim().toLowerCase()
