@@ -13,7 +13,8 @@ export function taskLinks(fields:LinkFields):TaskLink[]{
  return found
 }
 export function actionLinks(a:Pick<Action,'url'|'note'|'links'>){const all=[...(a.links||[]),...taskLinks(a)];const seen=new Set<string>();return all.flatMap(l=>{const url=safeTaskUrl(l.url);if(!url||seen.has(url))return [];seen.add(url);return [{...l,url}]})}
-export function actionPriority(a:Action):'must'|'regular'|'optional'|'limited'|'done'|'blocked'{
+export function actionPriority(a:Action):'must'|'regular'|'optional'|'limited'|'done'|'blocked'|'skipped'{
+ if(a.skipped)return 'skipped'
  if(a.done)return 'done'
  if(a.disabled)return 'blocked'
  if(a.period==='limited')return 'limited'
@@ -23,5 +24,5 @@ export function actionPriority(a:Action):'must'|'regular'|'optional'|'limited'|'
 }
 export function priorityLabel(a:Action){
  const priority=actionPriority(a)
- return priority==='must'?(a.core?'保底必做':'必做'):priority==='regular'?(a.domain==='游戏'&&a.tier===2?'次要必做':'常规'):priority==='optional'?'可选':priority==='limited'?'限时':priority==='blocked'?'未就绪':'已完成'
+ return priority==='must'?(a.core?'保底必做':'必做'):priority==='regular'?(a.domain==='游戏'&&a.tier===2?'次要必做':'常规'):priority==='optional'?'可选':priority==='limited'?'限时':priority==='blocked'?'未就绪':priority==='skipped'?'不做':'已完成'
 }
