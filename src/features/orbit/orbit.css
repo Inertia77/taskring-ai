@@ -676,3 +676,71 @@
 .or-app .or-chat-mini button{min-width:44px;color:#8ea9c2}.or-app .or-chat-mini button:hover,.or-app .or-chat-mini a:hover{background:#263c53;color:#e1ecf7}.or-app .or-chat-mini .or-chat-manage{font-size:19px}
 .or-app .or-chat-editor{max-width:480px;gap:9px}.or-chat-editor h2{font-size:17px}.or-chat-editor>small{font-size:11px;color:#adc2d7;line-height:1.4}.or-chat-edit-actions{display:flex;flex-wrap:wrap;align-items:center;gap:4px}.or-chat-edit-actions button:last-child{margin-left:auto;color:#ecd09a;border-color:#907b57}.or-chat-editor .or-ai-history{max-height:30vh;overflow:auto}.or-chat-editor .or-ai-history-row{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
 @media(max-width:480px){.or-app .or-personal-ops .or-task-wrap:has(>.or-task-resources[data-compact=true]):has(.or-chat-mini){display:block}.or-app .or-personal-ops .or-task-wrap:has(.or-chat-mini)>.or-task-resources{max-width:none;margin-left:29px}.or-app .or-chat-mini a{min-width:42px}}
+
+/* Unified routine card: resources never add a second row when closed. */
+.or-app .or-task-wrap[data-uniform=true]{display:block;min-height:66px;padding:0 5px 0 6px;align-self:start}
+.or-app .or-task-wrap[data-uniform=true]>.or-task{height:64px;min-height:64px;gap:2px;align-items:center}
+.or-app .or-task-wrap[data-uniform=true]>.or-task>.or-task-copy{gap:2px;min-width:0;padding:3px 0}
+.or-app .or-task-wrap[data-uniform=true]>.or-task>.or-task-copy>strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:13px;line-height:16px}
+.or-app .or-task-wrap[data-uniform=true]>.or-task>.or-task-copy>small{line-height:12px;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.or-app .or-task-wrap[data-uniform=true]>.or-task>.or-task-copy:has(.or-step-summary)>strong{-webkit-line-clamp:1}
+.or-app .or-task-inline-tools{display:flex;flex:0 0 auto;align-items:center}
+.or-app .or-task-inline-tools button,.or-app .or-task-inline-tools a{width:44px;min-width:44px;height:44px;padding:0;border:0;box-shadow:none;background:transparent;color:#9bb7d1}
+.or-app .or-task-inline-tools button:hover,.or-app .or-task-inline-tools a:hover{background:#263c53;color:#e2edf8}
+.or-app .or-task-detail-dialog{width:min(100%,660px);max-height:85dvh;overflow:auto;gap:8px}
+.or-task-detail-dialog h2{font-size:16px;overflow-wrap:anywhere}
+.or-task-detail-dialog .or-section-head{align-items:flex-start}.or-task-detail-dialog .or-section-head button{flex:none}
+.or-task-detail-dialog .or-note-text{font-size:13px;line-height:1.65}
+.or-task-detail-dialog .or-task-links{gap:5px}.or-detail-copy{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.or-app .or-daily-bundle-main{min-height:64px}
+@media(max-width:380px){.or-app .or-task-wrap[data-uniform=true]>.or-task{gap:0}.or-app .or-chat-mini a{font-size:10px;padding:0 2px}.or-app .or-task-wrap[data-uniform=true] .or-task-copy>strong{font-size:12px}}
+
+/* Shared compact card scale across the Orbit surfaces. */
+.or-app{--or-card-height:66px;--or-card-body:64px}
+.or-app .or-task-wrap[data-uniform=true]{min-height:var(--or-card-height)}
+.or-app .or-task-wrap[data-uniform=true]>.or-task{height:var(--or-card-body);min-height:var(--or-card-body)}
+.or-app .or-task-wrap[data-limited=true] .or-task-copy>strong{-webkit-line-clamp:1}
+.or-app .or-task-wrap[data-limited=true] .or-task-copy>.or-deadline-task-tag{font-size:10px;line-height:12px;padding:0 3px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.or-app .or-task-wrap[data-limited=true] .or-task-copy>.or-task-meta{display:flex;align-items:center;gap:3px}
+.or-app .or-task-wrap[data-limited=true] .or-event-state{flex:none;white-space:nowrap}
+.or-app .or-inline-skip{margin:0;flex:0 0 44px;min-width:44px}
+.or-app .or-inline-skip .or-guarded-check{display:flex;flex-direction:column;justify-content:center;gap:2px;width:44px;padding:0;font-size:10px}
+.or-app .or-inline-skip .or-guarded-check span{display:block}
+.or-app .or-child-wrap>.or-child{min-height:var(--or-card-body);height:var(--or-card-body);display:flex;align-items:center;gap:4px}
+.or-app .or-child-wrap>.or-child>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
+.or-app .or-daily-bundle-main{height:var(--or-card-body);min-height:var(--or-card-body)}
+.or-app .or-resource-item{height:var(--or-card-height);min-height:var(--or-card-height)}
+.or-app .or-resource-label strong,.or-app .or-resource-label small{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;-webkit-line-clamp:2;line-height:14px}
+.or-app .or-resource-label:has(small) strong{-webkit-line-clamp:1}
+.or-app .or-resource-heading{height:44px}
+.or-app .or-resource-heading>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.or-app .or-module-tile{height:var(--or-card-height);min-height:var(--or-card-height)}
+.or-app .or-module-tile strong,.or-app .or-module-tile small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.or-app .or-module-tile small{-webkit-line-clamp:1}
+.or-app .or-management-row{min-height:var(--or-card-height)}
+.or-app .or-management-row>span{min-width:0}
+.or-app .or-management-row>span>strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+@media(max-width:600px){.or-app .or-ops-v2{gap:4px}.or-app .or-ops-controls{gap:3px;padding-block:4px}.or-app .or-daily-game-card>.or-ops-card-head{padding-block:0}}
+
+.or-app .or-resource-tile{display:flex;align-items:center;min-width:0;height:var(--or-card-height);border:1px solid #466079;border-radius:5px;background:#22374c}
+.or-app .or-resource-tile>.or-resource-item{flex:1;min-width:0;border:0;background:transparent;height:100%;min-height:0;justify-content:space-between}
+.or-app .or-resource-tile>.or-resource-detail{flex:0 0 44px;width:44px;min-height:44px;padding:0;border:0;background:transparent;color:#a9c6e1;font-size:18px;box-shadow:none}
+.or-app .or-resource-tile>.or-resource-detail:hover{background:#2d465e}
+.or-app .or-task-wrap[data-limited=true] .or-task-meta>.or-priority-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Management cards have their own common scale: metadata and edit controls remain visible. */
+.or-native .or-project-workbench .management-card{display:flex;flex-direction:column;min-height:196px;gap:4px}
+.or-native .or-project-workbench .management-card:not(:has(.management-description[open])){height:196px}
+.or-native .or-project-workbench .management-card-heading{min-height:48px;flex:0 0 auto;align-items:flex-start}
+.or-native .or-project-workbench .management-card-heading>div:first-child{min-width:0;flex:1}
+.or-native .or-project-workbench .management-card-heading h3{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.or-native .or-project-workbench .management-card-heading p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.or-native .or-project-workbench .management-card>.metadata-row{min-height:20px}
+.or-native .or-project-workbench .management-card>.card-actions{margin-top:auto}
+.or-native .or-project-workbench .management-card>.management-history-note:last-child{margin-top:auto}
+.or-native .or-project-workbench .management-card:has(.management-description[open]){height:auto}
+.or-native .or-project-workbench .management-card:not(:has(.management-description[open]))>.management-description{margin:0}
+.or-app .or-management-row{height:var(--or-card-height)}
+.or-app .or-management-row>span>small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.or-app .or-telemetry-planet-name{height:96px;min-height:96px}
+.or-app .or-telemetry-planet-name strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.15}

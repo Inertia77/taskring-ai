@@ -1,4 +1,5 @@
 import {useState} from 'react'
+import {createPortal} from 'react-dom'
 import {validAiChatUrl,type OrbitData,type TaskDraft,type Domain,type TimeChange} from './orbitData'
 import {safeTaskUrl} from './taskDetailsModel'
 import {MasonryGrid} from './MasonryGrid'
@@ -31,6 +32,7 @@ export function OrbitTools(props:Props){
 /** Whole-row links keep the complete title and note readable without redundant open buttons. */
 export function ResourceLibrary({data}:{data?:OrbitData}){
  const [query,setQuery]=useState('')
+ const [detail,setDetail]=useState<{title:string;note?:string;url?:string}|null>(null)
  const [collapsed,setCollapsed]=useState<Record<string,boolean>>({})
  const term=query.trim().toLowerCase()
  const groups=(data?.refs||[]).filter(g=>g.enabled!==false).map(g=>({...g,items:(g.items||[]).filter(i=>i.enabled!==false&&[g.title,i.title,i.note].join(' ').toLowerCase().includes(term))})).filter(g=>g.items.length)
@@ -47,9 +49,10 @@ export function ResourceLibrary({data}:{data?:OrbitData}){
     <h2><button className="or-resource-heading" aria-expanded={open} aria-disabled={!!term} onClick={()=>{if(!term)setCollapsed(old=>({...old,[g.id]:open}))}}><span>{g.title}</span><small>{g.items.length}</small><span aria-hidden="true">{open?'▾':'▸'}</span></button></h2>
     {open&&<div className="or-resource-items">{g.items.map(i=>{
      const body=<><span className="or-resource-label"><strong>{i.title}</strong>{i.note&&<small>{i.note}</small>}</span><span className="or-resource-arrow" aria-hidden="true">{i.url&&/^https?:\/\//i.test(i.url)?'↗':'·'}</span></>
-     return i.url&&/^https?:\/\//i.test(i.url)?<a className="or-resource-item" key={i.id} href={i.url} target="_blank" rel="noopener noreferrer">{body}</a>:<div className="or-resource-item or-resource-static" key={i.id}>{body}</div>
+     return <div className="or-resource-tile" key={i.id}>{i.url&&/^https?:\/\//i.test(i.url)?<a className="or-resource-item" href={i.url} title={i.title} target="_blank" rel="noopener noreferrer">{body}</a>:<button type="button" className="or-resource-item or-resource-static" title={i.title} onClick={()=>setDetail(i)}>{body}</button>}{(i.note||i.title.length>16)&&<button type="button" className="or-resource-detail" aria-label={'查看资料详情：'+i.title} title="完整资料说明" onClick={()=>setDetail(i)}>⋯</button>}</div>
     })}</div>}
    </section>
   })}</MasonryGrid>
+  {detail&&createPortal(<div className="or-modal or-task-detail-modal" role="presentation" onKeyDown={e=>{if(e.key==='Escape')setDetail(null)}}><section className="or-panel or-editor or-task-detail-dialog" role="dialog" aria-modal="true" aria-label={'资料详情：'+detail.title}><div className="or-section-head"><h2>{detail.title}</h2><button autoFocus type="button" onClick={()=>setDetail(null)}>关闭</button></div>{detail.note&&<div className="or-note-text">{detail.note}</div>}{detail.url&&safeTaskUrl(detail.url)&&<a href={safeTaskUrl(detail.url)!} target="_blank" rel="noopener noreferrer">打开资料 ↗</a>}</section></div>,document.querySelector('.or-app')||document.body)}
  </section>
 }
