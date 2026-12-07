@@ -178,6 +178,9 @@ try{
    const vw=await page.evaluate(()=>window.innerWidth)
    assert.ok(near(hero.y,radar.y),name+' top edges mismatch')
    assert.ok(near(radar.x,one.x)&&near(right(radar),right(one)),name+' upper right edges mismatch')
+   const radarFoot=await page.locator('.or-deadline-radar .or-command-footnote').boundingBox()
+   assert.ok(bottom(radar)-bottom(radarFoot)<=16,name+' excess empty radar height: '+(bottom(radar)-bottom(radarFoot)))
+   assert.ok(near(one.y,bottom(radar)+10),name+' empty grid gap after deadline radar: '+(one.y-bottom(radar)))
    const left=hero.x,far=right(one),ratio=hero.width/(far-left)
    assert.ok(ratio>=.37&&ratio<=.43,name+' unbalanced command center: '+ratio)
    assert.ok(near(two.y,three.y)&&near(bottom(two),bottom(three))&&near(two.width,three.width),name+' phases II/III must share a row')
@@ -563,6 +566,35 @@ try{
   await checkLayout()
   await checkLayout()
   await page.screenshot({path:'orbit-browser-results/'+name+'-resources.png'})
+  if(width>=1200){
+   // Clear all real demo alerts through the normal UI. No production data is used.
+   await page.getByRole('button',{name:'星环',exact:true}).click()
+   const alertRows=page.locator('.or-deadline-radar .or-deadline-row')
+   for(let i=0;i<12&&await alertRows.count();i++){
+    await alertRows.first().click()
+    const card=page.locator('.or-task-wrap[data-deadline-alert=true]')
+    assert.equal(await card.count(),1)
+    await card.getByRole('checkbox',{name:'不做',exact:true}).click()
+    await page.getByRole('button',{name:'星环',exact:true}).click()
+   }
+   assert.equal(await alertRows.count(),0)
+   assert.ok(await page.locator('.or-deadline-empty').isVisible())
+   if(await page.getByRole('button',{name:'收起星环',exact:true}).count())await page.getByRole('button',{name:'收起星环',exact:true}).click()
+   const assertEmptyRadar=async(expanded)=>{
+    await checkSharedGrid(expanded)
+    const b=await page.locator('.or-deadline-radar').boundingBox()
+    assert.ok(b.height<=190,name+' empty radar should not grow: '+b.height)
+   }
+   await assertEmptyRadar(false)
+   await page.screenshot({path:'orbit-browser-results/desktop-empty-radar-compact.png',fullPage:true})
+   await page.getByRole('button',{name:'展开星环',exact:true}).click()
+   await assertEmptyRadar(true)
+   await page.screenshot({path:'orbit-browser-results/desktop-empty-radar-expanded.png',fullPage:true})
+   await page.setViewportSize({width:1024,height:768})
+   await assertEmptyRadar(true)
+   await page.getByRole('button',{name:'收起星环',exact:true}).click()
+   await assertEmptyRadar(false)
+  }
   assert.deepEqual(errors,[])
   await context.close()
  }
