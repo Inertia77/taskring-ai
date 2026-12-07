@@ -18,7 +18,7 @@ const config:Config={tasks:[
 ]}
 const mondayKey='taskring_github_v2_2026-12-07_mail_d1'
 function view(now:number,checked=false){
- const state_meta=checked?{[mondayKey]:{value:'1'}}:{}
+ const state_meta:Record<string,{value:string}>=checked?{[mondayKey]:{value:'1'}}:{}
  const data=projectOrbit(config,{revision:1,state_meta},[],[],[],now)
  return {...data,workspace:{configuration:config,config_revision:1}}
 }
