@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import {afterEach,describe,expect,it,vi} from 'vitest'
-import {cleanup,fireEvent,render,screen,within} from '@testing-library/react'
+import {cleanup,fireEvent,render,screen,waitFor,within} from '@testing-library/react'
 import {projectOrbit,type Config} from './orbitData'
 import {phaseProgress,dashboardDecision} from './dashboardPhaseModel'
 import {dialProgress} from './starDialModel'
@@ -22,7 +22,7 @@ function view(now:number,checked=false){
  const data=projectOrbit(config,{revision:1,state_meta},[],[],[],now)
  return {...data,workspace:{configuration:config,config_revision:1}}
 }
-afterEach(cleanup)
+afterEach(()=>{cleanup();vi.unstubAllGlobals()})
 describe('independent AI collaboration',()=>{
  it('uses independent weekday keys and does not mark Friday done when Monday is done',()=>{
   const mon=view(monday,true),fri=view(friday,true)
@@ -41,7 +41,7 @@ describe('independent AI collaboration',()=>{
   expect(intelligence(data,monday).remaining).toBe(1)
   expect(dashboardDecision(data,monday).personal).toBe(1)
  })
- it('allows direct completion and keeps completed review links without a prompt button',()=>{
+ it('allows direct completion and keeps compact completed review links and full prompt copy',async()=>{
   const toggle=vi.fn()
   const props={now:monday,onToday:vi.fn(),onPhaseGame:vi.fn(),onGame:vi.fn(),canAiAct:()=>true,onAiToggle:toggle}
   const {rerender}=render(<Dashboard data={view(monday)} {...props}/>)
@@ -54,7 +54,12 @@ describe('independent AI collaboration',()=>{
   expect(panel().getByText('全部完成 · 1/1')).toBeTruthy()
   expect(panel().getByRole('link',{name:/打开 Chat/})).toBeTruthy()
   expect(panel().getByRole('link',{name:/查看归档/})).toBeTruthy()
-  expect(panel().queryByRole('button',{name:'复制完整 Prompt'})).toBeNull()
+  const writeText=vi.fn().mockResolvedValue(undefined)
+  vi.stubGlobal('navigator',{clipboard:{writeText}})
+  fireEvent.click(panel().getByRole('button',{name:'复制完整 Prompt'}))
+  await waitFor(()=>expect(writeText).toHaveBeenCalledWith('Complete mail review'))
+  await waitFor(()=>expect(panel().getByText('✓ 已复制')).toBeTruthy())
+  expect(toggle).toHaveBeenCalledTimes(1)
   expect((panel().getByRole('checkbox') as HTMLInputElement).checked).toBe(true)
  })
 })
