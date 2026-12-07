@@ -153,7 +153,19 @@ try{
   assert.equal(await page.locator('.or-intelligence').getByText('计时',{exact:true}).count(),0)
   assert.ok(await page.locator('.or-intel-stellar-row').isVisible())
   await checkLayout()
-  assert.equal(await page.getByRole('region',{name:'第三阶段 限时周期'}).getByRole('region',{name:'七日星轨'}).count(),1)
+  assert.equal(await page.locator('.or-telemetry-dashboard > .or-deadline-radar').count(),1)
+  const phases=page.locator('.or-telemetry-dashboard > .or-telemetry-panel:not([data-dashboard-ai])')
+  assert.deepEqual(await phases.evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-phase'))),['required','free','limited'])
+  const assertPhaseAlignment=async()=>{
+   const [one,two,three]=await phases.evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().toJSON()))
+   assert.ok(two.top>=one.bottom-1&&three.top>=one.bottom-1,name+' incorrect phase order')
+   if(Math.abs(two.top-three.top)<=1){
+    assert.ok(two.right<=three.left+1&&Math.abs(two.width-three.width)<=1&&Math.abs(two.bottom-three.bottom)<=1,name+' phase II/III edges misaligned')
+    const footers=await phases.evaluateAll(nodes=>nodes.slice(1).map(n=>n.querySelector('.or-telemetry-fleet-link').getBoundingClientRect().toJSON()))
+    assert.ok(Math.abs(footers[0].top-footers[1].top)<=1&&Math.abs(footers[0].bottom-footers[1].bottom)<=1,name+' phase footer alignment drift')
+   }else assert.ok(three.top>=two.bottom-1&&Math.abs(one.left-two.left)<=1&&Math.abs(two.left-three.left)<=1&&Math.abs(two.width-three.width)<=1,name+' stacked phase edges misaligned')
+  }
+  await assertPhaseAlignment()
   assert.equal(await page.locator('.or-intel-orbit ellipse').count(),2)
   assert.ok(await page.locator('.or-intel-core').isVisible())
   assert.ok(await page.locator('.or-intel-beam').isVisible())
@@ -166,6 +178,7 @@ try{
     const dial=await page.locator('.or-hud-svg').boundingBox()
     assert.ok(dial.height>=340,name+' expanded star dial undersized')
     await checkLayout()
+    await assertPhaseAlignment()
    }
    await checkCommandRatio()
    await page.setViewportSize({width:1024,height:768})
