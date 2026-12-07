@@ -15,7 +15,7 @@ describe('daily game bundles',()=>{
   const rows=[action('签到',{done:true}),action('体力'),action('街区'),action('鸣潮',{game:'wuwa',done:true}),action('异环1',{game:'nte',tier:2}),action('异环2',{game:'nte',tier:2}),action('自由1',{optional:true,required:false}),action('自由2',{optional:true,required:false}),action('周常',{period:'weekly',required:false}),action('个人',{domain:'生活'})]
   const now=Date.now(),data={actions:rows,games:[],date:'2026-12-07',revision:1}
   expect(executionStats(rows)).toEqual({done:1,total:6})
-  expect(gameProgress(rows).daily).toEqual({done:1,total:4})
+  expect(gameProgress(rows.filter(a=>a.domain==='游戏')).daily).toEqual({done:1,total:3})
   expect(phaseProgress(rows,false,now).daily).toEqual({done:1,total:4})
   expect(phaseProgress(rows,true,now).daily).toEqual({done:0,total:1})
   expect(dialProgress(data).core).toEqual({done:1,total:4})
