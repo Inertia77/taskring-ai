@@ -803,7 +803,7 @@
    In the expanded state the entire intelligence console aligns with the phase band.
    AI collaboration is a common full-width footer in both states. */
 @media(min-width:850px){
- .or-app .or-main.or-command-center:has(.or-hud-dial){grid-template-columns:minmax(0,4fr) minmax(0,1fr) minmax(0,5fr);grid-template-rows:auto auto auto auto;gap:10px;align-items:stretch;align-content:start}
+ .or-app .or-main.or-command-center:has(.or-hud-dial){grid-template-columns:minmax(0,4fr) minmax(0,1fr) minmax(0,5fr);grid-template-rows:min-content auto auto auto;gap:10px;align-items:stretch;align-content:start}
  .or-app .or-command-center>.or-dashboard-stack,.or-app .or-command-center .or-telemetry-dashboard{display:contents;container-type:normal}
  .or-app .or-command-center>.or-command-hero{grid-column:1;grid-row:1/3;align-self:stretch;display:grid;grid-template-rows:44px minmax(0,1fr) auto;align-content:stretch;gap:5px}
  .or-command-center .or-command-hero-head{height:44px;min-height:44px}
@@ -833,10 +833,19 @@
  .or-command-center .or-telemetry-dashboard>.or-deadline-radar .or-deadline-bands{align-self:start}
  .or-command-center .or-telemetry-dashboard>.or-deadline-radar .or-command-footnote{align-self:end}
 }
-@media(min-width:1100px){
+@media(min-width:1000px){
  .or-app .or-main.or-command-center[data-orbit-expanded=true]:has(.or-hud-dial){grid-template-columns:minmax(0,40fr) minmax(0,30fr) minmax(0,30fr)}
  .or-app .or-command-center[data-orbit-expanded=true]>.or-command-hero{grid-row:1/4}
  .or-command-center[data-orbit-expanded=true] .or-telemetry-dashboard>.or-telemetry-panel[data-phase=free]:not([data-dashboard-ai]){grid-column:2}
  .or-command-center[data-orbit-expanded=true] .or-telemetry-dashboard>.or-telemetry-panel[data-phase=limited]{grid-column:3}
  .or-command-center[data-orbit-expanded=true] .or-telemetry-dashboard>.or-deadline-radar{align-content:stretch;grid-template-rows:auto auto minmax(0,1fr) auto}
+}
+
+@media(min-width:850px){
+ .or-app[data-orbit-surface=orbit]>.or-header,.or-app[data-orbit-surface=orbit]>.or-status{max-width:1420px;padding-inline:16px}
+ .or-command-center .or-telemetry-dashboard>.or-telemetry-panel[data-dashboard-ai=true]{grid-template-rows:auto auto auto}
+ .or-command-center .or-telemetry-dashboard>.or-telemetry-panel[data-phase=required] .or-telemetry-track-head{min-height:28px}
+}
+@media(min-width:850px) and (max-width:1049px){
+ .or-app[data-orbit-surface=orbit]>.or-header,.or-app[data-orbit-surface=orbit]>.or-status{padding-inline:10px}
 }
