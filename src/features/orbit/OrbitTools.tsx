@@ -1,6 +1,7 @@
-import {useLayoutEffect,useRef,useState} from 'react'
+import {useState} from 'react'
 import {validAiChatUrl,type OrbitData,type TaskDraft,type Domain,type TimeChange} from './orbitData'
 import {safeTaskUrl} from './taskDetailsModel'
+import {MasonryGrid} from './MasonryGrid'
 import {TimeOrbit} from './TimeOrbit'
 type Props={mode:'editor'|'resources'|'time'|'manage';data?:OrbitData;busy:boolean;taskId?:string|null;onClose?:()=>void;onSave?:(draft:TaskDraft)=>void;onEdit?:(id:string)=>void;canEditTime?:boolean;onChangeLog?:(change:TimeChange)=>Promise<void>}
 export function OrbitTools(props:Props){
@@ -30,28 +31,6 @@ export function OrbitTools(props:Props){
 export function ResourceLibrary({data}:{data?:OrbitData}){
  const [query,setQuery]=useState('')
  const [collapsed,setCollapsed]=useState<Record<string,boolean>>({})
- const gridRef=useRef<HTMLDivElement>(null)
- // Measure each card independently; dense row spans allow later cards to fill earlier gaps.
- useLayoutEffect(()=>{
-  const grid=gridRef.current
-  if(!grid||typeof ResizeObserver==='undefined')return
-  grid.dataset.masonry='true'
-  let frame=0
-  const layout=()=>{
-   const columns=window.getComputedStyle(grid).gridTemplateColumns.split(' ').length
-   // Read all natural heights before writing spans, to avoid repeated layout.
-   const cards=Array.from(grid.children) as HTMLElement[]
-   const values=cards.map(card=>columns>1?'span '+Math.ceil((card.getBoundingClientRect().height+8)/4):'')
-   cards.forEach((card,i)=>{if(card.style.gridRowEnd!==values[i])card.style.gridRowEnd=values[i]})
-  }
-  const schedule=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(layout)}
-  const observer=new ResizeObserver(schedule)
-  observer.observe(grid)
-  for(const card of Array.from(grid.children))observer.observe(card)
-  // Recompute synchronously on expand/collapse and filtering, before painting.
-  layout()
-  return()=>{observer.disconnect();cancelAnimationFrame(frame);delete grid.dataset.masonry}
- },[data,collapsed,query])
  const term=query.trim().toLowerCase()
  const groups=(data?.refs||[]).filter(g=>g.enabled!==false).map(g=>({...g,items:(g.items||[]).filter(i=>i.enabled!==false&&[g.title,i.title,i.note].join(' ').toLowerCase().includes(term))})).filter(g=>g.items.length)
  const count=groups.reduce((sum,g)=>sum+g.items.length,0)
@@ -61,7 +40,7 @@ export function ResourceLibrary({data}:{data?:OrbitData}){
  return <section className="or-resource-library" aria-label="资料目录">
   <div className="or-resource-search"><input className="or-field" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="搜索资料、分类、备注" aria-label="搜索资料"/><div className="or-resource-controls"><span aria-live="polite">{groups.length} 类 · {count} 项</span><div className="or-resource-bulk" role="group" aria-label="资料分类批量操作"><button type="button" disabled={!!term||!groups.length||allExpanded} onClick={()=>setAll(false)}><span aria-hidden="true">⊞</span> 全部展开</button><button type="button" disabled={!!term||!groups.length||allCollapsed} onClick={()=>setAll(true)}><span aria-hidden="true">⊟</span> 全部收起</button></div></div></div>{term&&<small className="or-resource-search-hint">搜索结果自动展开；清除搜索后恢复原折叠状态。</small>}
   {!groups.length&&<p className="or-panel or-muted">{term?'没有匹配资料':data?'暂无资料':'正在读取资料'}</p>}
-  <div className="or-resource-grid" ref={gridRef}>{groups.map(g=>{
+  <MasonryGrid className="or-resource-grid">{groups.map(g=>{
    const open=!!term||!collapsed[g.id]
    return <section className="or-panel or-resource-card" key={g.id}>
     <h2><button className="or-resource-heading" aria-expanded={open} aria-disabled={!!term} onClick={()=>{if(!term)setCollapsed(old=>({...old,[g.id]:open}))}}><span>{g.title}</span><small>{g.items.length}</small><span aria-hidden="true">{open?'▾':'▸'}</span></button></h2>
@@ -70,6 +49,6 @@ export function ResourceLibrary({data}:{data?:OrbitData}){
      return i.url&&/^https?:\/\//i.test(i.url)?<a className="or-resource-item" key={i.id} href={i.url} target="_blank" rel="noopener noreferrer">{body}</a>:<div className="or-resource-item or-resource-static" key={i.id}>{body}</div>
     })}</div>}
    </section>
-  })}</div>
+  })}</MasonryGrid>
  </section>
 }
