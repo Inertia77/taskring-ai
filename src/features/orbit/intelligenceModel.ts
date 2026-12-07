@@ -3,6 +3,7 @@ import {inDashboard,phaseProgress} from './dashboardPhaseModel'
 export type Focus={key:string;label:string;color:string;count:number;domain:Domain;tier?:number}
 const domains=[{key:'事务',color:'#82c9ff'},{key:'成长',color:'#baa5fc'},{key:'生活',color:'#72dbbc'}] as const
 const tiers=[{tier:1,label:'α 核心',color:'#e9ca89'},{tier:2,label:'β 伴随',color:'#b7a1ef'},{tier:3,label:'γ 专项',color:'#87b8e9'},{tier:4,label:'δ 观测',color:'#75cdb4'}]
+const actionOrder=['事务','生活','成长','1','2','3','4']
 export function intelligence(data:OrbitData,now:number){
  const rows=data.actions.filter(a=>inDashboard(a)&&!a.optional&&a.period!=='limited')
  const daily=rows.filter(a=>a.required&&(a.period==='daily'||a.period==='sequence'))
@@ -22,7 +23,8 @@ export function intelligence(data:OrbitData,now:number){
  const complete=daily.length>0&&pending.length===0
  const allClear=pending.length===0&&personal.weekly+games.weekly===0
  const steps:({kind:'daily';focus:Focus}|{kind:'weekly';game:boolean;count:number}|{kind:'free'})[]=[]
- for(const f of focus)steps.push({kind:'daily',focus:f})
+ // Concentration measures workload; navigation follows the user's fixed priority.
+ for(const f of focus.slice().sort((a,b)=>actionOrder.indexOf(a.key)-actionOrder.indexOf(b.key)))steps.push({kind:'daily',focus:f})
  const weeks=()=>{if(personal.weekly)steps.push({kind:'weekly',game:false,count:personal.weekly});if(games.weekly)steps.push({kind:'weekly',game:true,count:games.weekly})}
  weeks()
  steps.push({kind:'free'})
