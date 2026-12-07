@@ -102,7 +102,7 @@ try{
   const wings=await page.locator('.or-telemetry-wing').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height}}))
   assert.equal(wings.length,2)
   assert.ok(Math.abs(wings[0].y-wings[1].y)<=1&&wings[0].x+wings[0].width<=wings[1].x+1,name+' telemetry wings not side by side')
-  const dashboardHeight=await page.locator('.or-telemetry-dashboard').boundingBox()
+  const dashboardHeight=await page.getByRole('region',{name:'第一阶段 必要任务'}).boundingBox()
   await page.getByRole('button',{name:/按游戏查看必要进度/}).click()
   const fleet=page.getByRole('dialog',{name:'游戏星图明细'})
   assert.ok(await fleet.isVisible())
@@ -112,7 +112,7 @@ try{
   await page.screenshot({path:'orbit-browser-results/'+name+'-fleet-atlas.png'})
   await fleet.getByRole('button',{name:'关闭游戏星图'}).click()
   assert.equal(await fleet.isVisible(),false)
-  assert.ok(Math.abs((await page.locator('.or-telemetry-dashboard').boundingBox()).height-dashboardHeight.height)<=1,name+' fleet modal changed dashboard height')
+  assert.ok(Math.abs((await page.getByRole('region',{name:'第一阶段 必要任务'}).boundingBox()).height-dashboardHeight.height)<=1,name+' fleet modal changed dashboard height')
   await checkLayout()
   // Grid tracks and tier text must share their left edge, regardless of label length.
   const alignment=await page.locator('.or-command-game-table').evaluate(el=>{
@@ -169,26 +169,52 @@ try{
   assert.equal(await page.locator('.or-intel-orbit ellipse').count(),2)
   assert.ok(await page.locator('.or-intel-core').isVisible())
   assert.ok(await page.locator('.or-intel-beam').isVisible())
-  if(width>=1200){
-   const checkCommandRatio=async()=>{
-    const hero=await page.locator('.or-command-center>.or-command-hero').boundingBox(),deck=await page.locator('.or-command-center>.or-dashboard-stack').boundingBox()
-    const ratio=hero.width/(hero.width+deck.width)
-    assert.ok(ratio>=.38&&ratio<=.43,name+' unbalanced command center: '+ratio)
-    assert.ok(Math.abs(hero.y-deck.y)<=2&&hero.x+hero.width<=deck.x+1,name+' command columns overlap')
-    const dial=await page.locator('.or-hud-svg').boundingBox()
-    assert.ok(dial.height>=340,name+' expanded star dial undersized')
-    await checkLayout()
-    await assertPhaseAlignment()
+  const checkSharedGrid=async(expanded)=>{
+   const hero=await page.locator('.or-command-center>.or-command-hero').boundingBox()
+   const radar=await page.locator('.or-deadline-radar').boundingBox()
+   const one=await phases.nth(0).boundingBox(),two=await phases.nth(1).boundingBox(),three=await phases.nth(2).boundingBox()
+   const near=(a,b)=>Math.abs(a-b)<=1
+   const bottom=b=>b.y+b.height,right=b=>b.x+b.width
+   const vw=await page.evaluate(()=>window.innerWidth)
+   assert.ok(near(hero.y,radar.y),name+' top edges mismatch')
+   assert.ok(near(radar.x,one.x)&&near(right(radar),right(one)),name+' upper right edges mismatch')
+   const left=hero.x,far=right(one),ratio=hero.width/(far-left)
+   assert.ok(ratio>=.37&&ratio<=.43,name+' unbalanced command center: '+ratio)
+   assert.ok(near(two.y,three.y)&&near(bottom(two),bottom(three))&&near(two.width,three.width),name+' phases II/III must share a row')
+   assert.ok(near(right(three),far),name+' right edge mismatch')
+   if(expanded&&vw>=1000){
+    assert.ok(near(bottom(hero),bottom(three))&&near(two.x,one.x),name+' expanded console bottom misaligned')
+    assert.ok(near(two.y,bottom(one)+10),name+' expanded phase band vertical gap')
+   }else{
+    assert.ok(near(bottom(hero),bottom(one))&&near(two.x,left),name+' compact console bottom misaligned')
+    assert.ok(near(two.y,bottom(hero)+10),name+' shared phase band did not fill lower-left space')
    }
-   await checkCommandRatio()
-   await page.setViewportSize({width:1024,height:768})
-   await checkCommandRatio()
-   await page.screenshot({path:'orbit-browser-results/desktop-1024-command-center.png'})
-   await page.setViewportSize({width,height})
-   await checkCommandRatio()
+   const ai=page.locator('.or-telemetry-dashboard > [data-dashboard-ai=true]')
+   if(await ai.count()){
+    const box=await ai.boundingBox()
+    assert.ok(near(box.x,left)&&near(right(box),far)&&near(box.y,bottom(three)+10),name+' AI footer not aligned to entire command grid')
+   }
+   const dial=await page.locator('.or-hud-svg').boundingBox()
+   assert.ok(dial.height>=(expanded?340:250),name+' dial undersized')
+   await checkLayout()
+   await assertPhaseAlignment()
   }
-  await page.screenshot({path:'orbit-browser-results/'+name+'-expanded-dial.png'})
-  await page.getByRole('button',{name:'收起星环'}).click()
+  if(width>=1200){
+   await checkSharedGrid(true)
+   await page.screenshot({path:'orbit-browser-results/'+name+'-expanded-aligned.png',fullPage:true})
+   await page.setViewportSize({width:1024,height:768})
+   await checkSharedGrid(true)
+   await page.screenshot({path:'orbit-browser-results/desktop-1024-expanded-aligned.png',fullPage:true})
+   await page.getByRole('button',{name:'收起星环'}).click()
+   await checkSharedGrid(false)
+   await page.screenshot({path:'orbit-browser-results/desktop-1024-compact-aligned.png',fullPage:true})
+   await page.setViewportSize({width,height})
+   await checkSharedGrid(false)
+   await page.screenshot({path:'orbit-browser-results/'+name+'-compact-aligned.png',fullPage:true})
+  }else{
+   await page.screenshot({path:'orbit-browser-results/'+name+'-expanded-dial.png'})
+   await page.getByRole('button',{name:'收起星环'}).click()
+  }
   assert.equal(await page.locator('.or-intelligence').count(),0)
   const mainNav=page.getByRole('navigation',{name:'主导航'})
   assert.deepEqual(await mainNav.getByRole('button').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label'))),['星环','行动','作战','资料','领域'])
