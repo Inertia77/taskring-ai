@@ -12,3 +12,10 @@ export function dailyBundles(rows:Action[]):DailyBundle[]{
 export const bundleComplete=(g:DailyBundle)=>g.items.every(a=>a.done)
 export const bundleChanges=(g:DailyBundle,value:boolean)=>g.items.filter(a=>a.done!==value)
 export function matchingDailyRows(rows:Action[],matches:(a:Action)=>boolean){return dailyBundles(rows).filter(g=>g.items.some(matches)).flatMap(g=>g.items)}
+
+/** Read-only statistical projection. Never use these synthetic units for writes. */
+export function countingUnits(rows:Action[]):Action[]{
+ const groups=dailyBundles(rows)
+ const regular=rows.filter(a=>a.domain!=='游戏'||a.period!=='daily'||!a.game)
+ return [...regular,...groups.map(g=>({...g.items[0],id:'daily-bundle:'+g.key,done:bundleComplete(g)}))]
+}
