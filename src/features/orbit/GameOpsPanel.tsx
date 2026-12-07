@@ -1,5 +1,7 @@
 import {useState,type ReactNode} from 'react'
 import {tierLabels,tierDescriptions,tierSymbols,tierGreekNames,tierFullLabel,type GamePhase} from './gameConfigModel'
+import {DailyBundleCard} from './DailyBundleCard'
+import {dailyBundles,bundleComplete,matchingDailyRows} from './dailyBundleModel'
 import {EventDeck} from './EventDeck'
 import {GroupWindow} from './GroupWindow'
 import {gameProgress,limitedGroup} from './orbitStats'
@@ -36,9 +38,10 @@ export function GameOpsPanel(p:Props){
  const now=p.now??initialNow
  const stats=gameProgress(confirmedScope,now)
  const phaseMetric=(period:'daily'|'weekly')=>{const rows=confirmedScope.filter(a=>a.period===period);return {done:rows.filter(a=>a.done).length,total:rows.length}}
- const current=scope.filter(a=>a.period===p.period&&p.matches(a))
+ const periodScope=scope.filter(a=>a.period===p.period)
+ const current=p.period==='daily'?matchingDailyRows(periodScope,p.matches):periodScope.filter(p.matches)
  const batch=bulkCandidates(current,p.canAct)
- const shown=p.visible(current)
+ const shown=p.period==='daily'?dailyBundles(current).filter(g=>p.showDone||!bundleComplete(g)||p.visible(g.items).length>0).flatMap(g=>g.items):p.visible(current)
  const completedCount=current.filter(a=>a.done).length,skippedCount=current.filter(a=>a.skipped).length
  const name=selectedGame?.game_name||(phase==='required'?'必要作战':phase==='free'?'自由巡游':tierNames[p.tier])+' · 全部游戏'
  const hasSearch=!!p.search.trim()
@@ -74,11 +77,12 @@ export function GameOpsPanel(p:Props){
    {!more&&hasSearch&&<div className="or-ops-filter-summary"><span>正在筛选：{p.search.trim()}</span><button onClick={()=>p.onSearch('')}>清除筛选</button></div>}
    <div className="or-ops-metrics" aria-label="已确认完成度">{metric(phase==='free'?'日常自由':'日常必做',phase==='free'?phaseMetric('daily'):stats.daily)}{metric(phase==='free'?'周常自由':'周常必做',phase==='free'?phaseMetric('weekly'):stats.weekly)}{phase==='tier'&&<div><small>限时待办</small><b>{stats.limited+stats.blockedLimited}</b><span className="or-ops-count-caption" title={'未就绪 '+stats.blockedLimited+' 项'}>{stats.limited} 可做 · {stats.blockedLimited} 未就绪</span></div>}</div>
   </div>
-  <div className="or-ops-toolbar"><label><input type="checkbox" checked={p.showDone} onChange={e=>p.onShowDone(e.target.checked)}/> {p.period==='limited'?'已处理':'已完成'} {completedCount}{p.period==='limited'?' 完成 · '+skippedCount+' 不做':''}</label>{phase!=='free'&&p.period==='daily'&&<button className="or-bulk" disabled={!batch.length} onClick={()=>bulk(batch,name||'当前范围')}>完成剩余 {batch.length} 项必做</button>}{p.period==='limited'&&<small><span className="or-deadline-summary" data-deadline-alert={stats.dueSoon.length>0||undefined}>{stats.dueSoon.length} 项7日临期</span> · {stats.blockedLimited} 项未就绪</small>}</div>
+  <div className="or-ops-toolbar"><label><input type="checkbox" checked={p.showDone} onChange={e=>p.onShowDone(e.target.checked)}/> {p.period==='limited'?'已处理':'已完成'} {completedCount}{p.period==='limited'?' 完成 · '+skippedCount+' 不做':''}</label>{phase!=='free'&&p.period==='daily'&&<button className="or-bulk" title="按原有明细数统计，完成当前范围全部必要日常" disabled={!batch.length} onClick={()=>bulk(batch,name||'当前范围')}>完成剩余 {batch.length} 项必做</button>}{p.period==='limited'&&<small><span className="or-deadline-summary" data-deadline-alert={stats.dueSoon.length>0||undefined}>{stats.dueSoon.length} 项7日临期</span> · {stats.blockedLimited} 项未就绪</small>}</div>
   {!games.length&&<p className="or-panel or-muted">此等级暂无游戏。</p>}
   {!!games.length&&!shown.length&&<p className="or-panel or-muted">{hasSearch?'当前范围没有匹配任务。':current.length?'当前范围待处理任务已清空。可展开已处理记录。':'当前范围暂无任务。'}</p>}
   {games.filter(g=>!selected||g.game_key===selected).map(g=>{
-   const rr=shown.filter(a=>a.game===g.game_key),all=current.filter(a=>a.game===g.game_key),done=confirmedScope.filter(a=>a.game===g.game_key&&a.period===p.period),r=gameProgress(done,now),gb=bulkCandidates(all,p.canAct)
+   const rr=shown.filter(a=>a.game===g.game_key),all=current.filter(a=>a.game===g.game_key),done=confirmedScope.filter(a=>a.game===g.game_key&&a.period===p.period),r=gameProgress(done,now)
+   if(p.period==='daily')return rr.length?<section className="or-panel or-fleet-card or-ops-card or-daily-game-card" data-game={g.game_key} data-tier={g.play_tier} key={g.game_key+':daily'}><div className="or-ops-card-head"><span className="or-mini-orbit" aria-hidden="true"><span>{g.game_key.slice(0,3).toUpperCase()}</span></span><span><h3>{g.game_name}</h3><small>{dailyBundles(all).filter(bundleComplete).length}/{dailyBundles(all).length} 组完成 · {done.filter(a=>a.done).length}/{done.length} 明细</small></span></div>{dailyBundles(rr).map(group=><DailyBundleCard key={group.key} group={group} name={g.game_name} canAct={p.canAct} apply={p.apply} forceExpanded={hasSearch}/>)}</section>:null
    const optional=p.period==='limited'||phase==='free'?[]:rr.filter(a=>a.optional)
    const primary=rr.filter(a=>p.period==='limited'||phase==='free'||!a.optional).sort((a,b)=>{
     if(p.period==='limited'){const rank=(x:Action)=>['ready','blocked','processed'].indexOf(limitedGroup(x,now));return rank(a)-rank(b)||(a.deadlineMs??Infinity)-(b.deadlineMs??Infinity)}
@@ -86,7 +90,7 @@ export function GameOpsPanel(p:Props){
    })
    return rr.length?<section className="or-panel or-fleet-card or-ops-card or-compact-group" data-game={g.game_key} data-tier={g.play_tier} data-has-deadline={p.period==='limited'&&r.dueSoon.length>0||undefined} key={g.game_key+':'+p.period}>
     <GroupWindow title={g.game_name} items={primary} secondaryCount={optional.length} previewLimit={p.period==='limited'?3:null} forceExpanded={hasSearch}
-     header={<div className="or-ops-card-head"><span className="or-mini-orbit" aria-hidden="true"><span>{g.game_key.slice(0,3).toUpperCase()}</span></span><span><h3>{g.game_name}</h3><small>{p.period==='limited'?r.limited+' 可执行 · '+r.blockedLimited+' 未就绪':(phase==='free'?done.filter(a=>a.done).length+'/'+done.length+' 自由':(p.period==='daily'?r.daily.done+'/'+r.daily.total:r.weekly.done+'/'+r.weekly.total)+' 必做')} · {rr.length} 项显示范围</small>{p.period==='limited'&&r.dueSoon.length>0&&<span className="or-deadline-card-count">{r.dueSoon.length} 项7日临期</span>}</span>{!selected&&p.period==='daily'&&gb.length>0&&<button onClick={()=>bulk(gb,g.game_name)}>完成 {gb.length}</button>}</div>}
+     header={<div className="or-ops-card-head"><span className="or-mini-orbit" aria-hidden="true"><span>{g.game_key.slice(0,3).toUpperCase()}</span></span><span><h3>{g.game_name}</h3><small>{p.period==='limited'?r.limited+' 可执行 · '+r.blockedLimited+' 未就绪':(phase==='free'?done.filter(a=>a.done).length+'/'+done.length+' 自由':(r.weekly.done+'/'+r.weekly.total)+' 必做')} · {rr.length} 项显示范围</small>{p.period==='limited'&&r.dueSoon.length>0&&<span className="or-deadline-card-count">{r.dueSoon.length} 项7日临期</span>}</span></div>}
      renderItems={groups} secondary={optional.length>0?optionalGroup(optional):undefined}/>
    </section>:null
   })}

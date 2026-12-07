@@ -13,7 +13,7 @@ describe('ORBIT 2 command deck',()=>{
  it('opens A daily sweep in one tap',()=>{
   setup();fireEvent.click(screen.getByRole('button',{name:/次要日常/}))
   expect(screen.getByRole('heading',{name:'游戏作战'})).toBeTruthy()
-  expect(screen.getAllByRole('checkbox',{name:/每日常规挑战/})).toHaveLength(4)
+  expect(screen.getAllByRole('checkbox',{name:/必要日常/})).toHaveLength(4)
   expect(screen.getByRole('navigation',{name:'主导航'}).querySelectorAll('button')).toHaveLength(5)
  })
  it('completes a single game directly without affecting other games',()=>{
@@ -22,19 +22,19 @@ describe('ORBIT 2 command deck',()=>{
   const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
   fireEvent.click(screen.getByRole('button',{name:'完成剩余 1 项必做'}))
   expect(confirm).not.toHaveBeenCalled()
-  expect(screen.queryByRole('checkbox',{name:/每日常规挑战/})).toBeNull()
+  expect(screen.queryByRole('checkbox',{name:/必要日常/})).toBeNull()
   fireEvent.click(screen.getByRole('button',{name:'选择 鸣潮'}))
-  expect(screen.getByRole('checkbox',{name:/每日常规挑战/})).toBeTruthy()
+  expect(screen.getByRole('checkbox',{name:/必要日常/})).toBeTruthy()
  })
  it('keeps confirmation for a cross-game batch and respects cancellation',()=>{
   setup();fireEvent.click(screen.getByRole('button',{name:'作战'}))
   const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
   fireEvent.click(screen.getByRole('button',{name:'完成剩余 3 项必做'}))
   expect(confirm).toHaveBeenCalledWith(expect.stringContaining('绝区零'))
-  expect(screen.getAllByRole('checkbox',{name:/每日常规挑战/})).toHaveLength(3)
+  expect(screen.getAllByRole('checkbox',{name:/必要日常/})).toHaveLength(3)
   confirm.mockReturnValue(true)
   fireEvent.click(screen.getByRole('button',{name:'完成剩余 3 项必做'}))
-  expect(screen.queryByRole('checkbox',{name:/每日常规挑战/})).toBeNull()
+  expect(screen.queryByRole('checkbox',{name:/必要日常/})).toBeNull()
  })
  it('filters search across game groups and restricts batch to matching tasks',()=>{
   setup();fireEvent.click(screen.getByRole('button',{name:'作战'}))
