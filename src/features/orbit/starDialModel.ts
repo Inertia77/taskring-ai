@@ -4,7 +4,7 @@ import {tierSymbols,tierColors,tierFullLabel} from './gameConfigModel'
 export const dialDomains=[{key:'事务',color:'#82c9ff'},{key:'成长',color:'#baa5fc'},{key:'生活',color:'#72dbbc'}] as const
 export const dialTiers=[{key:1,label:tierSymbols[1],color:tierColors[1],fullLabel:tierFullLabel(1)},{key:2,label:tierSymbols[2],color:tierColors[2],fullLabel:tierFullLabel(2)},{key:3,label:tierSymbols[3],color:tierColors[3],fullLabel:tierFullLabel(3)},{key:4,label:tierSymbols[4],color:tierColors[4],fullLabel:tierFullLabel(4)}] as const
 export function dialProgress(data:OrbitData){
- const required=data.actions.filter(a=>a.required&&!a.optional)
+ const required=data.actions.filter(a=>!a.aiCollab&&a.required&&!a.optional)
  const core=executionStats(required)
  const domains=dialDomains.map(d=>({...d,...executionStats(required.filter(a=>a.domain===d.key as Domain))}))
  const tiers=dialTiers.map(t=>{const rows=data.actions.filter(a=>a.domain==='游戏'&&a.tier===t.key),stats=gameProgress(rows);return {...t,...stats.daily,ready:stats.limited,blocked:stats.blockedLimited,urgent:stats.urgent.length}})

@@ -227,7 +227,7 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
       {pending.length>0&&<small className="or-pending-text">{pending.length} 项待同步，未计入云端完成度</small>}
 
      </section>
-     <div className="or-queue or-dashboard-stack"><DeadlineRadar data={confirmed} items={radarItems} now={radarNow} onOpen={openDeadline}/><Dashboard now={radarNow} data={confirmed} onToday={openToday} onGame={quickFleet} onPhaseGame={openPhaseGame}/></div>
+     <div className="or-queue or-dashboard-stack"><DeadlineRadar data={confirmed} items={radarItems} now={radarNow} onOpen={openDeadline}/><Dashboard now={radarNow} data={confirmed} onToday={openToday} onGame={quickFleet} onPhaseGame={openPhaseGame} canAiAct={canAct} onAiToggle={(a,v,el)=>apply([a],v,starPoint(el))}/></div>
     </>}
     {(page==='today'||page==='plan')&&data&&confirmed&&<PersonalOpsPanel key={page} optionalOnly={personalOptionalOnly} onOptionalOnly={setPersonalOptionalOnly} data={data} confirmed={confirmed} period={page==='plan'?'weekly':'daily'} domain={filter} onPeriod={p=>move(p==='weekly'?'plan':'today',true)} onDomain={setFilter} showDone={showDone} onShowDone={setShowDone} search={search} onSearch={setSearch} matches={matchesSearch} visible={visible} rows={rows}/>}
     {page==='games'&&data&&confirmed&&<GameOpsPanel phase={gamePhase} onPhase={v=>{setGamePhase(v);setGameByTier(old=>({...old,0:''}))}} now={radarNow} data={data} confirmed={confirmed} tier={tier} game={game} period={period} search={search} showDone={showDone} onTier={setTier} onGame={setGame} onPeriod={setPeriod} onSearch={setSearch} onShowDone={setShowDone} onConfig={()=>move('gameConfig')} matches={matchesSearch} visible={visible} canAct={canAct} apply={apply} rows={rows}/>}
