@@ -727,3 +727,20 @@
 .or-app .or-resource-tile>.or-resource-detail{flex:0 0 44px;width:44px;min-height:44px;padding:0;border:0;background:transparent;color:#a9c6e1;font-size:18px;box-shadow:none}
 .or-app .or-resource-tile>.or-resource-detail:hover{background:#2d465e}
 .or-app .or-task-wrap[data-limited=true] .or-task-meta>.or-priority-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Management cards have their own common scale: metadata and edit controls remain visible. */
+.or-native .or-project-workbench .management-card{display:flex;flex-direction:column;min-height:196px;gap:4px}
+.or-native .or-project-workbench .management-card:not(:has(.management-description[open])){height:196px}
+.or-native .or-project-workbench .management-card-heading{min-height:48px;flex:0 0 auto;align-items:flex-start}
+.or-native .or-project-workbench .management-card-heading>div:first-child{min-width:0;flex:1}
+.or-native .or-project-workbench .management-card-heading h3{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.or-native .or-project-workbench .management-card-heading p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.or-native .or-project-workbench .management-card>.metadata-row{min-height:20px}
+.or-native .or-project-workbench .management-card>.card-actions{margin-top:auto}
+.or-native .or-project-workbench .management-card>.management-history-note:last-child{margin-top:auto}
+.or-native .or-project-workbench .management-card:has(.management-description[open]){height:auto}
+.or-native .or-project-workbench .management-card:not(:has(.management-description[open]))>.management-description{margin:0}
+.or-app .or-management-row{height:var(--or-card-height)}
+.or-app .or-management-row>span>small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.or-app .or-telemetry-planet-name{height:96px;min-height:96px}
+.or-app .or-telemetry-planet-name strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.15}
