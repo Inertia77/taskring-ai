@@ -24,17 +24,17 @@ describe('deadline radar and ring semantics',()=>{
   expect(deadlineBand(72*HOUR)).toBe('week')
   expect(remainingLabel(167*HOUR)).toBe('6 天 23 小时')
  })
- it('keeps optional deadlines separate and opens the selected action',()=>{
+ it('orders all active-tier deadlines together and opens the selected action',()=>{
   const items=[task('自选事件',1,3),task('优先事件1',2),task('优先事件2',3,2),task('优先事件3',4),task('优先事件4',5)]
   const onOpen=vi.fn()
   render(<DeadlineRadar data={demoOrbit()} items={dueSoonActions(items,now)} now={now} onOpen={onOpen}/>)
-  expect(screen.queryByText('自选事件')).toBeNull()
+  expect(screen.getByText('自选事件')).toBeTruthy()
+  expect(document.querySelector('.or-deadline-row')?.textContent).toContain('自选事件')
   expect(screen.queryByText('优先事件4')).toBeNull()
-  fireEvent.click(screen.getByRole('button',{name:'展开其余 1 项'}))
+  fireEvent.click(screen.getByRole('button',{name:'展开其余 2 项'}))
   fireEvent.click(screen.getByRole('button',{name:/优先事件4/}))
   expect(onOpen).toHaveBeenCalledWith(items[4])
-  fireEvent.click(screen.getByRole('button',{name:/自选关注/}))
-  expect(screen.getByText('自选事件')).toBeTruthy()
+  expect(screen.queryByRole('button',{name:/自选关注/})).toBeNull()
  })
  it('lights non-obligation sectors and ignores incomplete optional work',()=>{
   expect(sectorFraction(0,5,true)).toBe(1)
