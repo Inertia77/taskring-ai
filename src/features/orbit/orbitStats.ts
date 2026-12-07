@@ -1,5 +1,6 @@
 import {isSettled,limitedState} from './limitedOutcome'
 import type {Action} from './orbitData'
+import {countingUnits} from './dailyBundleModel'
 export const HOUR=3600000
 // A board checkbox can be available throughout its JST day. The radar only
 // counts events currently actionable within their actual official window.
@@ -32,7 +33,7 @@ export function gameProgress(actions:Action[],now=Date.now()){
  const pendingLimited=actions.filter(a=>a.period==='limited'&&!isSettled(a))
  const limited=pendingLimited.filter(a=>actionableLimited(a,now))
  const urgent=limited.filter(a=>!a.disabled&&a.deadlineMs!==undefined&&a.deadlineMs>=now&&a.deadlineMs-now<=48*3600000).sort((a,b)=>a.deadlineMs!-b.deadlineMs!)
- const measure=(rows:Action[])=>({done:rows.filter(a=>a.done).length,total:rows.length})
+ const measure=executionStats
  return {daily:measure(daily),weekly:measure(weekly),regular:measure(regular),limited:limited.length,blockedLimited:pendingLimited.length-limited.length,urgent,dueSoon:dueSoonActions(actions,now)}
 }
-export function executionStats(actions:Action[]){const done=actions.filter(a=>a.done).length;return {done,total:actions.length}}
+export function executionStats(actions:Action[]){const units=countingUnits(actions);return {done:units.filter(a=>a.done).length,total:units.length}}
