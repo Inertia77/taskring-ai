@@ -175,30 +175,41 @@ try{
    const one=await phases.nth(0).boundingBox(),two=await phases.nth(1).boundingBox(),three=await phases.nth(2).boundingBox()
    const near=(a,b)=>Math.abs(a-b)<=1
    const bottom=b=>b.y+b.height,right=b=>b.x+b.width
-   const vw=await page.evaluate(()=>window.innerWidth)
-   assert.ok(near(hero.y,radar.y),name+' top edges mismatch')
-   assert.ok(near(radar.x,one.x)&&near(right(radar),right(one)),name+' upper right edges mismatch')
-   const radarFoot=await page.locator('.or-deadline-radar .or-command-footnote').boundingBox()
-   assert.ok(bottom(radar)-bottom(radarFoot)<=16,name+' excess empty radar height: '+(bottom(radar)-bottom(radarFoot)))
-   assert.ok(near(one.y,bottom(radar)+10),name+' empty grid gap after deadline radar: '+(one.y-bottom(radar)))
    const left=hero.x,far=right(one),ratio=hero.width/(far-left)
    assert.ok(ratio>=.37&&ratio<=.43,name+' unbalanced command center: '+ratio)
-   assert.ok(near(two.y,three.y)&&near(bottom(two),bottom(three))&&near(two.width,three.width),name+' phases II/III must share a row')
-   assert.ok(near(right(three),far),name+' right edge mismatch')
-   if(expanded&&vw>=1000){
-    assert.ok(near(bottom(hero),bottom(three))&&near(two.x,one.x),name+' expanded console bottom misaligned')
-    assert.ok(near(two.y,bottom(one)+10),name+' expanded phase band vertical gap')
+   assert.ok(near(radar.x,left)&&near(right(radar),far),name+' full-width alert edges mismatch')
+   const radarFoot=await page.locator('.or-deadline-radar .or-command-footnote').boundingBox()
+   assert.ok(bottom(radar)-bottom(radarFoot)<=16,name+' excess empty radar height')
+   assert.ok(near(hero.y,one.y)&&near(hero.y,bottom(radar)+10)&&near(bottom(hero),bottom(one)),name+' main band edges mismatch')
+   const tracks=await phases.nth(0).locator('.or-telemetry-track').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().toJSON()))
+   assert.ok(tracks.length>=5&&tracks.every(t=>t.height>=44&&t.height<=56),name+' inflated required progress rows: '+JSON.stringify(tracks.map(t=>t.height)))
+   assert.ok(one.height<=370,name+' required panel inflated: '+one.height)
+   const requiredFooter=await phases.nth(0).locator('.or-telemetry-fleet-link').boundingBox()
+   assert.ok(bottom(one)-bottom(requiredFooter)<=16,name+' required panel bottom gap')
+   assert.ok(near(two.y,three.y)&&near(bottom(two),bottom(three))&&near(two.width,three.width)&&near(two.x,left)&&near(right(three),far),name+' secondary phase edges mismatch')
+   const intel=page.locator('.or-command-intel-panel')
+   if(expanded){
+    assert.equal(await intel.count(),1)
+    const b=await intel.boundingBox()
+    assert.ok(near(b.x,left)&&near(right(b),far)&&near(b.y,bottom(one)+10)&&near(two.y,bottom(b)+10),name+' intelligence band misplaced')
+    assert.equal(await intel.locator('.or-intel-orbit ellipse').count(),2)
+    assert.ok(await intel.locator('.or-intel-stellar-row').isVisible())
    }else{
-    assert.ok(near(bottom(hero),bottom(one))&&near(two.x,left),name+' compact console bottom misaligned')
-    assert.ok(near(two.y,bottom(hero)+10),name+' shared phase band did not fill lower-left space')
+    assert.equal(await intel.count(),0)
+    assert.ok(near(two.y,bottom(one)+10),name+' compact band gap')
    }
    const ai=page.locator('.or-telemetry-dashboard > [data-dashboard-ai=true]')
    if(await ai.count()){
     const box=await ai.boundingBox()
-    assert.ok(near(box.x,left)&&near(right(box),far)&&near(box.y,bottom(three)+10),name+' AI footer not aligned to entire command grid')
+    assert.ok(near(box.x,left)&&near(right(box),far)&&near(box.y,bottom(three)+10),name+' AI footer alignment')
    }
    const dial=await page.locator('.or-hud-svg').boundingBox()
-   assert.ok(dial.height>=(expanded?340:250),name+' dial undersized')
+   assert.ok(dial.height>=(expanded?200:120)&&dial.y>=hero.y&&bottom(dial)<=bottom(hero)+1,name+' dial clipped or undersized: '+JSON.stringify(dial))
+   const decision=page.locator('.or-daily-decision')
+   if(await decision.count()){
+    const d=await decision.boundingBox()
+    assert.ok(bottom(d)<=bottom(hero)+1&&right(d)<=right(hero)+1,name+' decision clipped')
+   }
    await checkLayout()
    await assertPhaseAlignment()
   }
