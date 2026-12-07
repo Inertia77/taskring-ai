@@ -20,6 +20,12 @@ const shortNames:Record<string,string>={hsr:'崩铁',endfield:'终末地',azur_p
 type Count={done:number;total:number}
 const meter=(label:string,x:Count,onClick:()=>void)=><button className="or-telemetry-meter" aria-label={label} onClick={onClick} data-clear={x.total>0&&x.done===x.total||undefined} data-empty={!x.total||undefined}><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" strokeOpacity=".13" strokeWidth="1.8"/><circle cx="20" cy="20" r="19.3" fill="none" stroke="currentColor" strokeOpacity=".16" strokeDasharray="1 4" strokeWidth=".65"/>{x.total>0&&x.done>0&&<circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" strokeWidth="2" pathLength="100" strokeDasharray={100*x.done/x.total+' 100'} transform="rotate(-90 20 20)" strokeLinecap="round"/>}</svg><b>{progress(x)}</b></button>
 const sigils:Record<string,string>={zzz:'ZZZ',wuwa:'WW',onmyoji:'ONM',hsr:'HSR',nte:'NTE',endfield:'EF',azur_promilia:'AP'}
+function CompletedPromptCopy({prompt}:{prompt:string}){
+ const [status,setStatus]=useState<'idle'|'copied'|'failed'>('idle')
+ useEffect(()=>{if(status!=='copied')return;const timer=window.setTimeout(()=>setStatus('idle'),1800);return()=>window.clearTimeout(timer)},[status])
+ const copy=async()=>{try{await navigator.clipboard.writeText(prompt);setStatus('copied')}catch{setStatus('failed')}}
+ return <><button className="or-ai-review-copy" type="button" onClick={()=>void copy()} aria-label="复制完整 Prompt" title="复制完整 Prompt" style={{background:'transparent',borderColor:'transparent',boxShadow:'none',color:'#a3b4c6',minHeight:44,padding:'4px 7px',fontSize:12,whiteSpace:'nowrap'}}><span aria-hidden="true">{status==='copied'?'✓ 已复制':'复制 Prompt'}</span></button><span role="status" aria-live="polite" style={{position:'absolute',width:1,height:1,overflow:'hidden',clipPath:'inset(50%)'}}>{status==='copied'?'已复制完整 Prompt':status==='failed'?'复制失败，请手动复制':''}</span>{status==='failed'&&<details open style={{flexBasis:'100%',fontSize:12,color:'#a3b4c6'}}><summary>复制失败，展开手动复制</summary><textarea aria-label="完整 Prompt" readOnly value={prompt} rows={5} className="or-field" onFocus={e=>e.currentTarget.select()}/></details>}</>
+}
 export function Dashboard({data,now,onToday,onPhaseGame,onGame,canAiAct,onAiToggle}:Props){
  const personal=data.actions.filter(a=>!a.aiCollab&&a.domain!=='游戏'),game=data.actions.filter(a=>!a.aiCollab&&a.domain==='游戏')
  const weekday=new Date(data.date+'T00:00:00Z').getUTCDay()
@@ -70,14 +76,15 @@ export function Dashboard({data,now,onToday,onPhaseGame,onGame,canAiAct,onAiTogg
  <div className="or-task done" style={{display:'flex',flexWrap:'wrap',gap:6,alignItems:'center',minHeight:44,padding:0}}>
  {check}
  <span className="or-task-copy" style={{flex:'1 1 140px',minWidth:0}}><strong style={{color:'#a5b0be',fontWeight:500}}>{a.title}</strong><small className="or-task-meta" style={{color:'#91a0ae'}}>{a.period==='weekly'?'本周已完成':'本次已完成'}</small></span>
- <div className="or-task-links" style={{display:'flex',flexWrap:'wrap',gap:4,padding:0}}>
+ <div className="or-task-links" style={{display:'flex',flexWrap:'wrap',gap:2,padding:0}}>
+ {a.note&&<CompletedPromptCopy key={a.note} prompt={a.note}/>}
  {resources.map(l=><a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" style={{background:'transparent',borderColor:'transparent',boxShadow:'none',color:'#a3b4c6',minHeight:44,padding:'4px 7px',fontSize:12}}>{l.label==='对话入口'?'打开 Chat':l.label==='归档入口'?'查看归档':l.label} ↗</a>)}
  
  </div></div></article>
  }
  return <article className="or-task-wrap" data-ai-status="pending" key={a.id}><div className="or-task">{check}<span className="or-task-copy"><strong>{a.title}</strong><small className="or-task-meta" style={{color:'#d9c18e'}}>待执行 · {a.optional?'可选协作':'必要协作'}</small></span></div><TaskDetails action={a}/></article>
  })}</div>
- <p className="or-telemetry-note">{aiPending?'独立统计，不计入个人行动或星环。复制指令并打开专属 Chat，确认交付后在此勾选。':'今日 AI 协作已完成，保留对话与归档入口供回顾。'}</p>
+ <p className="or-telemetry-note">{aiPending?'独立统计，不计入个人行动或星环。复制指令并打开专属 Chat，确认交付后在此勾选。':'今日 AI 协作已完成，保留 Prompt、对话与归档入口。'}</p>
  </section>}
  <dialog ref={fleet} className="or-telemetry-dialog" aria-label="游戏星图明细" onClose={()=>setFleetOpen(false)} onClick={e=>{if(e.target===e.currentTarget)setFleetOpen(false)}}>
  <div className="or-telemetry-sheet"><header><div><small>FLEET / ORBITAL ATLAS</small><h2>游戏星图</h2></div><button aria-label="关闭游戏星图" onClick={()=>setFleetOpen(false)}>关闭 ×</button></header>
