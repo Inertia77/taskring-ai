@@ -2,14 +2,14 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../../lib/supabaseClient'
 import {resolveOpsTiming,formatOpsDeadline} from './opsTiming'
 import {limitedOutcome,limitedOutcomePatch,type LimitedOutcome} from './limitedOutcome'
-import {taskLinks,type TaskLink} from './taskDetailsModel'
+import {safeTaskUrl,taskLinks,type TaskLink} from './taskDetailsModel'
 import { applyConfigPatch,canonicalConfig } from './configPatch'
 import {isRequiredRoutineTier,routineRequired,routinePhaseKey,seatError,phaseMembership,type PhaseSettings,policyChange,routineChange,routineEqual,type GameConfig,type GamePolicy,type GameRoutine,type RoutineEdit} from './gameConfigModel'
 
 export type Domain = '事务' | '成长' | '游戏' | '生活'
 type Meta = {value: string; updatedAt?: string; deviceId?: string; sequence?: {itemId: string; date: string}}
 type Execution = {time_logs?:TimeLog[];time_logs_deleted?:Record<string,string>;revision: number; state_meta: Record<string, Meta>; states?: Record<string,string>}
-export type LegacyTask = {id:string; code:string; title:string; note?:string; ai_chat_url?:string; ai_archive_url?:string; ai_enabled?:boolean; core?:boolean; important?:boolean; enabled?:boolean; optional?:boolean; days?:number[]; plan_mode?:string; weekly_lane?:string; steps?:{id:string;code:string;title?:string;enabled?:boolean;url?:string;note?:string}[]; time_category?:string; nextSchedule?:unknown; url?:string}
+export type LegacyTask = {id:string; code:string; title:string; note?:string; ai_chat_url?:string; ai_archive_url?:string; ai_chat_history?:{url:string;replaced_at:string}[]; ai_enabled?:boolean; core?:boolean; important?:boolean; enabled?:boolean; optional?:boolean; days?:number[]; plan_mode?:string; weekly_lane?:string; steps?:{id:string;code:string;title?:string;enabled?:boolean;url?:string;note?:string}[]; time_category?:string; nextSchedule?:unknown; url?:string}
 type Track = {items:{id:string;title:string;enabled?:boolean;url?:string}[]; paused?:boolean; end?:string}
 export type TimeLog = {id:string;title:string;category:string;started_at:string;ended_at:string;duration_minutes:number;duration_seconds?:number;kind?:string;task_id?:string;task_code?:string;cycle?:string;day_id?:number;source?:string;status?:string}
 type RefGroup={id:string;title:string;enabled?:boolean;items?:{id:string;title:string;url?:string;note?:string;enabled?:boolean}[]}
@@ -169,7 +169,20 @@ export function demoOrbit():OrbitData{
   return {actions,games,date:businessDate(),revision:0,refs}
 }
 
-export type TaskDraft={title:string;mode:'daily'|'scheduled'|'weekly';days:number[];optional:boolean;domain:Domain;url:string}
+export type TaskDraft={title:string;mode:'daily'|'scheduled'|'weekly';days:number[];optional:boolean;domain:Domain;url:string;ai?:{prompt:string;chatUrl:string;archiveUrl:string}}
+export function validAiChatUrl(raw:string){try{const u=new URL(raw.trim());return u.protocol==='https:'&&!u.username&&!u.password&&['chatgpt.com','chat.openai.com'].includes(u.hostname)&&/^\/(?:g\/[^/]+\/)?c\/[^/]+\/?$/.test(u.pathname)}catch{return false}}
+function aiTaskPatch(t:LegacyTask,draft:NonNullable<TaskDraft['ai']>){
+ if(t.ai_enabled!==true)throw new Error('非 AI 协作任务')
+ if(!draft.prompt.trim())throw new Error('请保留完整 Prompt')
+ const chat=draft.chatUrl.trim(),archive=draft.archiveUrl.trim(),old=t.ai_chat_url||''
+ if(chat!==old&&!validAiChatUrl(chat))throw new Error('请填写 ChatGPT 对话链接')
+ if(archive!==(t.ai_archive_url||'')&&archive&&!safeTaskUrl(archive))throw new Error('归档链接无效')
+ const history=Array.isArray(t.ai_chat_history)?t.ai_chat_history:[]
+ const changed=chat!==old
+ const previous=history.filter(h=>h.url!==chat&&h.url!==old)
+ if(changed&&old&&validAiChatUrl(old))previous.unshift({url:old,replaced_at:new Date().toISOString()})
+ return {...t,note:draft.prompt,ai_chat_url:chat,ai_archive_url:archive,...(changed?{ai_chat_history:previous}: {})}
+}
 export function patchTaskConfig(config:Config,draft:TaskDraft,id:string|null,executionKeys:string[]=[]):Config{
   const title=draft.title.trim(),url=draft.url.trim()
   if(!title||title.length>180||url&&!/^https?:\/\//i.test(url))throw new Error('请检查标题和链接')
@@ -178,7 +191,8 @@ export function patchTaskConfig(config:Config,draft:TaskDraft,id:string|null,exe
   const tasks=config.tasks||[],existing=tasks.find(t=>t.id===id)
   if(id&&!existing)throw new Error('任务不存在')
   // Changing a task's period would reinterpret old completion keys. Preserve its schedule.
-  if(existing)return {...config,updatedAt:new Date().toISOString(),tasks:tasks.map(t=>t.id===id?{...t,title,url,optional:draft.optional}:t)}
+  if(existing)return {...config,updatedAt:new Date().toISOString(),tasks:tasks.map(t=>t.id===id?{...(draft.ai?aiTaskPatch(t,draft.ai):t),title,url,optional:draft.optional}:t)}
+  if(draft.ai)throw new Error('请在既有 AI 协作任务中编辑配置')
   const used=[...tasks.map(t=>t.code),...(Array.isArray(config.retired_task_codes)?config.retired_task_codes:[]),...executionKeys.flatMap(k=>k.match(/(?:^|_)t\d+(?=_|\||$)/g)?.map(x=>x.replace(/^_/,'') )||[])]
   const code='t'+String(Math.max(0,...used.map(x=>/^t\d+$/.test(x)?Number(x.slice(1)):0))+1).padStart(3,'0')
   const category=draft.domain==='成长'?'language':draft.domain==='生活'?'body':'life'
@@ -196,7 +210,7 @@ export async function saveOrbitTask(uid:string,baseline:Workspace,draft:TaskDraf
   await rpc('save_taskring_workspace_config_compact',{p_expected_revision:current.config_revision,p_configuration:candidate,p_routine_revision:null,p_routine_changes:[],p_policy_changes:[],p_ops_changes:[]})
   const verified=await loadOrbit(uid)
   const saved=verified.workspace?.configuration.tasks?.find(t=>t.id===expected?.id)
-  if(!saved||saved.code!==expected?.code||saved.title!==expected.title||saved.optional!==expected.optional||saved.url!==expected.url)throw new Error('配置回读不一致，请刷新检查')
+  if(!saved||!expected||JSON.stringify(saved.code)!==JSON.stringify(expected.code)||canonicalConfig({tasks:[saved]})!==canonicalConfig({tasks:[expected]}))throw new Error('配置回读不一致，请刷新检查')
   return verified
 }
 export async function setWeeklyPlan(uid:string,action:Action,value:boolean,date:string){
