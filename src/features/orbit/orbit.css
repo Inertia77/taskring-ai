@@ -676,3 +676,21 @@
 .or-app .or-chat-mini button{min-width:44px;color:#8ea9c2}.or-app .or-chat-mini button:hover,.or-app .or-chat-mini a:hover{background:#263c53;color:#e1ecf7}.or-app .or-chat-mini .or-chat-manage{font-size:19px}
 .or-app .or-chat-editor{max-width:480px;gap:9px}.or-chat-editor h2{font-size:17px}.or-chat-editor>small{font-size:11px;color:#adc2d7;line-height:1.4}.or-chat-edit-actions{display:flex;flex-wrap:wrap;align-items:center;gap:4px}.or-chat-edit-actions button:last-child{margin-left:auto;color:#ecd09a;border-color:#907b57}.or-chat-editor .or-ai-history{max-height:30vh;overflow:auto}.or-chat-editor .or-ai-history-row{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
 @media(max-width:480px){.or-app .or-personal-ops .or-task-wrap:has(>.or-task-resources[data-compact=true]):has(.or-chat-mini){display:block}.or-app .or-personal-ops .or-task-wrap:has(.or-chat-mini)>.or-task-resources{max-width:none;margin-left:29px}.or-app .or-chat-mini a{min-width:42px}}
+
+/* Unified routine card: resources never add a second row when closed. */
+.or-app .or-task-wrap[data-uniform=true]{display:block;min-height:66px;padding:0 5px 0 6px;align-self:start}
+.or-app .or-task-wrap[data-uniform=true]>.or-task{height:64px;min-height:64px;gap:2px;align-items:center}
+.or-app .or-task-wrap[data-uniform=true]>.or-task>.or-task-copy{gap:2px;min-width:0;padding:3px 0}
+.or-app .or-task-wrap[data-uniform=true]>.or-task>.or-task-copy>strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:13px;line-height:16px}
+.or-app .or-task-wrap[data-uniform=true]>.or-task>.or-task-copy>small{line-height:12px;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.or-app .or-task-wrap[data-uniform=true]>.or-task>.or-task-copy:has(.or-step-summary)>strong{-webkit-line-clamp:1}
+.or-app .or-task-inline-tools{display:flex;flex:0 0 auto;align-items:center}
+.or-app .or-task-inline-tools button,.or-app .or-task-inline-tools a{width:44px;min-width:44px;height:44px;padding:0;border:0;box-shadow:none;background:transparent;color:#9bb7d1}
+.or-app .or-task-inline-tools button:hover,.or-app .or-task-inline-tools a:hover{background:#263c53;color:#e2edf8}
+.or-app .or-task-detail-dialog{width:min(100%,660px);max-height:85dvh;overflow:auto;gap:8px}
+.or-task-detail-dialog h2{font-size:16px;overflow-wrap:anywhere}
+.or-task-detail-dialog .or-section-head{align-items:flex-start}.or-task-detail-dialog .or-section-head button{flex:none}
+.or-task-detail-dialog .or-note-text{font-size:13px;line-height:1.65}
+.or-task-detail-dialog .or-task-links{gap:5px}.or-detail-copy{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.or-app .or-daily-bundle-main{min-height:64px}
+@media(max-width:380px){.or-app .or-task-wrap[data-uniform=true]>.or-task{gap:0}.or-app .or-chat-mini a{font-size:10px;padding:0 2px}.or-app .or-task-wrap[data-uniform=true] .or-task-copy>strong{font-size:12px}}
