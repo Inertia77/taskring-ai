@@ -2,6 +2,7 @@ import {useState,type ReactNode} from 'react'
 import {tierLabels,tierDescriptions,tierSymbols,tierGreekNames,tierFullLabel,type GamePhase} from './gameConfigModel'
 import {DailyBundleCard} from './DailyBundleCard'
 import {dailyBundles,bundleComplete,matchingDailyRows} from './dailyBundleModel'
+import {MasonryGrid} from './MasonryGrid'
 import {EventDeck} from './EventDeck'
 import {GroupWindow} from './GroupWindow'
 import {gameProgress,limitedGroup,executionStats} from './orbitStats'
@@ -80,7 +81,7 @@ export function GameOpsPanel(p:Props){
   <div className="or-ops-toolbar"><label><input type="checkbox" checked={p.showDone} onChange={e=>p.onShowDone(e.target.checked)}/> {p.period==='limited'?'已处理':'已完成'} {completedCount}{p.period==='limited'?' 完成 · '+skippedCount+' 不做':''}</label>{phase!=='free'&&p.period==='daily'&&<button className="or-bulk" title="按游戏日常组统计，完成当前范围全部必要日常" disabled={!batch.length} onClick={()=>bulk(batch,name||'当前范围')}>完成剩余 {batchCount} 项必做</button>}{p.period==='limited'&&<small><span className="or-deadline-summary" data-deadline-alert={stats.dueSoon.length>0||undefined}>{stats.dueSoon.length} 项7日临期</span> · {stats.blockedLimited} 项未就绪</small>}</div>
   {!games.length&&<p className="or-panel or-muted">此等级暂无游戏。</p>}
   {!!games.length&&!shown.length&&<p className="or-panel or-muted">{hasSearch?'当前范围没有匹配任务。':current.length?'当前范围待处理任务已清空。可展开已处理记录。':'当前范围暂无任务。'}</p>}
-  {games.filter(g=>!selected||g.game_key===selected).map(g=>{
+  <MasonryGrid className="or-game-groups" single={!!selected}>{games.filter(g=>!selected||g.game_key===selected).map(g=>{
    const rr=shown.filter(a=>a.game===g.game_key),done=confirmedScope.filter(a=>a.game===g.game_key&&a.period===p.period),r=gameProgress(done,now)
    if(p.period==='daily')return rr.length?<section className="or-panel or-fleet-card or-ops-card or-daily-game-card" data-game={g.game_key} data-tier={g.play_tier} key={g.game_key+':daily'}><div className="or-ops-card-head"><span className="or-mini-orbit" aria-hidden="true"><span>{g.game_key.slice(0,3).toUpperCase()}</span></span><span><h3>{g.game_name}</h3><small>{dailyBundles(done).filter(bundleComplete).length}/{dailyBundles(done).length} 组完成 · {done.filter(a=>a.done).length}/{done.length} 明细</small></span></div>{dailyBundles(rr).map(group=><DailyBundleCard key={group.key} group={group} name={g.game_name} canAct={p.canAct} apply={p.apply} forceExpanded={hasSearch}/>)}</section>:null
    const optional=p.period==='limited'||phase==='free'?[]:rr.filter(a=>a.optional)
@@ -93,6 +94,6 @@ export function GameOpsPanel(p:Props){
      header={<div className="or-ops-card-head"><span className="or-mini-orbit" aria-hidden="true"><span>{g.game_key.slice(0,3).toUpperCase()}</span></span><span><h3>{g.game_name}</h3><small>{p.period==='limited'?r.limited+' 可执行 · '+r.blockedLimited+' 未就绪':(phase==='free'?done.filter(a=>a.done).length+'/'+done.length+' 自由':(r.weekly.done+'/'+r.weekly.total)+' 必做')} · {rr.length} 项显示范围</small>{p.period==='limited'&&r.dueSoon.length>0&&<span className="or-deadline-card-count">{r.dueSoon.length} 项7日临期</span>}</span></div>}
      renderItems={groups} secondary={optional.length>0?optionalGroup(optional):undefined}/>
    </section>:null
-  })}
+  })}</MasonryGrid>
  </section>
 }

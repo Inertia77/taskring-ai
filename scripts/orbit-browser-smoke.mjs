@@ -265,8 +265,34 @@ try{
    const tierBox=await page.locator('.or-ops-tier').boundingBox()
    const periodBox=await page.locator('.or-ops-period').boundingBox()
    assert.ok(Math.abs(tierBox.y-periodBox.y)<=1&&tierBox.x+tierBox.width<=periodBox.x+1,name+' desktop controls not aligned horizontally')
-   const gridColumns=await page.locator('.or-ops-v2').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)
+   const gridColumns=await page.locator('.or-game-groups').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)
    assert.equal(gridColumns,3,name+' wide fleet should use three columns')
+  }
+  if(width>=1200){
+   // Mixed-height weekly fleet: a fourth card must use the shortest column,
+   // not wait until the long first card finishes. Repeat after collapsing it.
+   await page.getByRole('group',{name:'作战阶段'}).getByRole('button',{name:/必要作战/}).click()
+   await page.getByRole('group',{name:'任务类型'}).getByRole('button',{name:'周常',exact:true}).click()
+   const grid=page.locator('.or-game-groups')
+   const assertPacked=async()=>{
+    await page.waitForFunction(()=>[...document.querySelectorAll('.or-game-groups > .or-ops-card')].every(el=>{const span=parseInt(el.style.gridRowEnd.replace('span ','')),h=el.getBoundingClientRect().height;return span*4>=h+7&&span*4<=h+12}))
+    const boxes=await grid.locator(':scope > .or-ops-card').evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().toJSON()))
+    assert.ok(boxes.length>=4,name+' missing mixed-height weekly fixture')
+    for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){const a=boxes[i],b=boxes[j];assert.ok(a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1,name+' overlapping weekly cards')}
+    const columns=[...new Set(boxes.slice(0,3).map(b=>b.x))]
+    assert.equal(columns.length,3)
+    for(const x of columns){const lane=boxes.filter(b=>b.x===x).sort((a,b)=>a.y-b.y);for(let i=1;i<lane.length;i++)assert.ok(lane[i].y-lane[i-1].bottom<=13,name+' unnecessary vertical hole between weekly cards')}
+    return boxes
+   }
+   const expandedBoxes=await assertPacked()
+   assert.ok(expandedBoxes[3].top<expandedBoxes[0].bottom-12,name+' shorter column not reused before tallest card ends')
+   await page.screenshot({path:'orbit-browser-results/'+name+'-weekly-masonry.png'})
+   await grid.getByRole('button',{name:'收起分组：绝区零'}).click()
+   await assertPacked()
+   await grid.getByRole('button',{name:'展开分组：绝区零'}).click()
+   await assertPacked()
+   await page.getByRole('group',{name:'任务类型'}).getByRole('button',{name:'日常',exact:true}).click()
+   await checkLayout()
   }
   const tiers=page.getByRole('group',{name:'游戏分级'})
   assert.equal(await tiers.getByRole('button').count(),4)

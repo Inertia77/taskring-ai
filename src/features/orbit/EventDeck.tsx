@@ -2,6 +2,7 @@ import {useState,type ReactNode} from 'react'
 import type {Action,OrbitData} from './orbitData'
 import {eventBands,eventBand,eventSummary,isEvent,sortEvents} from './eventDeckModel'
 import {tierColors,tierLabels} from './gameConfigModel'
+import {MasonryGrid} from './MasonryGrid'
 import {GroupWindow} from './GroupWindow'
 type Props={data:OrbitData;confirmed:OrbitData;now:number;game:string;search:string;showDone:boolean;onGame:(v:string)=>void;onSearch:(v:string)=>void;onShowDone:(v:boolean)=>void;matches:(a:Action)=>boolean;visible:(a:Action[])=>Action[];rows:(a:Action[])=>ReactNode}
 export function EventDeck(p:Props){
@@ -24,6 +25,6 @@ export function EventDeck(p:Props){
  </section>
  <div className="or-ops-toolbar"><label><input type="checkbox" checked={p.showDone} onChange={e=>p.onShowDone(e.target.checked)}/> 已处理 {current.filter(a=>a.done).length} 完成 · {current.filter(a=>a.skipped).length} 不做</label><small>期限排序 · 无完成义务</small></div>
  {groups.length===0&&<p className="or-panel or-muted">当前范围暂无待处理活动。</p>}
- <div className="or-event-groups">{groups.map(g=><section key={g.key} className="or-panel or-event-group or-ops-card" data-band={g.band} style={g.tone?{borderLeftColor:g.tone}:undefined}><GroupWindow title={g.label} items={g.items} previewLimit={3} forceExpanded={!!p.search.trim()} header={<div className="or-event-group-heading"><div><small>{g.sub}</small><h3>{g.label}</h3></div><b>{g.items.length}</b>{g.items.some(a=>['critical','soon','week'].includes(eventBand(a,p.now)))&&<span className="or-deadline-card-count">临期</span>}</div>} renderItems={items=>mode==='deadline'?<div className="or-lane" data-state={g.band==='processed'?'processed':g.band==='blocked'?'blocked':'ready'}>{p.rows(items)}</div>:eventBands.map(b=>{const entries=items.filter(a=>eventBand(a,p.now)===b.key);return entries.length?<div className="or-lane" key={b.key} data-state={b.key==='processed'?'processed':b.key==='blocked'?'blocked':'ready'}><h4>{b.label} <small>{entries.length}</small></h4>{p.rows(entries)}</div>:null})}/></section>)}</div>
+ <MasonryGrid className="or-event-groups">{groups.map(g=><section key={g.key} className="or-panel or-event-group or-ops-card" data-band={g.band} style={g.tone?{borderLeftColor:g.tone}:undefined}><GroupWindow title={g.label} items={g.items} previewLimit={3} forceExpanded={!!p.search.trim()} header={<div className="or-event-group-heading"><div><small>{g.sub}</small><h3>{g.label}</h3></div><b>{g.items.length}</b>{g.items.some(a=>['critical','soon','week'].includes(eventBand(a,p.now)))&&<span className="or-deadline-card-count">临期</span>}</div>} renderItems={items=>mode==='deadline'?<div className="or-lane" data-state={g.band==='processed'?'processed':g.band==='blocked'?'blocked':'ready'}>{p.rows(items)}</div>:eventBands.map(b=>{const entries=items.filter(a=>eventBand(a,p.now)===b.key);return entries.length?<div className="or-lane" key={b.key} data-state={b.key==='processed'?'processed':b.key==='blocked'?'blocked':'ready'}><h4>{b.label} <small>{entries.length}</small></h4>{p.rows(entries)}</div>:null})}/></section>)}</MasonryGrid>
  </div>
 }
