@@ -315,7 +315,7 @@ function TaskCard({ task, project, busy, onEdit, onCancel,localized=false,now }:
     <article className="management-card" data-lifecycle={localized?(ended?'history':late?'overdue':'open'):undefined}>
       <div className="management-card-heading">
         <div>
-          <h3>{task.title}</h3>
+          <h3 title={task.title}>{task.title}</h3>
           <p>{project?.title ?? (localized?"未关联项目":"No Project")}</p>
         </div>
         <div className="management-status-stack">{localized&&late&&<span className="status-chip overdue">已逾期</span>}<span className={`status-chip ${task.status === 'cancelled' ? 'cancelled' : ''}`}>{localized?managementZh[task.status]||task.status:task.status}</span></div>
@@ -341,7 +341,7 @@ function ProjectCard({ project, busy, onEdit, onCancel,localized=false,now }: { 
     <article className="management-card" data-lifecycle={localized?(ended?'history':late?'overdue':'open'):undefined}>
       <div className="management-card-heading">
         <div>
-          <h3>{project.title}</h3>
+          <h3 title={project.title}>{project.title}</h3>
           <p>{project.target_date ? (localized?'目标日期 '+project.target_date:`Target ${project.target_date}`) : (localized?"未设目标日期":"No target date")}</p>
         </div>
         <div className="management-status-stack">{localized&&late&&<span className="status-chip overdue">已逾期</span>}<span className={`status-chip ${project.status === 'cancelled' ? 'cancelled' : ''}`}>{localized?managementZh[project.status]||project.status:project.status}</span></div>
