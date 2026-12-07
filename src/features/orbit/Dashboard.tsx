@@ -5,6 +5,7 @@ import {phaseProgress} from './dashboardPhaseModel'
 import {tierLabels,tierDescriptions,tierFullLabel} from './gameConfigModel'
 import type {DeckPeriod} from './deckPrefs'
 import type {PersonalPeriod} from './personalOpsModel'
+import {TaskDetails} from './TaskDetails'
 export const tiers=[1,2,3,4].map(id=>({id,label:tierLabels[id]}))
 export function dashboardTiers(data:OrbitData,now?:number){
  return tiers.map(t=>{const games=data.games.filter(g=>g.play_tier===t.id),actions=data.actions.filter(a=>a.domain==='游戏'&&a.tier===t.id),stats=gameProgress(actions,now);return {...t,games:games.length,stats,optional:(()=>{const n=executionStats(actions.filter(a=>a.period!=='limited'&&a.optional));return n.total-n.done})()}})
@@ -19,6 +20,9 @@ const meter=(label:string,x:Count,onClick:()=>void)=><button className="or-telem
 const sigils:Record<string,string>={zzz:'ZZZ',wuwa:'WW',onmyoji:'ONM',hsr:'HSR',nte:'NTE',endfield:'EF',azur_promilia:'AP'}
 export function Dashboard({data,now,onToday,onPhaseGame,onGame}:Props){
  const personal=data.actions.filter(a=>a.domain!=='游戏'),game=data.actions.filter(a=>a.domain==='游戏')
+ const weekday=new Date(data.date+'T00:00:00Z').getUTCDay()
+ const aiIds=new Set((data.workspace?.configuration.tasks||[]).filter(t=>t.enabled!==false&&'ai_enabled' in t&&t.ai_enabled===true&&(!t.days?.length||t.days.includes(weekday))).map(t=>t.id))
+ const aiToday=data.actions.filter(a=>!!a.definitionId&&aiIds.has(a.definitionId))
  const required=phaseProgress(data.actions,false,now),free=phaseProgress(data.actions,true,now)
  const freePersonal=phaseProgress(personal,true,now),freeGame=phaseProgress(game,true,now)
  const group=(t:number)=>game.filter(a=>a.tier===t)
@@ -51,6 +55,11 @@ export function Dashboard({data,now,onToday,onPhaseGame,onGame}:Props){
  <p className="or-telemetry-note">自由常规不影响今日星环。</p>
  </section>
  <section className="or-telemetry-panel" data-phase="limited" aria-label="第三阶段 限时周期"><header className="or-telemetry-heading"><span className="or-telemetry-index">Ⅲ</span><div><small>EVENT HORIZON</small><h2>限时 / 周期</h2></div><span className="or-telemetry-status">自主选择</span></header><button className="or-event-dashboard-link" onClick={()=>onPhaseGame('limited','limited')}>{[{n:'当前可做',v:free.limited.ready},{n:'未就绪',v:free.limited.waiting},{n:'全部待处理',v:free.limited.ready+free.limited.waiting}].map(x=><span key={x.n}><small>{x.n}</small><b>{x.v}</b></span>)}<span aria-hidden="true">›</span></button></section>
+ {!!aiToday.length&&<section className="or-telemetry-panel" data-phase="free" aria-label="今日 AI 协作">
+ <header className="or-telemetry-heading"><span className="or-telemetry-index">✦</span><div><small>AI COLLABORATION</small><h2>今日 AI 协作</h2></div><span className="or-telemetry-status">{aiToday.length} 项</span></header>
+ <div className="or-task-list">{aiToday.map(a=><article className="or-task-wrap" key={a.id}><div className="or-task"><span className="or-task-copy"><strong>{a.title}</strong><small className="or-task-meta">{a.period==='weekly'?'本周状态':'本次状态'} · {a.done?'已勾选':'待执行'}</small></span><button className="or-telemetry-label" type="button" onClick={()=>onToday(a.domain,a.period==='weekly'?'weekly':'daily',a.optional)}>前往任务 ›</button></div><TaskDetails action={a}/></article>)}</div>
+ <p className="or-telemetry-note">复制指令并打开专属 Chat，确认真实交付后再勾选；不会自动执行。</p>
+ </section>}
  <dialog ref={fleet} className="or-telemetry-dialog" aria-label="游戏星图明细" onClose={()=>setFleetOpen(false)} onClick={e=>{if(e.target===e.currentTarget)setFleetOpen(false)}}>
  <div className="or-telemetry-sheet"><header><div><small>FLEET / ORBITAL ATLAS</small><h2>游戏星图</h2></div><button aria-label="关闭游戏星图" onClick={()=>setFleetOpen(false)}>关闭 ×</button></header>
  <div className="or-telemetry-switch" role="group" aria-label="游戏星图阶段">{(['required','free'] as const).map(p=><button key={p} aria-pressed={p===fleetPhase} onClick={()=>setFleetPhase(p)}>{p==='required'?'Ⅰ 必要作战':'Ⅱ 自由巡游'}</button>)}</div>
