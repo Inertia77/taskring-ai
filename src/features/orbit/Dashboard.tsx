@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState,type CSSProperties} from 'react'
+import {useEffect,useRef,useState,type CSSProperties,type ReactNode} from 'react'
 import type {Action,Domain,OrbitData} from './orbitData'
 import {gameProgress,executionStats} from './orbitStats'
 import {phaseProgress} from './dashboardPhaseModel'
@@ -14,7 +14,7 @@ export function dashboardTiers(data:OrbitData,now?:number){
 }
 const progress=(r:{done:number;total:number})=>r.total?r.done+'/'+r.total:'—'
 type Phase='required'|'free'
-type Props={data:OrbitData;now:number;onToday:(domain:Domain|'全部',period?:PersonalPeriod,optionalOnly?:boolean)=>void;onPhaseGame:(phase:Phase|'limited',period:DeckPeriod,tier?:number,game?:string)=>void;onGame:(tier:number,period:DeckPeriod)=>void;canAiAct?:(a:Action)=>boolean;onAiToggle?:(a:Action,value:boolean,element:HTMLInputElement)=>void}
+type Props={radar?:ReactNode;data:OrbitData;now:number;onToday:(domain:Domain|'全部',period?:PersonalPeriod,optionalOnly?:boolean)=>void;onPhaseGame:(phase:Phase|'limited',period:DeckPeriod,tier?:number,game?:string)=>void;onGame:(tier:number,period:DeckPeriod)=>void;canAiAct?:(a:Action)=>boolean;onAiToggle?:(a:Action,value:boolean,element:HTMLInputElement)=>void}
 const domains=['事务','成长','生活'] as const
 const shortNames:Record<string,string>={hsr:'崩铁',endfield:'终末地',azur_promilia:'蓝色星原'}
 type Count={done:number;total:number}
@@ -26,7 +26,7 @@ function CompletedPromptCopy({prompt}:{prompt:string}){
  const copy=async()=>{try{await navigator.clipboard.writeText(prompt);setStatus('copied')}catch{setStatus('failed')}}
  return <><button className="or-ai-review-copy" type="button" onClick={()=>void copy()} aria-label="复制完整 Prompt" title="复制完整 Prompt" style={{background:'transparent',borderColor:'transparent',boxShadow:'none',color:'#a3b4c6',minHeight:44,padding:'4px 7px',fontSize:12,whiteSpace:'nowrap'}}><span aria-hidden="true">{status==='copied'?'✓ 已复制':'复制 Prompt'}</span></button><span role="status" aria-live="polite" style={{position:'absolute',width:1,height:1,overflow:'hidden',clipPath:'inset(50%)'}}>{status==='copied'?'已复制完整 Prompt':status==='failed'?'复制失败，请手动复制':''}</span>{status==='failed'&&<details open style={{flexBasis:'100%',fontSize:12,color:'#a3b4c6'}}><summary>复制失败，展开手动复制</summary><textarea aria-label="完整 Prompt" readOnly value={prompt} rows={5} className="or-field" onFocus={e=>e.currentTarget.select()}/></details>}</>
 }
-export function Dashboard({data,now,onToday,onPhaseGame,onGame,canAiAct,onAiToggle}:Props){
+export function Dashboard({radar,data,now,onToday,onPhaseGame,onGame,canAiAct,onAiToggle}:Props){
  const personal=data.actions.filter(a=>!a.aiCollab&&a.domain!=='游戏'),game=data.actions.filter(a=>!a.aiCollab&&a.domain==='游戏')
  const weekday=new Date(data.date+'T00:00:00Z').getUTCDay()
  const aiIds=new Set((data.workspace?.configuration.tasks||[]).filter(t=>t.enabled!==false&&'ai_enabled' in t&&t.ai_enabled===true&&(!t.days?.length||t.days.includes(weekday))).map(t=>t.id))
@@ -44,7 +44,8 @@ export function Dashboard({data,now,onToday,onPhaseGame,onGame,canAiAct,onAiTogg
  const gameRows=data.games.filter(g=>g.play_tier<=4).map(g=>({g,x:phaseProgress(game.filter(a=>a.game===g.game_key),optional,now)})).filter(({x})=>x.daily.total||x.weekly.total)
  const openFleet=(phase:Phase)=>{setFleetPhase(phase);setFleetOpen(true)}
  const jump=(phase:Phase,period:DeckPeriod,tier?:number,key?:string)=>{setFleetOpen(false);onPhaseGame(phase,period,tier,key)}
- return <section className="or-command-dashboard or-phase-dashboard or-telemetry-dashboard">
+ return <section className="or-command-dashboard or-phase-dashboard or-telemetry-dashboard" data-ai-layout={aiToday.length===1?'pair':aiToday.length>1?'full':'none'}>
+ <section className="or-telemetry-panel" data-phase="limited" aria-label="第三阶段 限时周期">{radar}<header className="or-telemetry-heading"><span className="or-telemetry-index">Ⅲ</span><div><small>EVENT HORIZON</small><h2>限时 / 周期</h2></div><span className="or-telemetry-status">自主选择</span></header><button className="or-event-dashboard-link" onClick={()=>onPhaseGame('limited','limited')}>{[{n:'当前可做',v:free.limited.ready},{n:'未就绪',v:free.limited.waiting},{n:'全部待处理',v:free.limited.ready+free.limited.waiting}].map(x=><span key={x.n}><small>{x.n}</small><b>{x.v}</b></span>)}<span aria-hidden="true">›</span></button></section>
  <section className="or-telemetry-panel" data-phase="required" aria-label="第一阶段 必要任务">
  <header className="or-telemetry-heading"><span className="or-telemetry-index">Ⅰ</span><div><small>REQUIRED OPERATIONS</small><h2>必要作战</h2></div><span className="or-telemetry-status">日常 / 周常独立</span></header>
  <div className="or-telemetry-wings">
@@ -64,7 +65,7 @@ export function Dashboard({data,now,onToday,onPhaseGame,onGame,canAiAct,onAiTogg
  <button className="or-telemetry-fleet-link" onClick={()=>openFleet('free')}><span aria-hidden="true">✧</span><span>按游戏查看自由任务</span><small>游戏星图 ›</small></button>
  <p className="or-telemetry-note">自由常规不影响今日星环。</p>
  </section>
- <section className="or-telemetry-panel" data-phase="limited" aria-label="第三阶段 限时周期"><header className="or-telemetry-heading"><span className="or-telemetry-index">Ⅲ</span><div><small>EVENT HORIZON</small><h2>限时 / 周期</h2></div><span className="or-telemetry-status">自主选择</span></header><button className="or-event-dashboard-link" onClick={()=>onPhaseGame('limited','limited')}>{[{n:'当前可做',v:free.limited.ready},{n:'未就绪',v:free.limited.waiting},{n:'全部待处理',v:free.limited.ready+free.limited.waiting}].map(x=><span key={x.n}><small>{x.n}</small><b>{x.v}</b></span>)}<span aria-hidden="true">›</span></button></section>
+
  {!!aiToday.length&&<section className="or-telemetry-panel" data-phase="free" aria-label="今日 AI 协作" data-ai-cleared={!aiPending||undefined} style={!aiPending?{'--phase-tone':'#8190a0',background:'linear-gradient(135deg,#202a364d,#111c2a 65%)'} as CSSProperties:undefined}>
  <header className="or-telemetry-heading"><span className="or-telemetry-index" aria-hidden="true">{aiPending?'✦':'✓'}</span><div><small>AI COLLABORATION</small><h2>今日 AI 协作</h2></div><span className="or-telemetry-status" aria-live="polite">{aiPending?aiPending+' 待执行 · '+aiDone+'/'+aiToday.length+' 已完成':'全部完成 · '+aiDone+'/'+aiToday.length}</span></header>
  <div className="or-task-list">{aiToday.map(a=>{
