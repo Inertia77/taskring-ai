@@ -5,7 +5,7 @@ import type {Action} from './orbitData'
 export function TaskDetails({action,managedChat=false,compact=false}:{action:Action;managedChat?:boolean;compact?:boolean}){
  const [open,setOpen]=useState(false)
  const [copyStatus,setCopyStatus]=useState<'idle'|'copied'|'failed'>('idle')
- const allLinks=actionLinks(action),links=managedChat?allLinks.filter(l=>!['对话入口','授课 Chat'].includes(l.label)):allLinks,note=action.period==='limited'?'':action.note
+ const allLinks=actionLinks(action),links=managedChat?allLinks.filter(l=>!['对话入口','授课 Chat'].includes(l.label)):allLinks,note=action.period==='limited'&&!compact?'':action.note
  const canCopy=!!note&&(action.aiCollab===true||!managedChat&&allLinks.some(l=>l.label==='对话入口'))
  const copyPrompt=async()=>{if(!note)return;try{await navigator.clipboard.writeText(note);setCopyStatus('copied')}catch{setCopyStatus('failed')}}
  if(!note&&!links.length)return null
