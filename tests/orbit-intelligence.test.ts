@@ -13,6 +13,14 @@ describe('orbit intelligence',()=>{
   expect(x.personal.status).toBe('待收尾')
   expect(x.steps.map(s=>s.kind)).toEqual(['daily','daily','weekly','free'])
  })
+ it('keeps concentration by count but navigates personal domains then core, companion and designated games',()=>{
+  const rows=[a('business',{domain:'事务'}),a('life',{domain:'生活'}),a('growth',{domain:'成长'}),a('core'),...Array.from({length:7},(_,i)=>a('companion'+i,{tier:2})),a('designated',{tier:3}),a('week',{period:'weekly',required:false})]
+  const x=intelligence(data(rows),now)
+  expect(x.focus[0].key).toBe('2')
+  const order=(items:Action[])=>intelligence(data(items),now).steps.flatMap(s=>s.kind==='daily'?[s.focus.key]:[s.kind])
+  expect(order(rows)).toEqual(['事务','生活','成长','1','2','3','weekly','free'])
+  expect(order(rows.map(a=>a.id==='core'||a.id==='business'?{...a,done:true}:a))).toEqual(['生活','成长','2','3','weekly','free'])
+ })
  it('never treats limited activities as obligations even with legacy flags',()=>{
   const x=intelligence(data([a('daily'),a('event',{period:'limited',required:false,deadlineMs:now+1000}),a('free event',{period:'limited',required:false,optional:true,deadlineMs:now+500}),a('future',{period:'limited',required:false,disabled:true,opsState:'upcoming',deadlineMs:now+100})]),now)
   expect(x.steps.map(s=>s.kind)).toEqual(['daily','free'])
