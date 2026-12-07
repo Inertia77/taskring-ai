@@ -44,8 +44,8 @@ export function Dashboard({radar,data,now,onToday,onPhaseGame,onGame,canAiAct,on
  const gameRows=data.games.filter(g=>g.play_tier<=4).map(g=>({g,x:phaseProgress(game.filter(a=>a.game===g.game_key),optional,now)})).filter(({x})=>x.daily.total||x.weekly.total)
  const openFleet=(phase:Phase)=>{setFleetPhase(phase);setFleetOpen(true)}
  const jump=(phase:Phase,period:DeckPeriod,tier?:number,key?:string)=>{setFleetOpen(false);onPhaseGame(phase,period,tier,key)}
- return <section className="or-command-dashboard or-phase-dashboard or-telemetry-dashboard" data-ai-layout={aiToday.length===1?'pair':aiToday.length>1?'full':'none'}>
- <section className="or-telemetry-panel" data-phase="limited" aria-label="第三阶段 限时周期">{radar}<header className="or-telemetry-heading"><span className="or-telemetry-index">Ⅲ</span><div><small>EVENT HORIZON</small><h2>限时 / 周期</h2></div><span className="or-telemetry-status">自主选择</span></header><button className="or-event-dashboard-link" onClick={()=>onPhaseGame('limited','limited')}>{[{n:'当前可做',v:free.limited.ready},{n:'未就绪',v:free.limited.waiting},{n:'全部待处理',v:free.limited.ready+free.limited.waiting}].map(x=><span key={x.n}><small>{x.n}</small><b>{x.v}</b></span>)}<span aria-hidden="true">›</span></button></section>
+ return <section className="or-command-dashboard or-phase-dashboard or-telemetry-dashboard">
+ {radar}
  <section className="or-telemetry-panel" data-phase="required" aria-label="第一阶段 必要任务">
  <header className="or-telemetry-heading"><span className="or-telemetry-index">Ⅰ</span><div><small>REQUIRED OPERATIONS</small><h2>必要作战</h2></div><span className="or-telemetry-status">日常 / 周常独立</span></header>
  <div className="or-telemetry-wings">
@@ -66,7 +66,8 @@ export function Dashboard({radar,data,now,onToday,onPhaseGame,onGame,canAiAct,on
  <p className="or-telemetry-note">自由常规不影响今日星环。</p>
  </section>
 
- {!!aiToday.length&&<section className="or-telemetry-panel" data-phase="free" aria-label="今日 AI 协作" data-ai-cleared={!aiPending||undefined} style={!aiPending?{'--phase-tone':'#8190a0',background:'linear-gradient(135deg,#202a364d,#111c2a 65%)'} as CSSProperties:undefined}>
+ <section className="or-telemetry-panel" data-phase="limited" aria-label="第三阶段 限时周期"><header className="or-telemetry-heading"><span className="or-telemetry-index">Ⅲ</span><div><small>EVENT HORIZON</small><h2>限时 / 周期</h2></div><span className="or-telemetry-status">自主选择</span></header><div className="or-event-dashboard-link">{[{n:'当前可做',v:free.limited.ready},{n:'未就绪',v:free.limited.waiting},{n:'全部待处理',v:free.limited.ready+free.limited.waiting}].map(x=><span key={x.n}><small>{x.n}</small><b>{x.v}</b></span>)}</div><button className="or-telemetry-fleet-link" onClick={()=>onPhaseGame('limited','limited')}><span aria-hidden="true">✧</span><span>查看限时 / 周期</span><small>活动列表 ›</small></button><p className="or-telemetry-note">按期限自主选择，不影响星环。</p></section>
+ {!!aiToday.length&&<section className="or-telemetry-panel" data-phase="free" data-dashboard-ai="true" aria-label="今日 AI 协作" data-ai-cleared={!aiPending||undefined} style={!aiPending?{'--phase-tone':'#8190a0',background:'linear-gradient(135deg,#202a364d,#111c2a 65%)'} as CSSProperties:undefined}>
  <header className="or-telemetry-heading"><span className="or-telemetry-index" aria-hidden="true">{aiPending?'✦':'✓'}</span><div><small>AI COLLABORATION</small><h2>今日 AI 协作</h2></div><span className="or-telemetry-status" aria-live="polite">{aiPending?aiPending+' 待执行 · '+aiDone+'/'+aiToday.length+' 已完成':'全部完成 · '+aiDone+'/'+aiToday.length}</span></header>
  <div className="or-task-list">{aiToday.map(a=>{
  const toggle=(v:boolean,el:HTMLInputElement)=>onAiToggle?.(a,v,el)
