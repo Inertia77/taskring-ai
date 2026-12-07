@@ -29,7 +29,7 @@ export function routineKey(board:string,game:string,key:string,date:string){retu
 // Academy links are maintained once per subject in the editable reference registry.
 // Keep the sequence URL as a compatibility fallback for existing clients/configurations.
 function academyLinks(config:Config,item:Track['items'][number]):TaskLink[]{
-  const refs=(config.refs||[]).filter(g=>g.enabled!==false&&g.id.startsWith('ref-group-academy-')).flatMap(g=>g.items||[]).filter(r=>r.enabled!==false)
+  const refs=(config.refs||[]).filter(g=>g.id.startsWith('ref-group-academy-')).flatMap(g=>g.items||[]).filter(r=>r.enabled!==false)
   const code=item.subjectCode||refs.find(r=>r.id.endsWith('-notion')&&r.url===item.url)?.id.match(/^academy-([A-Z]+)-notion$/)?.[1]
   if(!code)return []
   return ([['chat','授课 Chat'],['notion','知识档案'],['drive','课程大纲']] as const).flatMap(([kind,label])=>{
@@ -87,7 +87,7 @@ export function projectOrbit(config:Config, execution:Execution, routines:Routin
     actions.push({id:o.id,title:o.task_name,domain:'游戏',period:'limited',required:false,optional:true,done:completed,skipped,game:game.game_key,tier:game.play_tier,note:({ready:'',done:'已完成 · ',skipped:'不做 · ',upcoming:'未开放 · ',verify:'待核验 · ',expired:'已过期 · '}[opsState])+formatOpsDeadline(timing.deadlineMs,timing.dateOnly)+timing.timeHint,url:o.source_url||undefined,openMs:timing.openMs,deadlineMs:timing.deadlineMs,deadlineDateOnly:timing.dateOnly,ops:o,opsState,opsReadyState:ready,disabled:!completed&&!skipped&&ready!=='ready'})
   }
   for(const a of actions)if(a.keys?.length){const stamp=(keys:string[])=>canonicalConfig(keys.map(key=>({key,value:done(key),meta:meta[key]??null})));a.stateStamp=stamp(a.keys);if(a.steps?.length)a.stepStamp=stamp([a.id,...a.steps.map(s=>s.key)])}
-  return {actions,logs:(execution.time_logs||[]).filter(l=>!execution.time_logs_deleted?.[l.id]),refs:(config.refs||[]).filter(g=>g.enabled!==false),games:games.slice().sort((a,b)=>a.play_tier-b.play_tier||a.sort_order-b.sort_order),date,revision:execution.revision}
+  return {actions,logs:(execution.time_logs||[]).filter(l=>!execution.time_logs_deleted?.[l.id]),refs:(config.refs||[]).filter(g=>g.enabled!==false&&!g.id.startsWith('ref-group-academy-')),games:games.slice().sort((a,b)=>a.play_tier-b.play_tier||a.sort_order-b.sort_order),date,revision:execution.revision}
 }
 function client(){if(!supabase)throw new Error('Supabase 尚未配置');return supabase as unknown as SupabaseClient}
 async function owner(uid:string){const {data,error}=await client().auth.getUser();if(error||data.user?.id!==uid)throw new Error('账号已变化，请重新登录')}
