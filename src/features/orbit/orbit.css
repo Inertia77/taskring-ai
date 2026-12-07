@@ -694,3 +694,30 @@
 .or-task-detail-dialog .or-task-links{gap:5px}.or-detail-copy{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .or-app .or-daily-bundle-main{min-height:64px}
 @media(max-width:380px){.or-app .or-task-wrap[data-uniform=true]>.or-task{gap:0}.or-app .or-chat-mini a{font-size:10px;padding:0 2px}.or-app .or-task-wrap[data-uniform=true] .or-task-copy>strong{font-size:12px}}
+
+/* Shared compact card scale across the Orbit surfaces. */
+.or-app{--or-card-height:66px;--or-card-body:64px}
+.or-app .or-task-wrap[data-uniform=true]{min-height:var(--or-card-height)}
+.or-app .or-task-wrap[data-uniform=true]>.or-task{height:var(--or-card-body);min-height:var(--or-card-body)}
+.or-app .or-task-wrap[data-limited=true] .or-task-copy>strong{-webkit-line-clamp:1}
+.or-app .or-task-wrap[data-limited=true] .or-task-copy>.or-deadline-task-tag{font-size:10px;line-height:12px;padding:0 3px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.or-app .or-task-wrap[data-limited=true] .or-task-copy>.or-task-meta{display:flex;align-items:center;gap:3px}
+.or-app .or-task-wrap[data-limited=true] .or-event-state{flex:none;white-space:nowrap}
+.or-app .or-inline-skip{margin:0;flex:0 0 44px;min-width:44px}
+.or-app .or-inline-skip .or-guarded-check{display:flex;flex-direction:column;justify-content:center;gap:2px;width:44px;padding:0;font-size:10px}
+.or-app .or-inline-skip .or-guarded-check span{display:block}
+.or-app .or-child-wrap>.or-child{min-height:var(--or-card-body);height:var(--or-card-body);display:flex;align-items:center;gap:4px}
+.or-app .or-child-wrap>.or-child>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
+.or-app .or-daily-bundle-main{height:var(--or-card-body);min-height:var(--or-card-body)}
+.or-app .or-resource-item{height:var(--or-card-height);min-height:var(--or-card-height)}
+.or-app .or-resource-label strong,.or-app .or-resource-label small{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;-webkit-line-clamp:2;line-height:14px}
+.or-app .or-resource-label:has(small) strong{-webkit-line-clamp:1}
+.or-app .or-resource-heading{height:44px}
+.or-app .or-resource-heading>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.or-app .or-module-tile{height:var(--or-card-height);min-height:var(--or-card-height)}
+.or-app .or-module-tile strong,.or-app .or-module-tile small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.or-app .or-module-tile small{-webkit-line-clamp:1}
+.or-app .or-management-row{min-height:var(--or-card-height)}
+.or-app .or-management-row>span{min-width:0}
+.or-app .or-management-row>span>strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+@media(max-width:600px){.or-app .or-ops-v2{gap:4px}.or-app .or-ops-controls{gap:3px;padding-block:4px}.or-app .or-daily-game-card>.or-ops-card-head{padding-block:0}}
