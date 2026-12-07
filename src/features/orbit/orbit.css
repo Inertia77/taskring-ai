@@ -744,3 +744,56 @@
 .or-app .or-management-row>span>small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .or-app .or-telemetry-planet-name{height:96px;min-height:96px}
 .or-app .or-telemetry-planet-name strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.15}
+
+/* ORBIT COMMAND CENTER: balanced desktop proportions, intact star dial and intelligence. */
+.or-app .or-command-center>.or-command-hero,.or-app .or-command-center>.or-dashboard-stack{min-width:0;width:100%;align-self:start}
+.or-app .or-command-center .or-telemetry-dashboard{align-items:start;gap:8px}
+.or-command-center .or-telemetry-panel[data-phase=limited]>.or-deadline-radar{background:transparent;border:0;border-radius:0;box-shadow:none;padding:0 3px 6px;gap:5px}
+.or-command-center .or-telemetry-panel[data-phase=limited]>.or-telemetry-heading{border-top:1px solid #40576d70;padding-top:7px}
+.or-command-center .or-telemetry-panel[data-phase=limited] .or-deadline-empty{margin:2px 0}
+.or-command-center .or-event-dashboard-link>span{padding:2px 5px}
+.or-command-center .or-telemetry-panel[aria-label="今日 AI 协作"]{min-width:0}
+@media(min-width:850px){
+ .or-app .or-main.or-command-center:has(.or-hud-dial){max-width:1420px;grid-template-columns:minmax(320px,40fr) minmax(0,60fr);gap:12px;padding-inline:16px;align-items:start}
+ .or-app .or-command-center>.or-command-hero{position:relative;top:auto;padding:10px!important}
+ .or-app .or-command-center .or-hud-console-expanded .or-hud-dial .or-hud-svg{max-height:clamp(360px,32vw,480px)}
+ .or-app .or-command-center .or-hud-console:not(.or-hud-console-expanded) .or-hud-svg{max-height:clamp(260px,23vw,350px)}
+ .or-command-center .or-intelligence{padding-inline:8px;gap:7px}
+ .or-command-center .or-intel-fronts{grid-template-columns:minmax(0,1fr) 96px minmax(0,1fr);min-height:106px}
+ .or-command-center .or-intel-core{width:94px;height:94px;justify-self:center}
+ .or-command-center .or-telemetry-panel{padding:10px 12px}
+ .or-command-center .or-telemetry-panel[data-phase=required] .or-telemetry-track-head,.or-command-center .or-telemetry-panel[data-phase=required] .or-telemetry-track{grid-template-columns:minmax(0,1fr) 54px 54px}
+ .or-command-center .or-telemetry-panel[data-phase=required] .or-telemetry-label{padding-left:8px}
+ .or-command-center .or-telemetry-total>div{padding-block:5px}
+}
+ .or-command-center>.or-dashboard-stack{container:or-command-wing / inline-size}
+
+@media(min-width:850px) and (max-width:1049px){
+ .or-app .or-main.or-command-center:has(.or-hud-dial){grid-template-columns:minmax(310px,42fr) minmax(0,58fr);padding-inline:10px;gap:9px}
+ .or-command-center .or-telemetry-panel{padding-inline:7px}
+ .or-command-center .or-telemetry-panel[data-phase=required] .or-telemetry-track-head,.or-command-center .or-telemetry-panel[data-phase=required] .or-telemetry-track{grid-template-columns:minmax(0,1fr) 44px 44px}
+}
+@media(max-width:849px){
+ .or-command-center .or-telemetry-panel[data-phase=limited]>.or-deadline-radar{padding-inline:0}
+}
+
+/* Stable phase grid. A single row owns the paired phase heights; AI never shifts phase order. */
+.or-app .or-command-center .or-telemetry-dashboard{grid-template-columns:minmax(0,1fr);gap:8px;align-items:start}
+.or-command-center .or-telemetry-dashboard>.or-deadline-radar{width:100%;margin:0}
+.or-command-center .or-telemetry-dashboard>.or-telemetry-panel{width:100%;margin:0;min-width:0}
+.or-command-center .or-telemetry-panel[data-phase=limited]>.or-telemetry-heading{border-top:0;padding-top:0}
+.or-command-center .or-telemetry-heading{min-height:38px;align-items:center}
+.or-command-center .or-telemetry-heading>div{min-width:0}
+.or-command-center .or-event-dashboard-link{align-self:start;padding:0;min-height:44px}
+.or-command-center .or-event-dashboard-link>span{min-width:0;padding:4px 7px}
+@container or-command-wing (min-width:610px){
+ .or-app .or-command-center .or-telemetry-dashboard{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+ .or-command-center .or-telemetry-dashboard>.or-deadline-radar,.or-command-center .or-telemetry-dashboard>.or-telemetry-panel[data-phase=required],.or-command-center .or-telemetry-dashboard>.or-telemetry-panel[data-dashboard-ai=true]{grid-column:1/-1;align-self:start}
+ .or-command-center .or-telemetry-dashboard>.or-telemetry-panel[data-phase=free]:not([data-dashboard-ai]),.or-command-center .or-telemetry-dashboard>.or-telemetry-panel[data-phase=limited]{align-self:stretch;grid-template-rows:38px minmax(116px,1fr) 44px auto;gap:4px}
+ .or-command-center .or-telemetry-panel[data-phase=free]:not([data-dashboard-ai]) .or-telemetry-track,.or-command-center .or-telemetry-panel[data-phase=free]:not([data-dashboard-ai]) .or-telemetry-track-head{grid-template-columns:minmax(0,1fr) 48px 48px}
+ .or-command-center .or-telemetry-panel[data-phase=limited] .or-event-dashboard-link{display:grid;grid-template-columns:1fr;grid-template-rows:repeat(3,1fr);align-self:stretch;gap:0}
+ .or-command-center .or-telemetry-panel[data-phase=limited] .or-event-dashboard-link>span{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #40566b50}
+ .or-command-center .or-telemetry-panel[data-phase=limited] .or-event-dashboard-link>span:last-child{border-bottom:0}
+ .or-command-center .or-telemetry-panel[data-phase=limited] .or-event-dashboard-link b{font-size:17px}
+ .or-command-center .or-telemetry-panel[data-phase=free]:not([data-dashboard-ai])>.or-telemetry-note,.or-command-center .or-telemetry-panel[data-phase=limited]>.or-telemetry-note{min-height:24px;align-self:start}
+}
