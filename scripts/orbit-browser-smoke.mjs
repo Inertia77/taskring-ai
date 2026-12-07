@@ -153,6 +153,27 @@ try{
   assert.equal(await page.locator('.or-intelligence').getByText('计时',{exact:true}).count(),0)
   assert.ok(await page.locator('.or-intel-stellar-row').isVisible())
   await checkLayout()
+  assert.equal(await page.getByRole('region',{name:'第三阶段 限时周期'}).getByRole('region',{name:'七日星轨'}).count(),1)
+  assert.equal(await page.locator('.or-intel-orbit ellipse').count(),2)
+  assert.ok(await page.locator('.or-intel-core').isVisible())
+  assert.ok(await page.locator('.or-intel-beam').isVisible())
+  if(width>=1200){
+   const checkCommandRatio=async()=>{
+    const hero=await page.locator('.or-command-center>.or-command-hero').boundingBox(),deck=await page.locator('.or-command-center>.or-dashboard-stack').boundingBox()
+    const ratio=hero.width/(hero.width+deck.width)
+    assert.ok(ratio>=.38&&ratio<=.43,name+' unbalanced command center: '+ratio)
+    assert.ok(Math.abs(hero.y-deck.y)<=2&&hero.x+hero.width<=deck.x+1,name+' command columns overlap')
+    const dial=await page.locator('.or-hud-svg').boundingBox()
+    assert.ok(dial.height>=340,name+' expanded star dial undersized')
+    await checkLayout()
+   }
+   await checkCommandRatio()
+   await page.setViewportSize({width:1024,height:768})
+   await checkCommandRatio()
+   await page.screenshot({path:'orbit-browser-results/desktop-1024-command-center.png'})
+   await page.setViewportSize({width,height})
+   await checkCommandRatio()
+  }
   await page.screenshot({path:'orbit-browser-results/'+name+'-expanded-dial.png'})
   await page.getByRole('button',{name:'收起星环'}).click()
   assert.equal(await page.locator('.or-intelligence').count(),0)
