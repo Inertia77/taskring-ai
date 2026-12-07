@@ -3,6 +3,8 @@ import { supabase } from '../../lib/supabaseClient'
 import {resolveOpsTiming,formatOpsDeadline} from './opsTiming'
 import {limitedOutcome,limitedOutcomePatch,type LimitedOutcome} from './limitedOutcome'
 import {safeTaskUrl,taskLinks,type TaskLink} from './taskDetailsModel'
+import {chatLinkChange,validAiChatUrl,type ChatTarget,type ChatHistory} from './chatLinkModel'
+export {validAiChatUrl} from './chatLinkModel'
 import { applyConfigPatch,canonicalConfig } from './configPatch'
 import {isRequiredRoutineTier,routineRequired,routinePhaseKey,seatError,phaseMembership,type PhaseSettings,policyChange,routineChange,routineEqual,type GameConfig,type GamePolicy,type GameRoutine,type RoutineEdit} from './gameConfigModel'
 
@@ -12,14 +14,14 @@ type Execution = {time_logs?:TimeLog[];time_logs_deleted?:Record<string,string>;
 export type LegacyTask = {id:string; code:string; title:string; note?:string; ai_chat_url?:string; ai_archive_url?:string; ai_chat_history?:{url:string;replaced_at:string}[]; ai_enabled?:boolean; core?:boolean; important?:boolean; enabled?:boolean; optional?:boolean; days?:number[]; plan_mode?:string; weekly_lane?:string; steps?:{id:string;code:string;title?:string;enabled?:boolean;url?:string;note?:string}[]; time_category?:string; nextSchedule?:unknown; url?:string}
 type Track = {items:{id:string;title:string;enabled?:boolean;url?:string;subjectCode?:string}[]; paused?:boolean; end?:string}
 export type TimeLog = {id:string;title:string;category:string;started_at:string;ended_at:string;duration_minutes:number;duration_seconds?:number;kind?:string;task_id?:string;task_code?:string;cycle?:string;day_id?:number;source?:string;status?:string}
-type RefGroup={id:string;title:string;enabled?:boolean;items?:{id:string;title:string;url?:string;note?:string;enabled?:boolean}[]}
-type FitnessItem={id:string;title:string;enabled?:boolean;optional?:boolean;kindOfContent?:string;note?:string;url?:string}
+type RefGroup={id:string;title:string;enabled?:boolean;items?:{id:string;title:string;url?:string;note?:string;enabled?:boolean;ai_chat_history?:ChatHistory}[]}
+type FitnessItem={ai_chat_url?:string;ai_chat_history?:ChatHistory;id:string;title:string;enabled?:boolean;optional?:boolean;kindOfContent?:string;note?:string;url?:string}
 export type Config = {settings?:PhaseSettings;tasks?:LegacyTask[]; sequences?:Record<string,Track>;fitness?:{sections?:{id:string;name:string;enabled?:boolean}[];days?:Record<string,Record<string,FitnessItem[]>>};refs?:RefGroup[];retired_task_codes?:string[];updatedAt?:string}
 export type Workspace = {configuration:Config;config_revision:number}
 type Routine = {note?:string|null;game_key:string; board:string; task_key:string; title:string; enabled:boolean; lane:string; active_from:string|null; active_until:string|null; archived_at:string|null; sort_order:number; url:string|null}
 type Policy = {game_key:string;game_name:string;play_tier:number;sort_order:number}
 type Ops = {id:string;game:string;task_name:string;user_action:string;archived_at:string|null;updated_at:string;open_at:string|null;open_date:string|null;deadline_at:string|null;deadline_date:string|null;claim_end_at:string|null;gameplay_end_at:string|null;lifecycle_status:string;verification:string;source_url:string|null}
-export type Action = {id:string;title:string;aiCollab?:boolean;domain:Domain;period:'daily'|'weekly'|'limited'|'sequence';required:boolean;optional:boolean;phaseKey?:string;phaseKind?:'routine'|'limited';core?:boolean;important?:boolean;links?:TaskLink[];done:boolean;skipped?:boolean;game?:string;tier?:number;lane?:string;note?:string;url?:string;keys?:string[];sequence?:{itemId:string;date:string};ops?:Ops;planned?:boolean;planKey?:string;definitionId?:string;disabled?:boolean;stateStamp?:string;configRevision?:number;openMs?:number;deadlineMs?:number;deadlineDateOnly?:boolean;opsState?:'ready'|'upcoming'|'verify'|'expired'|'done'|'skipped';opsReadyState?:'ready'|'upcoming'|'verify'|'expired';steps?:{key:string;title:string;done:boolean;note?:string;url?:string;links?:TaskLink[]}[];stepStamp?:string}
+export type Action = {chatTarget?:ChatTarget;id:string;title:string;aiCollab?:boolean;domain:Domain;period:'daily'|'weekly'|'limited'|'sequence';required:boolean;optional:boolean;phaseKey?:string;phaseKind?:'routine'|'limited';core?:boolean;important?:boolean;links?:TaskLink[];done:boolean;skipped?:boolean;game?:string;tier?:number;lane?:string;note?:string;url?:string;keys?:string[];sequence?:{itemId:string;date:string};ops?:Ops;planned?:boolean;planKey?:string;definitionId?:string;disabled?:boolean;stateStamp?:string;configRevision?:number;openMs?:number;deadlineMs?:number;deadlineDateOnly?:boolean;opsState?:'ready'|'upcoming'|'verify'|'expired'|'done'|'skipped';opsReadyState?:'ready'|'upcoming'|'verify'|'expired';steps?:{key:string;title:string;done:boolean;note?:string;url?:string;links?:TaskLink[]}[];stepStamp?:string}
 export type OrbitData = {actions:Action[];games:Policy[];date:string;revision:number;workspace?:Workspace;logs?:TimeLog[];refs?:RefGroup[]}
 const PREFIX='taskring_github_v2_'
 const aliases:Record<string,string>={ZZZ:'zzz',WUWA:'wuwa',NTE:'nte',HSR:'hsr',ONMYOJI:'onmyoji',ENF:'endfield',WWM:'wwm'}
@@ -48,14 +50,14 @@ export function projectOrbit(config:Config, execution:Execution, routines:Routin
     if(!weekly&&(!t.days?.includes(day)||done(PREFIX+week+'_'+t.code+'_x'+day)))continue
     const domain:Domain=t.time_category==='body'||t.time_category==='life'?'生活':['language','science','creator','it_ai'].includes(t.time_category||'')?'成长':'事务'
     const steps=(t.steps||[]).filter(s=>s.enabled!==false).map(s=>{const key=PREFIX+week+'_'+t.code+'_'+(s.code||s.id)+(weekly?'_w':'_d'+day);return {key,title:s.title||s.id,done:done(key),note:s.note,url:s.url,links:taskLinks(s)}})
-    actions.push({id:key,title:t.title,domain,period:weekly?'weekly':'daily',lane:weekly?(t.optional?'optional':['sprint','steady','wait'].includes(t.weekly_lane||'')?t.weekly_lane:'steady'):undefined,...(t.ai_enabled===true?{aiCollab:true}:{}),required:!weekly&&!t.optional&&t.ai_enabled!==true,optional:!!t.optional,done:done(key),keys:weekly?[key]:[key,...steps.map(s=>s.key)],steps,url:t.url,note:t.note,links:taskLinks(t),core:t.core,important:t.important,definitionId:t.id,planKey:weekly?PREFIX+week+'_'+t.code+'_next_plan_'+date:undefined,planned:weekly&&done(PREFIX+week+'_'+t.code+'_next_plan_'+date)})
+    actions.push({id:key,title:t.title,domain,period:weekly?'weekly':'daily',lane:weekly?(t.optional?'optional':['sprint','steady','wait'].includes(t.weekly_lane||'')?t.weekly_lane:'steady'):undefined,...(t.ai_enabled===true?{aiCollab:true}:{}),required:!weekly&&!t.optional&&t.ai_enabled!==true,optional:!!t.optional,done:done(key),keys:weekly?[key]:[key,...steps.map(s=>s.key)],steps,url:t.url,note:t.note,links:taskLinks(t),core:t.core,important:t.important,definitionId:t.id,chatTarget:{kind:'task',id:t.id},planKey:weekly?PREFIX+week+'_'+t.code+'_next_plan_'+date:undefined,planned:weekly&&done(PREFIX+week+'_'+t.code+'_next_plan_'+date)})
   }
   for(const section of config.fitness?.sections||[]){
     if(section.enabled===false)continue
     for(const item of config.fitness?.days?.[String(day)]?.[section.id]||[]){
       if(item.enabled===false||!item.id||['indicator','reference','record'].includes(item.kindOfContent||''))continue
       const key=PREFIX+week+'_fitness_d'+day+'_'+section.id+'_'+item.id
-      actions.push({id:key,title:item.title,domain:'生活',period:'daily',required:!item.optional,optional:!!item.optional,done:done(key),keys:[key],note:section.name+(item.note?' · '+item.note:''),url:item.url,links:taskLinks(item)})
+      actions.push({id:key,title:item.title,domain:'生活',period:'daily',required:!item.optional,optional:!!item.optional,done:done(key),keys:[key],note:section.name+(item.note?' · '+item.note:''),url:item.url,links:taskLinks(item),chatTarget:{kind:'fitness',id:item.id,day,section:section.id}})
     }
   }
   for(const [track,definition] of Object.entries(config.sequences||{})){
@@ -181,20 +183,17 @@ export function demoOrbit():OrbitData{
   return {actions,games,date:businessDate(),revision:0,refs}
 }
 
-export type TaskDraft={title:string;mode:'daily'|'scheduled'|'weekly';days:number[];optional:boolean;domain:Domain;url:string;ai?:{prompt:string;chatUrl:string;archiveUrl:string}}
-export function validAiChatUrl(raw:string){try{const u=new URL(raw.trim());return u.protocol==='https:'&&!u.username&&!u.password&&['chatgpt.com','chat.openai.com'].includes(u.hostname)&&/^\/(?:g\/[^/]+\/)?c\/[^/]+\/?$/.test(u.pathname)}catch{return false}}
+export type TaskDraft={chatUrl?:string;title:string;mode:'daily'|'scheduled'|'weekly';days:number[];optional:boolean;domain:Domain;url:string;ai?:{prompt:string;chatUrl:string;archiveUrl:string}}
 function aiTaskPatch(t:LegacyTask,draft:NonNullable<TaskDraft['ai']>){
  if(t.ai_enabled!==true)throw new Error('非 AI 协作任务')
  if(!draft.prompt.trim())throw new Error('请保留完整 Prompt')
  const chat=draft.chatUrl.trim(),archive=draft.archiveUrl.trim(),old=t.ai_chat_url||''
- if(chat!==old&&!validAiChatUrl(chat))throw new Error('请填写 ChatGPT 对话链接')
+ if(chat!==old&&chat&&!validAiChatUrl(chat))throw new Error('请填写 ChatGPT 对话链接')
  if(archive!==(t.ai_archive_url||'')&&archive&&!safeTaskUrl(archive))throw new Error('归档链接无效')
- const history=Array.isArray(t.ai_chat_history)?t.ai_chat_history:[]
- const changed=chat!==old
- const previous=history.filter(h=>h.url!==chat&&h.url!==old)
- if(changed&&old&&validAiChatUrl(old))previous.unshift({url:old,replaced_at:new Date().toISOString()})
- return {...t,note:draft.prompt,ai_chat_url:chat,ai_archive_url:archive,...(changed?{ai_chat_history:previous}: {})}
+ const change=chatLinkChange(old,chat,t.ai_chat_history)
+ return {...t,note:draft.prompt,ai_chat_url:chat,ai_archive_url:archive,...(change.changed?{ai_chat_history:change.history}: {})}
 }
+function ordinaryChatPatch(t:LegacyTask,raw:string|undefined){if(raw===undefined)return t;const change=chatLinkChange(t.ai_chat_url||'',raw,t.ai_chat_history);return change.changed?{...t,ai_chat_url:change.url,ai_chat_history:change.history}:t}
 export function patchTaskConfig(config:Config,draft:TaskDraft,id:string|null,executionKeys:string[]=[]):Config{
   const title=draft.title.trim(),url=draft.url.trim()
   if(!title||title.length>180||url&&!/^https?:\/\//i.test(url))throw new Error('请检查标题和链接')
@@ -203,12 +202,13 @@ export function patchTaskConfig(config:Config,draft:TaskDraft,id:string|null,exe
   const tasks=config.tasks||[],existing=tasks.find(t=>t.id===id)
   if(id&&!existing)throw new Error('任务不存在')
   // Changing a task's period would reinterpret old completion keys. Preserve its schedule.
-  if(existing)return {...config,updatedAt:new Date().toISOString(),tasks:tasks.map(t=>t.id===id?{...(draft.ai?aiTaskPatch(t,draft.ai):t),title,url,optional:draft.optional}:t)}
+  if(existing)return {...config,updatedAt:new Date().toISOString(),tasks:tasks.map(t=>t.id===id?{...(draft.ai?aiTaskPatch(t,draft.ai):ordinaryChatPatch(t,draft.chatUrl)),title,url,optional:draft.optional}:t)}
   if(draft.ai)throw new Error('请在既有 AI 协作任务中编辑配置')
   const used=[...tasks.map(t=>t.code),...(Array.isArray(config.retired_task_codes)?config.retired_task_codes:[]),...executionKeys.flatMap(k=>k.match(/(?:^|_)t\d+(?=_|\||$)/g)?.map(x=>x.replace(/^_/,'') )||[])]
   const code='t'+String(Math.max(0,...used.map(x=>/^t\d+$/.test(x)?Number(x.slice(1)):0))+1).padStart(3,'0')
   const category=draft.domain==='成长'?'language':draft.domain==='生活'?'body':'life'
-  const task:LegacyTask={id:'orbit-'+crypto.randomUUID(),code,title,enabled:true,optional:draft.optional,days,plan_mode:draft.mode,steps:[],time_category:category,url,...{cat:category,core:!draft.optional,important:false,estimated_minutes:0,weekly_minutes:0}}
+  const chat=chatLinkChange('',draft.chatUrl||'',[])
+  const task:LegacyTask={...(chat.url?{ai_chat_url:chat.url}:{}),id:'orbit-'+crypto.randomUUID(),code,title,enabled:true,optional:draft.optional,days,plan_mode:draft.mode,steps:[],time_category:category,url,...{cat:category,core:!draft.optional,important:false,estimated_minutes:0,weekly_minutes:0}}
   return {...config,updatedAt:new Date().toISOString(),tasks:[...tasks,task]}
 }
 export async function saveOrbitTask(uid:string,baseline:Workspace,draft:TaskDraft,id:string|null){

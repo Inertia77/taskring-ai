@@ -1,3 +1,4 @@
+import {chatLinkChange} from './chatLinkModel'
 import type {Config} from './orbitData'
 type Row=Record<string,unknown>
 export type ConfigChange={path:string;before:unknown;after:unknown}
@@ -23,6 +24,12 @@ export function applyConfigPatch(base:Config,input:unknown):{configuration:Confi
  for(const raw of input.operations){
   if(!object(raw))throw new Error('无效操作')
   switch(raw.type){
+   case 'chatLink':{exact(raw,['type','target','url']);if(!object(raw.target))throw new Error('缺少 Chat 目标');const t=raw.target;const url=text(raw.url,'url',2000);let row:Row,fieldName='ai_chat_url',path:string;
+    if(t.kind==='task'){exact(t,['kind','id']);row=find(next.tasks,t.id);path='tasks/'+row.id}
+    else if(t.kind==='fitness'){exact(t,['kind','id','day','section']);if(!Number.isInteger(t.day)||Number(t.day)<0||Number(t.day)>6)throw new Error('无效星期');const fitness=record(next.fitness),section=id(t.section);find(fitness.sections,section);row=find(record(record(fitness.days)[String(t.day)])[section],t.id);path='fitness/'+t.day+'/'+section+'/'+row.id}
+    else if(t.kind==='academy'){exact(t,['kind','id','groupId']);const g=find(next.refs,t.groupId);if(!String(g.id).startsWith('ref-group-academy-'))throw new Error('非学科入口');row=find(g.items,t.id);if(!/^academy-[A-Z]+-chat$/.test(String(row.id)))throw new Error('非学科 Chat');path='refs/'+g.id+'/'+row.id;fieldName='url'}
+    else throw new Error('未知 Chat 目标');
+    const change=chatLinkChange(typeof row[fieldName]==='string'?row[fieldName] as string:'',url,row.ai_chat_history);if(change.changed){changes.push({path:path+'/'+fieldName,before:row[fieldName]??null,after:change.url},{path:path+'/ai_chat_history',before:row.ai_chat_history??null,after:change.history});row[fieldName]=change.url;row.ai_chat_history=change.history}break}
    case 'task':{exact(raw,['type','id','set']);const r=find(next.tasks,raw.id);edit(r,raw.set,['title','url','note','optional','enabled'],'tasks/'+r.id);break}
    case 'refGroup':{exact(raw,['type','id','set']);const r=find(next.refs,raw.id);edit(r,raw.set,['title','enabled'],'refs/'+r.id);break}
    case 'refItem':{exact(raw,['type','groupId','id','set']);const g=find(next.refs,raw.groupId),r=find(g.items,raw.id);edit(r,raw.set,['title','url','note','enabled'],'refs/'+g.id+'/'+r.id);break}

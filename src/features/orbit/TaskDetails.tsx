@@ -1,10 +1,10 @@
 import {useState} from 'react'
 import {actionLinks} from './taskDetailsModel'
 import type {Action} from './orbitData'
-export function TaskDetails({action}:{action:Action}){
+export function TaskDetails({action,managedChat=false}:{action:Action;managedChat?:boolean}){
  const [copyStatus,setCopyStatus]=useState<'idle'|'copied'|'failed'>('idle')
- const links=actionLinks(action),note=action.period==='limited'?'':action.note
- const canCopy=!!note&&links.some(l=>l.label==='对话入口')
+ const allLinks=actionLinks(action),links=managedChat?allLinks.filter(l=>!['对话入口','授课 Chat'].includes(l.label)):allLinks,note=action.period==='limited'?'':action.note
+ const canCopy=!!note&&(action.aiCollab===true||!managedChat&&allLinks.some(l=>l.label==='对话入口'))
  const copyPrompt=async()=>{if(!note)return;try{await navigator.clipboard.writeText(note);setCopyStatus('copied')}catch{setCopyStatus('failed')}}
  if(!note&&!links.length)return null
  const link=(l:typeof links[number])=><a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" title={l.url}>{l.label} ↗</a>
