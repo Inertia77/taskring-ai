@@ -652,3 +652,20 @@
 /* AI configuration uses the existing editor and shared workspace. */
 .or-app .or-ai-editor{width:min(100%,760px)}
 .or-ai-settings{display:grid;gap:10px;padding-top:10px;border-top:1px solid #344a62}.or-ai-settings .or-muted{margin:0}.or-ai-settings textarea.or-field{width:100%;min-height:220px;max-height:48dvh;resize:vertical;line-height:1.65;font-size:13px;white-space:pre-wrap}.or-ai-settings small{color:#a8bad0;font-size:12px;line-height:1.5;overflow-wrap:anywhere}.or-ai-editor-actions{display:flex;flex-wrap:wrap;align-items:center;gap:5px}.or-ai-editor-actions small{flex:1}.or-ai-history{border:1px solid #354b65;border-radius:8px;padding:8px}.or-ai-history summary{cursor:pointer;padding:6px 0;color:#b9cde2}.or-ai-history-row{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:5px 0;border-top:1px solid #344a62}.or-ai-history-row small{flex:1}.or-ai-history-row a,.or-ai-history-row button{font-size:12px}.or-ai-settings .or-error{margin:0;padding:4px}
+
+/* Variable-height cards occupy only their measured height; controls stay full-width. */
+.or-game-groups{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;grid-column:1/-1;min-width:0;align-items:start}
+.or-app .or-masonry-grid{align-items:start;grid-auto-flow:row dense;min-width:0}
+.or-app .or-masonry-grid>*{align-self:start;min-width:0}
+@media(min-width:850px){
+ .or-game-groups{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .or-app .or-masonry-grid[data-masonry=true]{grid-auto-rows:4px;row-gap:0;column-gap:8px}
+ .or-app .or-masonry-grid[data-masonry=true]>*{margin-block:0}
+ .or-app .or-game-groups[data-single=true],.or-app .or-game-groups:has(> :only-child),.or-app .or-event-groups:has(> :only-child){grid-template-columns:minmax(0,1fr);grid-auto-rows:auto;row-gap:8px}
+ .or-app .or-masonry-grid.or-task-list{grid-auto-rows:auto;row-gap:2px}
+}
+@media(min-width:1100px){
+ .or-app .or-ops-v2[data-single=true] .or-task-list[data-masonry=true]:not(:has(> :only-child)),.or-app .or-today-v2 .or-task-list[data-masonry=true]:not(:has(> :only-child)){grid-auto-rows:4px;row-gap:0;column-gap:8px}
+}
+@media(min-width:1200px){.or-game-groups{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:849px){.or-app .or-masonry-grid>*{grid-row-end:auto!important}}
