@@ -10,9 +10,9 @@ export function weeklyLane(a:Action):WeeklyLane{
  return a.lane==='sprint'||a.lane==='steady'||a.lane==='wait'?a.lane:a.domain==='游戏'?'sprint':'steady'
 }
 export function personalActions(actions:Action[],period:PersonalPeriod,domain:Domain|'全部'='全部'){
- return actions.filter(a=>a.domain!=='游戏'&&(domain==='全部'||a.domain===domain)&&(period==='weekly'?a.period==='weekly':a.period==='daily'||a.period==='sequence'))
+ return actions.filter(a=>!a.aiCollab&&a.domain!=='游戏'&&(domain==='全部'||a.domain===domain)&&(period==='weekly'?a.period==='weekly':a.period==='daily'||a.period==='sequence'))
 }
-export function personalProgress(actions:Action[]){return executionStats(actions.filter(a=>!a.optional))}
+export function personalProgress(actions:Action[]){return executionStats(actions.filter(a=>!a.aiCollab&&!a.optional))}
 export function laneMatches(a:Action,lane:LaneFilter){return lane==='all'||weeklyLane(a)===lane}
 export function laneCounts(actions:Action[]){
  const pending=actions.filter(a=>a.period==='weekly'&&!a.done)
