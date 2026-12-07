@@ -10,7 +10,7 @@ export type Domain = '事务' | '成长' | '游戏' | '生活'
 type Meta = {value: string; updatedAt?: string; deviceId?: string; sequence?: {itemId: string; date: string}}
 type Execution = {time_logs?:TimeLog[];time_logs_deleted?:Record<string,string>;revision: number; state_meta: Record<string, Meta>; states?: Record<string,string>}
 export type LegacyTask = {id:string; code:string; title:string; note?:string; ai_chat_url?:string; ai_archive_url?:string; ai_chat_history?:{url:string;replaced_at:string}[]; ai_enabled?:boolean; core?:boolean; important?:boolean; enabled?:boolean; optional?:boolean; days?:number[]; plan_mode?:string; weekly_lane?:string; steps?:{id:string;code:string;title?:string;enabled?:boolean;url?:string;note?:string}[]; time_category?:string; nextSchedule?:unknown; url?:string}
-type Track = {items:{id:string;title:string;enabled?:boolean;url?:string}[]; paused?:boolean; end?:string}
+type Track = {items:{id:string;title:string;enabled?:boolean;url?:string;subjectCode?:string}[]; paused?:boolean; end?:string}
 export type TimeLog = {id:string;title:string;category:string;started_at:string;ended_at:string;duration_minutes:number;duration_seconds?:number;kind?:string;task_id?:string;task_code?:string;cycle?:string;day_id?:number;source?:string;status?:string}
 type RefGroup={id:string;title:string;enabled?:boolean;items?:{id:string;title:string;url?:string;note?:string;enabled?:boolean}[]}
 type FitnessItem={id:string;title:string;enabled?:boolean;optional?:boolean;kindOfContent?:string;note?:string;url?:string}
@@ -26,6 +26,18 @@ const aliases:Record<string,string>={ZZZ:'zzz',WUWA:'wuwa',NTE:'nte',HSR:'hsr',O
 export function businessDate(now=Date.now()){return new Date(now+5*3600000).toISOString().slice(0,10)}
 export function weekDate(day:string){const d=new Date(day+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return d.toISOString().slice(0,10)}
 export function routineKey(board:string,game:string,key:string,date:string){return PREFIX+'gqv4_'+board+'_'+(board==='weekly'?weekDate(date):date)+'_'+game+'_'+key}
+// Academy links are maintained once per subject in the editable reference registry.
+// Keep the sequence URL as a compatibility fallback for existing clients/configurations.
+function academyLinks(config:Config,item:Track['items'][number]):TaskLink[]{
+  const refs=(config.refs||[]).filter(g=>g.enabled!==false&&g.id.startsWith('ref-group-academy-')).flatMap(g=>g.items||[]).filter(r=>r.enabled!==false)
+  const code=item.subjectCode||refs.find(r=>r.id.endsWith('-notion')&&r.url===item.url)?.id.match(/^academy-([A-Z]+)-notion$/)?.[1]
+  if(!code)return []
+  return ([['chat','授课 Chat'],['notion','知识档案'],['drive','课程大纲']] as const).flatMap(([kind,label])=>{
+    const raw=refs.find(r=>r.id==='academy-'+code+'-'+kind)?.url
+    const url=raw?safeTaskUrl(raw):null
+    return url?[{label,url}]:[]
+  })
+}
 export function projectOrbit(config:Config, execution:Execution, routines:Routine[], games:Policy[], ops:Ops[], now=Date.now()):OrbitData {
   const date=businessDate(now),week=weekDate(date),day=new Date(date+'T00:00:00Z').getUTCDay()
   const meta=execution.state_meta||{},done=(key:string)=>meta[key]?meta[key].value==='1':execution.states?.[key]==='1'
@@ -57,7 +69,7 @@ export function projectOrbit(config:Config, execution:Execution, routines:Routin
     const item=today?(definition.items.find(i=>i.id===last.itemId)||{id:last.itemId,title:'已移除的学习项',url:undefined}):definition.paused?null:definition.items.slice(index+1).find(i=>i.enabled!==false&&(definition.end==='loop'||!used.has(i.id)))||(definition.end==='loop'?items[0]:items.find(i=>!used.has(i.id)))
     if(!item)continue
     const key=prefix+(today?last.ordinal:accepted.length)
-    actions.push({id:key,title:(track==='LANGUAGE'?'语言':'知识')+' · '+item.title,domain:'成长',period:'sequence',required:true,optional:false,done:today,keys:[key],sequence:{itemId:item.id,date},url:item.url})
+    actions.push({id:key,title:(track==='LANGUAGE'?'语言':'知识')+' · '+item.title,domain:'成长',period:'sequence',required:true,optional:false,done:today,keys:[key],sequence:{itemId:item.id,date},url:item.url,links:academyLinks(config,item)})
   }
   for(const r of routines){
     const game=games.find(g=>g.game_key===r.game_key)
