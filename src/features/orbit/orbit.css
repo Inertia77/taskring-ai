@@ -766,7 +766,8 @@
  .or-command-center .or-telemetry-panel[data-phase=required] .or-telemetry-label{padding-left:8px}
  .or-command-center .or-telemetry-total>div{padding-block:5px}
 }
-@container (min-width:650px){
+ .or-command-center>.or-dashboard-stack{container:or-command-wing / inline-size}
+@container or-command-wing (min-width:650px){
  .or-app .or-command-center .or-telemetry-dashboard[data-ai-layout=pair]{grid-template-columns:repeat(2,minmax(0,1fr))}
  .or-command-center .or-telemetry-dashboard[data-ai-layout=pair]>.or-telemetry-panel[data-phase=required],.or-command-center .or-telemetry-dashboard[data-ai-layout=pair]>.or-telemetry-panel[data-phase=limited]{grid-column:1/-1}
  .or-command-center .or-telemetry-dashboard[data-ai-layout=pair]>.or-telemetry-panel[data-phase=free]{align-self:start}
