@@ -1,13 +1,13 @@
 import {useEffect,useRef,useState} from 'react'
 import type {Domain,OrbitData} from './orbitData'
-import {gameProgress} from './orbitStats'
+import {gameProgress,executionStats} from './orbitStats'
 import {phaseProgress} from './dashboardPhaseModel'
 import {tierLabels,tierDescriptions,tierFullLabel} from './gameConfigModel'
 import type {DeckPeriod} from './deckPrefs'
 import type {PersonalPeriod} from './personalOpsModel'
 export const tiers=[1,2,3,4].map(id=>({id,label:tierLabels[id]}))
 export function dashboardTiers(data:OrbitData,now?:number){
- return tiers.map(t=>{const games=data.games.filter(g=>g.play_tier===t.id),actions=data.actions.filter(a=>a.domain==='游戏'&&a.tier===t.id),stats=gameProgress(actions,now);return {...t,games:games.length,stats,optional:actions.filter(a=>a.period!=='limited'&&a.optional&&!a.done).length}})
+ return tiers.map(t=>{const games=data.games.filter(g=>g.play_tier===t.id),actions=data.actions.filter(a=>a.domain==='游戏'&&a.tier===t.id),stats=gameProgress(actions,now);return {...t,games:games.length,stats,optional:(()=>{const n=executionStats(actions.filter(a=>a.period!=='limited'&&a.optional));return n.total-n.done})()}})
 }
 const progress=(r:{done:number;total:number})=>r.total?r.done+'/'+r.total:'—'
 type Phase='required'|'free'
