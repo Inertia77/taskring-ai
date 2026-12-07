@@ -1,3 +1,9 @@
+<!-- INERTIA-LIFECYCLE:START -->
+> **Project lifecycle / 项目生命周期：`ACTIVE` · 持续开发**  
+> 当前 TaskRing 主力生产前端；新功能、缺陷修复与发布集中在此仓库。保留与旧版的共享数据兼容性。  
+> 状态确认日期：2026-12-08 (JST)。此标记为维护约定，不改变 GitHub 仓库设置。
+<!-- INERTIA-LIFECYCLE:END -->
+
 # TaskRing AI Secretary
 
 TaskRing AI Secretary is a React + TypeScript + Vite application backed by Supabase.
