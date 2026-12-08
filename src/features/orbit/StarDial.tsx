@@ -16,7 +16,7 @@ export function StarDial({data,compact,uid,demo,pending,urgent,onToday,onGame,on
   return <g className="or-hud-light" data-light={quiet?'standby':complete?'complete':'active'} fill="none" strokeLinecap="round" pointerEvents="none">
    <path className="or-hud-light-halo" d={d} stroke={color} strokeWidth="4.4" filter={'url(#'+id+'farGlow)'} opacity={complete ? .68 : quiet ? .28 : .48}/>
    <path className="or-hud-light-aura" d={d} stroke={color} strokeWidth="3" filter={'url(#'+id+'nearGlow)'} opacity={complete ? .95 : quiet ? .42 : .72}/>
-   <path className="or-hud-progress" d={d} stroke={color} strokeWidth={quiet?1.65:2.55} opacity={quiet ? .82 : 1}/>
+   <path className="or-hud-progress" d={d} stroke={color} strokeWidth={quiet?1.65:2.3} opacity={quiet ? .82 : 1}/>
    <path className="or-hud-light-core" d={d} stroke="#f0faff" strokeWidth={quiet ? .45 : .72} opacity={complete ? .95 : quiet ? .4 : .76}/>
   </g>
  }
