@@ -39,6 +39,7 @@ import {parseOrbitPage,orbitHash,routeKey,type OrbitPage} from './orbitNavigatio
 import './orbit.css'
 
 type QuickWrite={id:string;actions:Action[];value:boolean;date:string;stepKey?:string;outcome?:LimitedOutcome;journal?:PendingAction}
+function workspaceError(error:unknown){if(error instanceof Error)return error.message;if(typeof error==='string')return error;if(error&&typeof error==='object'){const e=error as Record<string,unknown>;const parts=[e.code,e.message,e.details,e.hint].filter((v):v is string=>typeof v==='string'&&v.trim().length>0);if(parts.length)return [...new Set(parts)].join(' · ')}return '读取请求失败，未返回可识别的错误详情。'}
 const periodLabel={daily:'日常',weekly:'周常',limited:'限时周期',sequence:'学习序列'}
 export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:string;demo?:boolean;online?:boolean;onSignOut?:()=>void}){
   const appUpdate=useSyncExternalStore(subscribeAppUpdate,appUpdateAvailable,()=>false)
@@ -208,7 +209,7 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
   return <div className="or-app" data-orbit-surface={page}><header className="or-header"><div><small title={'应用版本 '+appRelease}>TASKRING // ORBIT 05</small><h1>{page==='orbit'?'星环指挥中心':page==='today'||page==='plan'?'个人行动':page==='games'?'游戏作战':page==='resources'?'资料库':page==='time'?'时间星环':page==='manage'?'任务管理':page==='projects'?'项目与单次任务':page==='config'?'配置工作台':page==='todayPlan'?'手动每日计划':page==='history'?'执行历史':page==='settings'?'系统设置':page==='gameConfig'?'游戏配置与备份':page==='create'?'新增行动':page==='newTask'?'新增单次任务':page==='newProject'?'新增项目':'领域空间'}</h1></div><div className="or-head-actions"><button onClick={()=>move('create',true)} disabled={busy||!demo&&!online}>＋ 新增</button>{!demo&&<button onClick={()=>void query.refetch()} disabled={query.isFetching||!online||busy}>刷新</button>}{demo?<a href={legacy('?orbit=1')}>连接账户</a>:<button onClick={()=>move('settings')} aria-label="系统设置" title={appUpdate?'有新版本，进入设置更新':'系统设置'}>{appUpdate?'更新':'设置'}</button>}</div></header>
     <div className="or-status" role="status">{demo?'演示模式 · 不连接数据库':!online?'离线 · '+(baseData?'本地快照':'无可用快照'):query.isError?'读取失败 · 请刷新':quickWrites.length?'同步中 · '+quickWrites.length+' 项':query.isFetching?'读取中':data?'已读取共享工作区':'连接工作区中'}<span className="or-status-tail">{data?.date||''} · JST</span></div>
     {page!=='time'&&<LedgerIndicator key={userId} uid={userId} demo={demo} onOpen={()=>move('time',true)}/>}
-    {!demo&&query.isError&&<p className="or-error">无法读取工作区。确认与 Classic 使用同一账户；{query.error instanceof Error?query.error.message:String(query.error)}</p>}
+    {!demo&&query.isError&&<p className="or-error">无法读取工作区。{query.data?'当前显示上次读取的快照，写入已禁用。':''} {workspaceError(query.error)}</p>}
     <DailyRingMoment uid={userId} date={confirmed?.date||''} eligible={fullRingEligible}/>
     {stellar&&<StellarFeedback key={stellar.id} pulse={stellar}/>}
     {notice&&<div className={'or-toast'+(toastCollapsed&&undo?' or-toast-minimized':'')} role="status"><span>{toastCollapsed&&undo?'可撤销上次操作':notice}</span>{undo&&<button onClick={restoreUndo} disabled={undo.date!==data?.date||!undo.actions.length||!undo.actions.every(canAct)}>撤销</button>}<button aria-label="关闭提示" onClick={()=>{setNotice('');setUndo(null)}}>×</button></div>}
