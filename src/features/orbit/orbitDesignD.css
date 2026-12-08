@@ -139,7 +139,8 @@
 .or-app .or-command-center .or-telemetry-wings .or-telemetry-label small{font-size:10px!important}
 .or-app .or-command-center .or-telemetry-wings .or-telemetry-track-head{font-size:11px;color:#b4c9da}
 .or-app .or-command-center .or-telemetry-track-head button{font-size:11px}
-.or-app .or-command-center .or-telemetry-track[data-domain]>.or-telemetry-label{justify-items:start;text-align:left;padding-left:10px}
+/* Align the content track as well as the item: inherited button justify-content:center otherwise centers bare text. */
+.or-app .or-command-center .or-telemetry-wings .or-telemetry-track>.or-telemetry-label{justify-content:start;justify-items:start;text-align:left;padding-inline:5px 2px}
 .or-app .or-command-center .or-telemetry-meter svg{width:39px;height:39px}
 .or-app .or-command-center .or-telemetry-meter b{font-size:13px!important}
 .or-app .or-command-center .or-telemetry-fleet-link{background:linear-gradient(90deg,#17344980,#12283a33);border-color:#4a718350;border-radius:7px;color:#bcd7e8}
@@ -180,7 +181,7 @@
  .or-app .or-command-center .or-deadline-bands b{font-size:16px}
  .or-app .or-command-center .or-deadline-bands>div{padding:4px 3px}
  .or-app .or-command-center .or-telemetry-wings .or-telemetry-label,.or-app .or-command-center .or-telemetry-wings .or-telemetry-label strong{font-size:11px!important}
- .or-app .or-command-center .or-telemetry-track[data-domain]>.or-telemetry-label{padding-left:3px}
+ .or-app .or-command-center .or-telemetry-wings .or-telemetry-track>.or-telemetry-label{padding-inline:5px 2px}
  .or-app .or-command-center .or-telemetry-meter svg{width:34px;height:34px}
  .or-app .or-command-center .or-telemetry-meter b{font-size:11px!important}
  .or-app .or-command-center .or-telemetry-heading .or-telemetry-status{font-size:10px}
