@@ -40,6 +40,15 @@ try{
    }else assert.ok(nav.every(b=>b.height>=44&&b.height<=50&&b.iconW===23&&b.iconH===23&&b.centerError<=1&&Math.abs(b.iconY-nav[0].iconY)<=1&&Math.abs(b.labelY-nav[0].labelY)<=1),name+' navigation icon or label geometry drift: '+JSON.stringify(nav))
   }
   await checkLayout()
+  // Check the painted text, not just button bounds or text-align.
+  const assertDomainAlignment=async()=>{
+   const labels=await page.locator('.or-telemetry-wings .or-telemetry-track>.or-telemetry-label').evaluateAll(nodes=>nodes.map(n=>{
+    const r=document.createRange();r.selectNodeContents(n.firstElementChild||n);
+    return {label:n.textContent,offset:r.getBoundingClientRect().left-n.getBoundingClientRect().left,padding:parseFloat(getComputedStyle(n).paddingLeft)}
+   }))
+   assert.ok(labels.length>=5&&labels.every(l=>Math.abs(l.offset-l.padding)<=1)&&labels.every(l=>Math.abs(l.offset-labels[0].offset)<=1),name+' domain labels are not left-aligned: '+JSON.stringify(labels))
+  }
+  await assertDomainAlignment()
   assert.equal(await page.getByRole('checkbox',{name:/处理重要事务/}).count(),0)
   const navBox=await page.getByRole('navigation',{name:'主导航'}).boundingBox()
   const radar=page.getByRole('region',{name:'七日星轨'})
@@ -237,6 +246,7 @@ try{
     assert.ok(bottom(d)<=bottom(hero)+1&&right(d)<=right(hero)+1,name+' decision clipped')
    }
    await checkLayout()
+   await assertDomainAlignment()
    await assertPhaseAlignment()
   }
   if(width>=1200){
