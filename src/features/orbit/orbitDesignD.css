@@ -1,7 +1,7 @@
 /* Design D: celestial two-wing console, natural-height content, compact AI tools. */
-.or-app[data-orbit-surface=orbit]{background:radial-gradient(ellipse at 6% 110%,#26496a66,transparent 39%),radial-gradient(ellipse at 100% 0%,#253e6066,transparent 38%),#080f1d}
-.or-app .or-command-center .or-command-hero:has(.or-hud-dial){isolation:isolate;background:radial-gradient(ellipse at 44% 26%,#173c52aa,transparent 65%),linear-gradient(150deg,#12293c,#0b1525 70%);border:1px solid #3d6176;border-radius:12px;box-shadow:inset 0 1px #b0c9e322,0 5px 22px #0003}
-.or-command-hero:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.5;background-image:radial-gradient(circle,#91c9ee66 .65px,transparent 1px),radial-gradient(circle,#a9d4e833 .7px,transparent 1.2px),radial-gradient(ellipse at 3% 95%,#2f729a44,transparent 32%);background-size:47px 59px,83px 97px,100% 100%;background-position:17px 8px,3px 27px,0 0;mask-image:linear-gradient(#000,transparent 90%)}
+.or-app[data-orbit-surface=orbit]{background:#060e1a url('./assets/celestial-scene.svg') center bottom / cover fixed no-repeat}
+.or-app .or-command-center .or-command-hero:has(.or-hud-dial){isolation:isolate;background:linear-gradient(145deg,#0d26365c,#071522b0 73%,#0e24367a);border:1px solid #3f6c84;border-radius:17px;box-shadow:inset 0 1px #b0d4ef38,0 14px 36px #0005;backdrop-filter:blur(1px)}
+.or-command-hero:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;background:radial-gradient(ellipse at 48% 25%,#39759926,transparent 55%),radial-gradient(ellipse at 0% 100%,#3e96b834,transparent 58%);box-shadow:inset 0 0 30px #3985b114}
 .or-app .or-command-center .or-command-intel-panel{border:0;border-top:1px solid #416276;background:transparent;border-radius:0;box-shadow:none;padding:6px 3px 2px;margin:0;min-width:0}
 .or-app .or-command-intel-panel>.or-intelligence{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:auto;gap:5px;padding:0;align-content:start}
 .or-app .or-command-intel-panel .or-intel-heading,.or-app .or-command-intel-panel .or-intel-fronts,.or-app .or-command-intel-panel .or-intel-section,.or-app .or-command-intel-panel .or-intel-sync{grid-column:1;grid-row:auto;min-width:0}
@@ -16,13 +16,13 @@
 .or-app .or-command-intel-panel .or-intel-event-link{min-height:32px;padding:2px 4px}
 .or-app .or-command-intel-panel .or-intel-stellar-row svg{width:36px;height:36px}
 .or-app .or-command-intel-panel .or-intel-stellar-row small{font-size:10px}
-.or-app .or-command-center .or-telemetry-panel,.or-app .or-command-center .or-deadline-radar{border:1px solid color-mix(in srgb,var(--phase-tone,#83b3d1) 38%,#25384c);border-radius:10px;clip-path:none;padding:8px 10px;background:radial-gradient(ellipse at 0% 0%,color-mix(in srgb,var(--phase-tone,#83b3d1) 10%,transparent),transparent 68%),linear-gradient(150deg,#14283b,#0c1929);box-shadow:inset 0 1px #c6e2ef13,0 3px 15px #0002}
-.or-app .or-command-center .or-telemetry-panel:before{background:linear-gradient(90deg,transparent,var(--phase-tone),transparent) top left/90px 1px no-repeat}
+.or-app .or-command-center .or-telemetry-panel,.or-app .or-command-center .or-deadline-radar{position:relative;isolation:isolate;border:1px solid color-mix(in srgb,var(--phase-tone,#83b3d1) 35%,#233c50);border-radius:14px;clip-path:none;padding:10px 12px;background:radial-gradient(ellipse at 0% 0%,color-mix(in srgb,var(--phase-tone,#83b3d1) 9%,transparent),transparent 60%),linear-gradient(135deg,#102b3edc,#091928e8 62%,#0c2236c9);box-shadow:inset 0 1px #b9d9f226,inset 0 -1px #357eab22,0 8px 24px #0004;backdrop-filter:blur(7px)}
+.or-app .or-command-center .or-telemetry-panel:before,.or-app .or-command-center .or-deadline-radar:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;background:linear-gradient(100deg,#9de2f9a3,transparent 72%) top 0 left 22px/95px 1px no-repeat,linear-gradient(90deg,transparent,#87c7e47d) bottom right 19px/90px 1px no-repeat;box-shadow:inset 0 0 19px #7ac4ea0a}
 .or-app .or-command-center .or-telemetry-heading{min-height:34px;gap:6px;padding:0 2px 4px}
-.or-app .or-command-center .or-telemetry-heading h2{letter-spacing:.5px;font-size:15px}
+.or-app .or-command-center .or-telemetry-heading h2{letter-spacing:.45px;font-size:16px;font-weight:740;color:var(--phase-tone);text-shadow:0 0 13px color-mix(in srgb,var(--phase-tone) 20%,transparent)}
 .or-app .or-command-center .or-telemetry-heading .or-telemetry-index{width:28px;height:28px;display:grid;place-items:center;flex:none;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--phase-tone) 15%,transparent),transparent 75%);font-size:23px}
 .or-app .or-command-center .or-required-summary b{color:#a2e4d1;font-size:16px;margin-left:3px;white-space:nowrap}
-.or-app .or-command-center .or-telemetry-wings>.or-telemetry-wing{background:#172b3c60;border:1px solid #35526966;border-radius:6px;overflow:hidden;padding:0 3px}
+.or-app .or-command-center .or-telemetry-wings>.or-telemetry-wing{background:linear-gradient(140deg,#182f4240,#0715226b);border:1px solid #35526955;border-radius:8px;overflow:hidden;padding:0 4px}
 .or-app .or-command-center .or-telemetry-wings .or-telemetry-track{height:46px;min-height:46px;max-height:46px}
 .or-app .or-command-center .or-telemetry-label{border-left:0!important}
 .or-app .or-command-center .or-telemetry-fleet-link{min-height:40px;background:#13263a80;border:1px solid #3a52684d;border-radius:5px}
@@ -52,7 +52,7 @@
 .or-app .or-command-center .or-ai-task>.or-task-copy strong{font-size:12px;line-height:1.25}
 .or-app .or-command-center .or-ai-task>.or-task-copy small{font-size:10px;line-height:1.2}
 .or-app .or-command-center .or-ai-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:2px;min-width:0}
-.or-app .or-command-center .or-ai-actions .or-ai-action{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:32px;height:32px;max-height:none;width:auto;padding:2px 6px;border:0;border-radius:5px;background:transparent;color:#b9cde0;box-shadow:none;font-size:11px;line-height:1.1;white-space:nowrap;text-decoration:none}
+.or-app .or-command-center .or-ai-actions .or-ai-action{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:32px;height:32px;max-height:none;width:auto;padding:2px 8px;border:0;border-radius:16px;background:transparent;color:#c5d9ed;box-shadow:inset 0 0 0 1px #41647a80;font-size:11px;line-height:1.1;white-space:nowrap;text-decoration:none}
 .or-app .or-command-center .or-ai-actions .or-ai-action:hover,.or-app .or-command-center .or-ai-actions .or-ai-action:focus-visible{background:#2a415a;color:#f0d39b}
 .or-app .or-command-center .or-ai-actions .or-ai-action svg{flex:none}
 .or-app .or-command-center .or-ai-actions .or-task-inline-tools{padding:0;gap:0;margin:0}
@@ -81,7 +81,7 @@
  .or-app .or-command-center[data-orbit-expanded=true] .or-command-hero-head button{min-height:32px;padding:2px 6px}
  .or-app .or-command-center[data-orbit-expanded=true] .or-hud-console-expanded{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto;align-items:center;gap:0}
  .or-app .or-command-center[data-orbit-expanded=true] .or-hud-dial{height:auto;min-height:0;grid-template-rows:auto;align-content:center;justify-items:center}
- .or-app .or-command-center[data-orbit-expanded=true] .or-hud-console-expanded .or-hud-dial .or-hud-svg{width:100%;height:auto;aspect-ratio:1;max-height:clamp(258px,25vw,388px);max-width:388px}
+ .or-app .or-command-center[data-orbit-expanded=true] .or-hud-console-expanded .or-hud-dial .or-hud-svg{width:100%;height:auto;aspect-ratio:1;max-height:clamp(258px,28vw,430px);max-width:430px}
  .or-app .or-command-center[data-orbit-expanded=true]>.or-dashboard-stack{display:block;grid-column:2;grid-row:1;align-self:start;min-width:0;width:100%;container-type:normal}
  .or-app .or-command-center[data-orbit-expanded=true] .or-telemetry-dashboard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:max-content;gap:8px;align-items:start;container-type:inline-size}
  .or-app .or-command-center[data-orbit-expanded=true] .or-telemetry-dashboard>.or-deadline-radar{grid-column:1/-1;grid-row:1}
@@ -110,4 +110,78 @@
  .or-app .or-command-center .or-deadline-radar .or-command-heading h2{font-size:12px}
  .or-app .or-command-center .or-radar-weekly{gap:3px}
  .or-app .or-radar-weekly svg{width:28px;height:28px}
+}
+
+/* ORBIT 06 editorial finish. Keep interactive geometry independent of the artwork. */
+.or-celestial-brand{display:flex;align-items:center;gap:9px;min-width:0}
+.or-brand-symbol{display:grid;place-items:center;flex:none;width:36px;height:36px;color:#8cdeeb;filter:drop-shadow(0 0 8px #67bcf47d)}
+.or-brand-symbol svg{width:33px;height:33px}
+.or-app .or-header .or-celestial-brand small{font-size:10px;letter-spacing:1.6px;color:#b3d8eb;font-weight:650}
+.or-app .or-header .or-celestial-brand h1{font-size:18px;font-weight:750;letter-spacing:.6px;color:#eff7ff}
+.or-app .or-command-center .or-command-hero-head small{font-size:11px;letter-spacing:1.8px;color:#c4d9ed}
+.or-app .or-command-center .or-command-hero-head button{border-color:#53768f88;background:#0f2a3c80;border-radius:18px;color:#c8dfed}
+.or-app .or-command-center .or-hud-svg{filter:drop-shadow(0 0 14px #5b9bd025)}
+.or-app .or-command-center .or-intel-heading h2{font-size:17px;font-weight:720;letter-spacing:2px}
+.or-app .or-command-center .or-intel-heading small{font-size:10px;letter-spacing:1.9px;color:#9ab8ce}
+.or-app .or-command-center .or-intel-section{border-color:#51788d66}
+.or-app .or-command-center .or-intel-label{font-size:13px;color:#d7e7f5}
+.or-app .or-command-center .or-intel-label small{font-size:9px;color:#a9c2d6}
+.or-app .or-command-center .or-intel-front strong{font-size:13px;color:inherit}
+.or-app .or-command-center .or-intel-core{background:radial-gradient(circle at 40% 28%,#254054,#0a1c2c);box-shadow:0 0 17px #d7b56b20,inset 0 0 0 3px #0b1b2b}
+.or-app .or-command-center .or-intel-beam{box-shadow:0 0 8px #84d5d02e}
+.or-app .or-command-center .or-intel-recommend{font-size:14px}
+.or-app .or-command-center .or-intel-vector button i{box-shadow:inset 0 0 0 3px #0d2030,inset 0 0 0 8px #9cd5ea,0 0 5px #65cbe340}
+.or-app .or-command-center .or-intel-stellar-row{gap:5px}
+.or-app .or-command-center .or-telemetry-heading small{font-size:9px;letter-spacing:1px;color:#b1c9dc}
+.or-app .or-command-center .or-telemetry-heading .or-telemetry-index{font-size:27px;width:29px;height:29px;text-shadow:0 0 9px color-mix(in srgb,var(--phase-tone) 45%,transparent)}
+.or-app .or-command-center .or-telemetry-heading .or-telemetry-status{font-size:11px;color:#b2c9da}
+.or-app .or-command-center .or-telemetry-wings .or-telemetry-label,.or-app .or-command-center .or-telemetry-wings .or-telemetry-label strong{font-size:13px!important}
+.or-app .or-command-center .or-telemetry-wings .or-telemetry-label small{font-size:10px!important}
+.or-app .or-command-center .or-telemetry-wings .or-telemetry-track-head{font-size:11px;color:#b4c9da}
+.or-app .or-command-center .or-telemetry-track-head button{font-size:11px}
+.or-app .or-command-center .or-telemetry-track[data-domain]>.or-telemetry-label{justify-items:start;text-align:left;padding-left:10px}
+.or-app .or-command-center .or-telemetry-meter svg{width:39px;height:39px}
+.or-app .or-command-center .or-telemetry-meter b{font-size:13px!important}
+.or-app .or-command-center .or-telemetry-fleet-link{background:linear-gradient(90deg,#17344980,#12283a33);border-color:#4a718350;border-radius:7px;color:#bcd7e8}
+.or-app .or-command-center .or-event-dashboard-link>span{border-bottom-color:#47708740}
+.or-app .or-command-center .or-event-dashboard-link b{font-size:20px;color:#efcd8f}
+.or-app .or-command-center .or-deadline-bands>div{border:1px solid #42617a88;border-left:2px solid var(--deadline-accent);background:linear-gradient(140deg,#1c3a4e77,#0d1c2bba);border-radius:8px}
+.or-app .or-command-center .or-deadline-bands b{font-size:19px}
+.or-app .or-command-center .or-radar-weekly{background:linear-gradient(130deg,#23485f80,#0d2438a8);border-color:#587d93a0}
+.or-app .or-command-center .or-deadline-radar .or-command-heading h2{font-size:16px;font-weight:720}
+.or-app .or-command-center .or-deadline-empty{color:#a6c0d6;font-size:11px}
+.or-app .or-command-center .or-telemetry-panel[data-dashboard-ai=true][data-ai-cleared=true]{background:linear-gradient(145deg,#203a4bd9,#0b1928d9)!important}
+.or-app .or-command-center .or-ai-row{background:#0d1e2e99;border-color:#46617877}
+.or-app .or-command-center .or-ai-task>.or-task-copy strong{font-size:13px;color:#d8e5f1}
+.or-app .or-command-center .or-ai-actions .or-ai-action{font-size:11px}
+@media(min-width:1100px){
+ .or-app[data-orbit-surface=orbit]{position:relative;padding-bottom:22px}
+ .or-app[data-orbit-surface=orbit]>.or-header{max-width:1480px;padding:8px 18px 7px;min-height:58px;border-bottom:1px solid #42708c70;background:linear-gradient(90deg,#071321c4,#0f2634a3,#071321c4)}
+ .or-app[data-orbit-surface=orbit]>.or-status{max-width:1480px;padding:3px 18px 2px}
+ .or-app[data-orbit-surface=orbit]>.or-nav{position:absolute;top:9px;bottom:auto;left:50%;right:auto;transform:translateX(-50%);width:min(36vw,460px);padding:0;gap:5px;border:0;background:transparent;box-shadow:none}
+ .or-app[data-orbit-surface=orbit]>.or-nav button{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:5px;height:38px;min-height:38px;font-size:12px;border-radius:20px;padding:0 8px;line-height:1}
+ .or-app[data-orbit-surface=orbit]>.or-nav button .or-glyph{width:17px;height:17px}
+ .or-app[data-orbit-surface=orbit]>.or-nav button[aria-current=page]{border:1px solid #61b2c98c;background:radial-gradient(ellipse at 50% 100%,#2765807d,#0f2b3d);color:#b5edf7;box-shadow:inset 0 -1px #8ddefb86,0 0 12px #43b1dc26}
+ .or-app[data-orbit-surface=orbit] .or-head-actions button,.or-app[data-orbit-surface=orbit] .or-head-actions a{min-height:34px;border-radius:18px;padding:2px 10px;background:#142a3b9c;border-color:#3a5b75}
+ .or-app .or-command-center[data-orbit-expanded=true] .or-command-hero{padding:8px 12px!important}
+ .or-app .or-command-center[data-orbit-expanded=true] .or-intel-vector{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .or-app .or-command-center[data-orbit-expanded=true] .or-intel-vector button:nth-child(4n):before{display:block}
+ .or-app .or-command-center[data-orbit-expanded=true] .or-intel-vector button:nth-child(5n):before,.or-app .or-command-center[data-orbit-expanded=true] .or-intel-vector button:last-child:before{display:none}
+}
+@media(max-width:849px){
+ .or-app[data-orbit-surface=orbit]{background-position:32% bottom;background-size:auto 100vh}
+ .or-brand-symbol{width:28px;height:28px}
+ .or-brand-symbol svg{width:26px;height:26px}
+ .or-app .or-header .or-celestial-brand small{font-size:8px;letter-spacing:1px}
+ .or-app .or-header .or-celestial-brand h1{font-size:16px}
+ .or-celestial-brand{gap:4px}
+ .or-app .or-command-center .or-telemetry-panel,.or-app .or-command-center .or-deadline-radar{padding:6px 7px;border-radius:10px;backdrop-filter:none}
+ .or-app .or-command-center .or-deadline-radar .or-command-heading h2{font-size:12px}
+ .or-app .or-command-center .or-deadline-bands b{font-size:16px}
+ .or-app .or-command-center .or-deadline-bands>div{padding:4px 3px}
+ .or-app .or-command-center .or-telemetry-wings .or-telemetry-label,.or-app .or-command-center .or-telemetry-wings .or-telemetry-label strong{font-size:11px!important}
+ .or-app .or-command-center .or-telemetry-track[data-domain]>.or-telemetry-label{padding-left:3px}
+ .or-app .or-command-center .or-telemetry-meter svg{width:34px;height:34px}
+ .or-app .or-command-center .or-telemetry-meter b{font-size:11px!important}
+ .or-app .or-command-center .or-telemetry-heading .or-telemetry-status{font-size:10px}
 }
