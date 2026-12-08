@@ -31,7 +31,7 @@ export function Dashboard({radar,data,now,onToday,onPhaseGame,onGame,canAiAct,on
  const personal=data.actions.filter(a=>!a.aiCollab&&a.domain!=='游戏'),game=data.actions.filter(a=>!a.aiCollab&&a.domain==='游戏')
  const weekday=new Date(data.date+'T00:00:00Z').getUTCDay()
  const aiIds=new Set((data.workspace?.configuration.tasks||[]).filter(t=>t.enabled!==false&&'ai_enabled' in t&&t.ai_enabled===true&&(!t.days?.length||t.days.includes(weekday))).map(t=>t.id))
- const aiToday=data.actions.filter(a=>!!a.definitionId&&aiIds.has(a.definitionId)).sort((a,b)=>Number(a.done)-Number(b.done)||Number(a.optional)-Number(b.optional))
+ const aiToday=data.actions.filter(a=>data.workspace?!!a.definitionId&&aiIds.has(a.definitionId):a.aiCollab===true).sort((a,b)=>Number(a.done)-Number(b.done)||Number(a.optional)-Number(b.optional))
  const aiDone=aiToday.filter(a=>a.done).length
  const aiPending=aiToday.length-aiDone
  const required=phaseProgress(data.actions,false,now),free=phaseProgress(data.actions,true,now)
