@@ -853,3 +853,95 @@
  .or-app .or-command-center .or-hud-console:not(.or-hud-console-expanded){grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
  .or-command-center .or-hud-console:not(.or-hud-console-expanded)>.or-daily-decision{border-top:0;border-left:1px solid #39536a;align-self:center}
 }
+
+/* ORBIT density system: preserve circular telemetry and task semantics. */
+.or-app{--or-space-1:3px;--or-space-2:6px;--or-space-3:10px;padding-bottom:calc(61px + env(safe-area-inset-bottom))}
+.or-app .or-header{padding-top:calc(5px + env(safe-area-inset-top));padding-bottom:2px;align-items:center}
+.or-app .or-header h1{margin-top:1px}
+.or-app .or-head-actions{gap:3px}
+.or-app .or-head-actions button,.or-app .or-head-actions a{min-height:44px;padding:2px 6px;background:linear-gradient(160deg,#263c53,#152438);border-color:#425b75;border-radius:6px}
+.or-app .or-status{padding-block:1px;line-height:1.3}
+.or-app .or-nav{gap:3px;padding:2px 6px calc(2px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#142438,#0b1727)}
+.or-app .or-nav button{height:48px;min-height:48px;grid-template-rows:23px 13px;gap:1px;padding:2px 4px;font-size:10px;line-height:13px;border-radius:6px}
+.or-app .or-nav button span{line-height:13px}
+.or-app .or-nav button[aria-current=page]{background:radial-gradient(ellipse at 50% 100%,#aa844d27,transparent 75%),#172a3b;border-color:#6b604a;box-shadow:inset 0 -2px #e0bd82}
+.or-app .or-main{gap:6px}
+.or-app .or-three-phase{gap:3px}
+.or-app .or-three-phase button{height:44px;min-height:44px;align-items:center;padding:2px 3px;gap:1px}
+.or-app .or-three-phase button strong{font-size:clamp(11px,3vw,14px);line-height:1.25}
+.or-app .or-three-phase button small{font-size:9px;line-height:1.1}
+.or-app .or-three-phase button:not([aria-pressed=true]) small{display:none}
+.or-app .or-event-page,.or-app .or-event-deck{gap:5px}
+.or-app .or-event-console{padding:6px;gap:4px;border:1px solid #8d785177;clip-path:none;border-radius:8px;background:linear-gradient(130deg,#2e302b75,#132539 48%,#101c2c)}
+.or-app .or-event-kicker{font-size:10px;line-height:1.3}
+.or-app .or-event-summary>div{padding:3px 2px;gap:1px;background:transparent}
+.or-app .or-event-summary b{font-size:21px;line-height:1.1}
+.or-app .or-event-band-strip>div{display:flex;align-items:center;justify-content:center;gap:4px;padding:4px 1px;border-left:0;background:#14273b}
+.or-app .or-event-band-strip small{font-size:9px;white-space:nowrap}
+.or-app .or-event-band-strip b{font-size:13px;line-height:1.2}
+.or-app .or-event-controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:3px}
+.or-app .or-event-mode{grid-column:1/-1;gap:3px}
+.or-app .or-event-controls button,.or-app .or-event-controls select,.or-app .or-event-search input{height:44px;min-height:44px;padding:2px 5px;border-radius:5px;font-size:11px}
+.or-app .or-event-search-toggle{display:grid;place-items:center;min-width:44px;width:44px}
+.or-app .or-event-search-toggle[aria-expanded=true]{border-color:#d3b67f;color:#f0d49b}
+.or-app .or-event-group{padding:4px!important}
+.or-app .or-event-group-heading{gap:5px}
+.or-app .or-event-group-heading h3{margin:0;font-size:13px}
+.or-app .or-event-group-heading small{font-size:8px}
+.or-app .or-ops-controls{padding:5px;gap:4px}
+.or-app .or-ops-tier button,.or-app .or-ops-picker button,.or-app .or-ops-period button{min-height:44px;padding:2px 4px}
+.or-app .or-ops-picker button{gap:1px}
+.or-app .or-ops-toolbar{gap:4px}
+.or-app .or-telemetry-panel{border:1px solid color-mix(in srgb,var(--phase-tone) 32%,#25364a);border-radius:9px;clip-path:none;background:radial-gradient(ellipse at 0 0,color-mix(in srgb,var(--phase-tone) 9%,transparent),transparent 70%),linear-gradient(140deg,#172b41,#0e1b2a);box-shadow:inset 0 1px #a9c4d510}
+.or-app .or-telemetry-meter svg{filter:drop-shadow(0 0 2px color-mix(in srgb,currentColor 30%,transparent))}
+.or-app .or-telemetry-meter[data-empty=true] svg{filter:none}
+.or-app .or-telemetry-meter[data-clear=true] svg{filter:drop-shadow(0 0 3px #8de3c96b)}
+.or-app .or-command-center .or-deadline-radar{gap:3px;padding:6px 8px}
+.or-app .or-command-center .or-deadline-bands>div{display:flex;align-items:center;justify-content:space-between;gap:3px;padding:3px 5px}
+.or-app .or-command-center .or-deadline-bands b{font-size:17px}
+.or-app .or-command-center .or-deadline-empty{margin:0;font-size:11px}
+.or-app .or-command-center .or-command-footnote{font-size:9px}
+.or-app .or-command-center .or-telemetry-heading{min-height:34px;padding-bottom:3px}
+.or-app .or-command-center .or-telemetry-heading h2{letter-spacing:.7px}
+.or-app .or-command-center .or-telemetry-panel{padding:6px 8px;gap:3px}
+.or-app .or-command-center .or-telemetry-wings .or-telemetry-track{height:46px;min-height:46px;max-height:46px}
+.or-app .or-command-center .or-telemetry-total>div{padding-block:3px}
+.or-app .or-command-center .or-telemetry-fleet-link{min-height:44px;padding-block:2px}
+.or-app .or-command-center .or-intel-section{padding-top:4px;gap:2px}
+.or-app .or-command-center .or-intel-focus button{min-height:44px}
+.or-app .or-command-center .or-intel-stellar-row svg{width:44px;height:44px}
+.or-app .or-command-center .or-intel-vector button{min-height:48px;gap:2px}
+.or-app .or-command-center .or-command-intel-panel{padding:6px 8px}
+.or-app .or-command-center .or-hud-console:not(.or-hud-console-expanded) .or-daily-decision{gap:2px}
+.or-app .or-command-center .or-telemetry-panel[data-dashboard-ai=true] .or-task-list{gap:3px}
+@media(max-width:849px){
+ .or-app .or-command-center .or-hud-console:not(.or-hud-console-expanded){grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:5px}
+ .or-app .or-command-center .or-hud-console:not(.or-hud-console-expanded) .or-hud-svg{max-height:175px;min-height:120px}
+ .or-app .or-command-center .or-hud-console:not(.or-hud-console-expanded) .or-daily-decision{border-top:0;border-left:1px solid #39536a;padding:3px 5px}
+ .or-app .or-command-center .or-hud-console:not(.or-hud-console-expanded) .or-daily-decision p{font-size:10px;line-height:1.3}
+ .or-app .or-command-center .or-hud-console:not(.or-hud-console-expanded) .or-daily-decision button{font-size:10px;padding:3px}
+}
+@media(min-width:850px){
+ .or-app .or-main.or-command-center:has(.or-hud-dial){grid-template-columns:minmax(0,calc(33.333% - 3px)) minmax(0,1fr) minmax(0,calc(50% - 4px));gap:8px}
+ .or-app .or-command-center .or-deadline-radar{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,2fr);gap:3px 10px;align-items:center}
+ .or-app .or-command-center .or-deadline-radar .or-command-heading{grid-column:1;grid-row:1}
+ .or-app .or-command-center .or-deadline-bands{grid-column:2;grid-row:1}
+ .or-app .or-command-center .or-deadline-empty{grid-column:1;grid-row:2}
+ .or-app .or-command-center .or-deadline-list,.or-app .or-command-center .or-deadline-more{grid-column:1/-1}
+ .or-app .or-command-center .or-deadline-radar .or-command-footnote{grid-column:1/-1}
+ .or-app .or-command-center .or-deadline-radar:has(.or-deadline-empty) .or-command-footnote{grid-column:2;grid-row:2;text-align:right}
+ .or-app .or-command-center .or-telemetry-panel[data-phase=required]{grid-template-rows:34px auto auto 44px}
+ .or-app .or-command-center .or-telemetry-wings>.or-telemetry-wing{grid-template-rows:24px;grid-auto-rows:auto}
+ .or-app .or-command-center .or-telemetry-panel[data-phase=free]:not([data-dashboard-ai]),.or-app .or-command-center .or-telemetry-panel[data-phase=limited]{grid-template-rows:34px 106px 44px minmax(16px,auto)}
+ .or-app .or-command-center .or-telemetry-free-tracks{grid-template-rows:18px repeat(2,44px)}
+ .or-app .or-command-center .or-telemetry-panel[data-phase=limited] .or-event-dashboard-link{grid-template-rows:repeat(3,1fr);height:106px}
+ .or-app .or-command-center .or-command-hero{padding:5px 7px!important}
+ .or-app .or-command-center .or-hud-console:not(.or-hud-console-expanded){grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
+ .or-app .or-command-center .or-hud-console:not(.or-hud-console-expanded)>.or-daily-decision{border-left:0;border-top:1px solid #39536a;align-self:end}
+ .or-app .or-event-controls{grid-template-columns:2fr 1fr 1fr 44px}
+ .or-app .or-event-mode{grid-column:auto}
+}
+@media(min-width:1200px){
+ .or-app .or-command-center .or-hud-console:not(.or-hud-console-expanded){grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ .or-app .or-command-center .or-hud-console:not(.or-hud-console-expanded)>.or-daily-decision{border-top:0;border-left:1px solid #39536a;align-self:center}
+}
