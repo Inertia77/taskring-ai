@@ -37,6 +37,7 @@ import type {GamePhase} from './gameConfigModel'
 import {readDeckPrefs,saveDeckPrefs,type DeckPeriod} from './deckPrefs'
 import {parseOrbitPage,orbitHash,routeKey,type OrbitPage} from './orbitNavigation'
 import './orbit.css'
+import './orbitDesignD.css'
 
 type QuickWrite={id:string;actions:Action[];value:boolean;date:string;stepKey?:string;outcome?:LimitedOutcome;journal?:PendingAction}
 function workspaceError(error:unknown){if(error instanceof Error)return error.message;if(typeof error==='string')return error;if(error&&typeof error==='object'){const e=error as Record<string,unknown>;const parts=[e.code,e.message,e.details,e.hint].filter((v):v is string=>typeof v==='string'&&v.trim().length>0);if(parts.length)return [...new Set(parts)].join(' · ')}return '读取请求失败，未返回可识别的错误详情。'}
@@ -57,7 +58,7 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
   const doneSurface=page==='games'?'games':'orbit'
   const showDone=doneVisibility[doneSurface]
   const setShowDone=(value:boolean)=>setDoneVisibility(old=>({...old,[doneSurface]:value}))
-  const [compact,setCompact]=useState(prefs.compact)
+  const [compact,setCompact]=useState(()=>{if(demo)return prefs.compact;try{const key='taskring-orbit-design-d:'+userId;if(!localStorage.getItem(key)){localStorage.setItem(key,'1');return false}}catch{/* storage unavailable */}return prefs.compact})
   useEffect(()=>{if(!demo)saveDeckPrefs(userId,{tier,gameByTier,period,doneVisibility,compact})},[userId,demo,tier,gameByTier,period,doneVisibility,compact])
   const [sample,setSample]=useState(demoOrbit)
   const [radarNow,setRadarNow]=useState(()=>Date.now())
@@ -226,10 +227,10 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
        <StarDial data={confirmed} compact={compact} uid={userId} demo={demo} pending={pending.length+quickWrites.length+interrupted.length} urgent={urgent.length} onDeadline={openRadar} onToday={openToday} onGame={quickFleet} onTime={()=>move('time',true)}/>
        {compact&&decision&&<div className="or-daily-decision" data-clear={decision.kind==='clear'||undefined}><small>今日执行建议</small><strong>{decision.kind==='clear'?'今日必要日常完成':decision.kind.startsWith('weekly')?'本周必要周常待收尾':'继续必要作战'}</strong><p>{decision.kind==='clear'?'周常独立安排；限时活动按截止时间自主选择。':decision.kind.startsWith('weekly')?'本周循环即将刷新，先检查未完成的必要周常。':'优先完成必要日常；周常按周期安排。'}</p><button onClick={()=>decision.kind==='personal'?openToday('全部'):decision.kind==='games'?openPhaseGame('required','daily'):decision.kind==='weekly-personal'?openToday('全部','weekly'):decision.kind==='weekly-games'?openPhaseGame('required','weekly'):openPhaseGame('free','daily')}>{decision.kind==='personal'?'查看个人行动':decision.kind==='games'?'进入必要作战':decision.kind.startsWith('weekly')?'查看必要周常':'进入自由巡游'} ›</button></div>}
       </div>
+     {!compact&&<div className="or-command-intel-panel or-panel"><OrbitIntelligence data={confirmed} now={radarNow} pending={pending.length+quickWrites.length+interrupted.length} onToday={openToday} onPhaseGame={openPhaseGame}/></div>}
       {pending.length>0&&<small className="or-pending-text">{pending.length} 项待同步，未计入云端完成度</small>}
 
      </section>
-     {!compact&&<div className="or-command-intel-panel or-panel"><OrbitIntelligence data={confirmed} now={radarNow} pending={pending.length+quickWrites.length+interrupted.length} onToday={openToday} onPhaseGame={openPhaseGame}/></div>}
      <div className="or-queue or-dashboard-stack"><Dashboard radar={<DeadlineRadar data={confirmed} items={radarItems} now={radarNow} onOpen={openDeadline}/>} now={radarNow} data={confirmed} onToday={openToday} onGame={quickFleet} onPhaseGame={openPhaseGame} canAiAct={canAct} onAiToggle={(a,v,el)=>apply([a],v,starPoint(el))}/></div>
     </>}
     {(page==='today'||page==='plan')&&data&&confirmed&&<PersonalOpsPanel key={page} optionalOnly={personalOptionalOnly} onOptionalOnly={setPersonalOptionalOnly} data={data} confirmed={confirmed} period={page==='plan'?'weekly':'daily'} domain={filter} onPeriod={p=>move(p==='weekly'?'plan':'today',true)} onDomain={setFilter} showDone={showDone} onShowDone={setShowDone} search={search} onSearch={setSearch} matches={matchesSearch} visible={visible} rows={rows}/>}
