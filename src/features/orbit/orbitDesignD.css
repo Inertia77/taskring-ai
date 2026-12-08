@@ -93,10 +93,21 @@
  .or-app .or-command-center .or-telemetry-free-tracks{grid-template-rows:18px repeat(2,44px)}
  .or-app .or-command-center .or-telemetry-panel[data-phase=limited] .or-event-dashboard-link{height:106px;grid-template-rows:repeat(3,1fr)}
 }
-@media(min-width:850px) and (max-width:1099px){
+@media(min-width:850px) and (max-width:999px){
  .or-app .or-command-center[data-orbit-expanded=true] .or-telemetry-dashboard>.or-telemetry-panel[data-phase=free]:not([data-dashboard-ai]){grid-column:1/-1;grid-row:3}
  .or-app .or-command-center[data-orbit-expanded=true] .or-telemetry-dashboard>.or-telemetry-panel[data-phase=limited]{grid-column:1/-1;grid-row:4}
  .or-app .or-command-center[data-orbit-expanded=true] .or-telemetry-dashboard>.or-telemetry-panel[data-dashboard-ai=true]{grid-row:5}
  .or-app .or-command-center[data-orbit-expanded=true] .or-telemetry-panel[data-phase=limited] .or-event-dashboard-link{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto;height:auto}
  .or-app .or-command-center[data-orbit-expanded=true] .or-telemetry-panel[data-phase=limited]{grid-template-rows:34px auto 40px auto}
+}
+
+@media(min-width:850px){
+ .or-app .or-command-center:not([data-orbit-expanded=true]) .or-hud-console:not(.or-hud-console-expanded){grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ .or-app .or-command-center:not([data-orbit-expanded=true]) .or-hud-console:not(.or-hud-console-expanded)>.or-daily-decision{border-top:0;border-left:1px solid #39536a;align-self:center}
+}
+@media(max-width:359px){
+ .or-app .or-command-center .or-deadline-radar .or-command-heading{display:grid;grid-template-columns:1fr;gap:1px}
+ .or-app .or-command-center .or-deadline-radar .or-command-heading h2{font-size:12px}
+ .or-app .or-command-center .or-radar-weekly{gap:3px}
+ .or-app .or-radar-weekly svg{width:28px;height:28px}
 }
