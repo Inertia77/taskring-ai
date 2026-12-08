@@ -32,7 +32,7 @@ try{
    assert.ok(dimensions.content<=dimensions.viewport+1,name+' horizontal overflow: '+JSON.stringify(dimensions))
    assert.equal(await page.getByRole('navigation',{name:'主导航'}).getByRole('button').count(),5)
    const nav=await page.locator('.or-nav button').evaluateAll(buttons=>buttons.map(b=>{const icon=b.querySelector('svg').getBoundingClientRect(),label=b.querySelector('span').getBoundingClientRect(),box=b.getBoundingClientRect();return {iconY:icon.y,labelY:label.y,iconW:icon.width,iconH:icon.height,height:box.height,centerError:Math.abs(icon.x+icon.width/2-box.x-box.width/2)}}))
-   assert.ok(nav.every(b=>b.height>=44&&b.iconW===23&&b.iconH===23&&b.centerError<=1&&Math.abs(b.iconY-nav[0].iconY)<=1&&Math.abs(b.labelY-nav[0].labelY)<=1),name+' navigation icon or label geometry drift: '+JSON.stringify(nav))
+   assert.ok(nav.every(b=>b.height>=44&&b.height<=50&&b.iconW===23&&b.iconH===23&&b.centerError<=1&&Math.abs(b.iconY-nav[0].iconY)<=1&&Math.abs(b.labelY-nav[0].labelY)<=1),name+' navigation icon or label geometry drift: '+JSON.stringify(nav))
   }
   await checkLayout()
   assert.equal(await page.getByRole('checkbox',{name:/处理重要事务/}).count(),0)
@@ -130,6 +130,7 @@ try{
     assert.ok(Math.abs(row.text[0]-alignment[0].text[0])<=1,name+' tier rows drift')
   }
   assert.equal(await page.locator('.or-hud-svg').count(),1)
+  assert.ok(await page.locator('.or-telemetry-wings .or-telemetry-meter svg circle').count()>=20,name+' circular progress meters missing')
   for(const tier of [3,4]){
    const sector=page.locator('.or-hud-sector[data-orbit-tier="'+tier+'"]')
    const light=sector.locator('.or-hud-light')
@@ -176,14 +177,14 @@ try{
    const near=(a,b)=>Math.abs(a-b)<=1
    const bottom=b=>b.y+b.height,right=b=>b.x+b.width
    const left=hero.x,far=right(one),ratio=hero.width/(far-left)
-   assert.ok(ratio>=.37&&ratio<=.43,name+' unbalanced command center: '+ratio)
+   assert.ok(ratio>=.31&&ratio<=.35,name+' unbalanced command center: '+ratio)
    assert.ok(near(radar.x,left)&&near(right(radar),far),name+' full-width alert edges mismatch')
    const radarFoot=await page.locator('.or-deadline-radar .or-command-footnote').boundingBox()
    assert.ok(bottom(radar)-bottom(radarFoot)<=16,name+' excess empty radar height')
-   assert.ok(near(hero.y,one.y)&&near(hero.y,bottom(radar)+10)&&near(bottom(hero),bottom(one)),name+' main band edges mismatch')
+   assert.ok(near(hero.y,one.y)&&near(hero.y,bottom(radar)+8)&&near(bottom(hero),bottom(one)),name+' main band edges mismatch')
    const tracks=await phases.nth(0).locator('.or-telemetry-track').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().toJSON()))
-   assert.ok(tracks.length>=5&&tracks.every(t=>t.height>=44&&t.height<=56),name+' inflated required progress rows: '+JSON.stringify(tracks.map(t=>t.height)))
-   assert.ok(one.height<=370,name+' required panel inflated: '+one.height)
+   assert.ok(tracks.length>=5&&tracks.every(t=>t.height>=44&&t.height<=48),name+' inflated required progress rows: '+JSON.stringify(tracks.map(t=>t.height)))
+   assert.ok(one.height<=340,name+' required panel inflated: '+one.height)
    const requiredFooter=await phases.nth(0).locator('.or-telemetry-fleet-link').boundingBox()
    assert.ok(bottom(one)-bottom(requiredFooter)<=16,name+' required panel bottom gap')
    assert.ok(near(two.y,three.y)&&near(bottom(two),bottom(three))&&near(two.width,three.width)&&near(two.x,left)&&near(right(three),far),name+' secondary phase edges mismatch')
@@ -191,17 +192,17 @@ try{
    if(expanded){
     assert.equal(await intel.count(),1)
     const b=await intel.boundingBox()
-    assert.ok(near(b.x,left)&&near(right(b),far)&&near(b.y,bottom(one)+10)&&near(two.y,bottom(b)+10),name+' intelligence band misplaced')
+    assert.ok(near(b.x,left)&&near(right(b),far)&&near(b.y,bottom(one)+8)&&near(two.y,bottom(b)+8),name+' intelligence band misplaced')
     assert.equal(await intel.locator('.or-intel-orbit ellipse').count(),2)
     assert.ok(await intel.locator('.or-intel-stellar-row').isVisible())
    }else{
     assert.equal(await intel.count(),0)
-    assert.ok(near(two.y,bottom(one)+10),name+' compact band gap')
+    assert.ok(near(two.y,bottom(one)+8),name+' compact band gap')
    }
    const ai=page.locator('.or-telemetry-dashboard > [data-dashboard-ai=true]')
    if(await ai.count()){
     const box=await ai.boundingBox()
-    assert.ok(near(box.x,left)&&near(right(box),far)&&near(box.y,bottom(three)+10),name+' AI footer alignment')
+    assert.ok(near(box.x,left)&&near(right(box),far)&&near(box.y,bottom(three)+8),name+' AI footer alignment')
    }
    const dial=await page.locator('.or-hud-svg').boundingBox()
    assert.ok(dial.height>=(expanded?200:120)&&dial.y>=hero.y&&bottom(dial)<=bottom(hero)+1,name+' dial clipped or undersized: '+JSON.stringify(dial))
@@ -410,6 +411,17 @@ try{
    assert.ok(await page.locator('.or-event-group[data-band=critical]').isVisible())
    const first=await page.locator('.or-event-group .or-task-copy strong').first().textContent()
    assert.equal(first,'示例限时任务 1')
+   const consoleBox=await page.locator('.or-event-console').boundingBox()
+   assert.ok(consoleBox.height<=(width<850?210:165),name+' event navigation too tall: '+consoleBox.height)
+   assert.equal(await page.getByRole('textbox',{name:'搜索当前活动'}).count(),0)
+   const searchToggle=page.getByRole('button',{name:'搜索活动',exact:true})
+   await searchToggle.click()
+   await page.getByRole('textbox',{name:'搜索当前活动'}).fill('示例限时任务 1')
+   assert.ok(await page.locator('.or-event-group').count()>0)
+   await searchToggle.click()
+   assert.equal(await page.getByRole('textbox',{name:'搜索当前活动'}).count(),0)
+   await checkLayout()
+
    await page.getByRole('group',{name:'活动展示方式'}).getByRole('button',{name:'按游戏'}).click()
    await page.getByLabel('活动游戏分级',{exact:true}).selectOption('3')
    assert.ok(await page.getByLabel('活动游戏',{exact:true}).getByRole('option',{name:'示例游戏 2'}).count())
@@ -594,7 +606,7 @@ try{
    const assertEmptyRadar=async(expanded)=>{
     await checkSharedGrid(expanded)
     const b=await page.locator('.or-deadline-radar').boundingBox()
-    assert.ok(b.height<=190,name+' empty radar should not grow: '+b.height)
+    assert.ok(b.height<=104,name+' empty radar should not grow: '+b.height)
    }
    await assertEmptyRadar(false)
    await page.screenshot({path:'orbit-browser-results/desktop-empty-radar-compact.png',fullPage:true})
