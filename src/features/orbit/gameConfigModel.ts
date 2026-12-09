@@ -46,3 +46,16 @@ export function routineChange(before:GameRoutine,edit:RoutineEdit){
 export function routineEqual(a:GameRoutine,b:ReturnType<typeof routineChange>){
  return canonicalConfig(routineChange(a,{title:a.title,note:a.note||'',url:a.url||'',enabled:a.enabled,lane:a.lane}))===canonicalConfig(b)
 }
+
+export type NewGame={game_key:string;game_name:string;play_tier:number;game_kind:'live_service'|'single_player'}
+export function newPolicyChange(policies:GamePolicy[],draft:NewGame,date:string){
+ const key=draft.game_key.trim(),name=draft.game_name.trim(),tier=draft.play_tier,kind=draft.game_kind
+ if(!/^[a-z][a-z0-9_]{1,39}$/.test(key)||!name||name.length>100||policies.some(p=>p.game_key===key||p.game_name===name)||!Object.hasOwn(tierLabels,tier)||!['live_service','single_player'].includes(kind))throw new Error('请检查游戏名称、唯一代码、等级及类型')
+ const error=seatError(policies,key,tier);if(error)throw new Error(error)
+ if(kind==='single_player'&&tier<=2)throw new Error('单机游戏请使用自由、观测或休眠等级')
+ return {op:'upsert',game_key:key,expected:null,next:{game_key:key,game_name:name,play_tier:tier,game_kind:kind,story_focus:false,routine_policy:isRequiredRoutineTier(tier)?'required':tier===3&&kind==='live_service'?'deferred':'none',limited_event_policy:tier===1?'priority':tier===5?'none':'deferred',sort_order:Math.max(0,...policies.map(p=>p.sort_order))+10,effective_on:date}}
+}
+export function newRoutineChange(config:GameConfig,game:string,board:'daily'|'weekly',key:string,edit:RoutineEdit){
+ if(!config.policies.some(p=>p.game_key===game&&p.play_tier!==5)||!/^orbit-[0-9a-f-]{36}$/.test(key)||config.routines.rows.some(r=>r.game_key===game&&r.board===board&&r.task_key===key))throw new Error('游戏或新任务 ID 无效')
+ return routineChange({game_key:game,board,task_key:key,title:'',note:'',url:'',enabled:true,lane:edit.lane,unlock_hint:'',sort_order:Math.max(0,...config.routines.rows.filter(r=>r.game_key===game&&r.board===board).map(r=>r.sort_order))+10,active_from:null,active_until:null},edit)
+}
