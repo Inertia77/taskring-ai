@@ -211,18 +211,19 @@ export function patchTaskConfig(config:Config,draft:TaskDraft,id:string|null,exe
   const title=draft.title.trim(),url=draft.url.trim()
   if(!title||title.length>180||url&&!/^https?:\/\//i.test(url))throw new Error('请检查标题和链接')
   const days=draft.mode==='daily'?[1,2,3,4,5,6,0]:Array.from(new Set(draft.days))
+  if(days.some(d=>!Number.isInteger(d)||d<0||d>6))throw new Error('执行星期无效')
   if(draft.mode==='scheduled'&&!days.length)throw new Error('请选择执行日期')
   const tasks=config.tasks||[],existing=tasks.find(t=>t.id===id)
   if(id&&!existing)throw new Error('任务不存在')
   // Changing a task's period would reinterpret old completion keys. Preserve its schedule.
   if(existing)return {...config,updatedAt:new Date().toISOString(),tasks:tasks.map(t=>t.id===id?{...(draft.ai?aiTaskPatch(t,draft.ai):ordinaryChatPatch(t,draft.chatUrl)),title,url,optional:draft.optional}:t)}
-  if(draft.ai)throw new Error('请在既有 AI 协作任务中编辑配置')
   const used=[...tasks.map(t=>t.code),...(Array.isArray(config.retired_task_codes)?config.retired_task_codes:[]),...executionKeys.flatMap(k=>k.match(/(?:^|_)t\d+(?=_|\||$)/g)?.map(x=>x.replace(/^_/,'') )||[])]
   const code='t'+String(Math.max(0,...used.map(x=>/^t\d+$/.test(x)?Number(x.slice(1)):0))+1).padStart(3,'0')
   const category=draft.domain==='成长'?'language':draft.domain==='生活'?'body':'economy'
   const chat=chatLinkChange('',draft.chatUrl||'',[])
   const task:LegacyTask={...(chat.url?{ai_chat_url:chat.url}:{}),id:'orbit-'+crypto.randomUUID(),code,title,enabled:true,optional:draft.optional,days,plan_mode:draft.mode,steps:[],time_category:category,url,...{cat:category,core:!draft.optional,important:false,estimated_minutes:0,weekly_minutes:0}}
-  return {...config,updatedAt:new Date().toISOString(),tasks:[...tasks,task]}
+  const created=draft.ai?aiTaskPatch({...task,ai_enabled:true,optional:false,core:false,important:false},draft.ai):task
+  return {...config,updatedAt:new Date().toISOString(),tasks:[...tasks,created]}
 }
 export async function saveOrbitTask(uid:string,baseline:Workspace,draft:TaskDraft,id:string|null){
   await owner(uid)
