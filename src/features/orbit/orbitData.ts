@@ -1,4 +1,4 @@
-import {opsChange,opsReadback,opsRow,type OpsRow,type OpsDraft} from './opsConfigModel'
+import {opsChange,opsReadback,opsRow,newOpsChange,opsGameCode,isDuplicateOps,type NewOpsIdentity,type OpsRow,type OpsDraft} from './opsConfigModel'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../../lib/supabaseClient'
 import {resolveOpsTiming,formatOpsDeadline} from './opsTiming'
@@ -455,4 +455,27 @@ export async function readConfigSnapshot(uid:string,revision:number){
  if(!data||data.revision!==revision||!data.configuration||typeof data.configuration!=='object'||Array.isArray(data.configuration))throw new Error('历史版本数据不完整')
  await owner(uid)
  return data as ConfigSnapshot
+}
+
+export async function createGameOps(uid:string,baseline:GameConfig,identity:NewOpsIdentity,draft:OpsDraft,attested:boolean){
+ const current=await loadGameConfig(uid)
+ if(canonicalConfig(current.policies)!==canonicalConfig(baseline.policies))throw new Error('游戏配置已变化，请重新读取')
+ const code=opsGameCode(identity.gameKey)
+ const token=JSON.stringify([uid,code,identity.server,identity.title.normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase(),identity.period.normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase()])
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))
+ const key='orbit-ops-'+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')
+ const change=newOpsChange(current,identity,draft,key,Date.now(),attested)
+ // Inspect matching server/game history as well as the current active catalog.
+ for(let offset=0;;offset+=200){
+  const {data,error}=await client().from('game_ops_tasks').select('game,server,task_name,period').eq('user_id',uid).eq('game',code).eq('server',identity.server).order('id').range(offset,offset+199)
+  if(error)throw error
+  if((data||[]).some(r=>isDuplicateOps(r,identity)))throw new Error('已有同名同期活动（包括历史归档），请核对，不重复创建')
+  if(!data||data.length<200)break
+ }
+ const head=await rpc<Workspace>('get_taskring_workspace_head')
+ await owner(uid)
+ await rpc('save_taskring_workspace_config_compact',{p_expected_revision:head.config_revision,p_configuration:head.configuration,p_routine_revision:null,p_routine_changes:[],p_policy_changes:[],p_ops_changes:[change]})
+ const result=await loadGameConfig(uid),saved=result.operations.find(r=>opsRow(r)&&r.task_key===key)
+ if(!opsRow(saved)||!opsReadback(saved,{...change.next,id:saved.id}))throw new Error('新增活动回读未确认，请刷新核对；不要重复提交')
+ return result
 }
