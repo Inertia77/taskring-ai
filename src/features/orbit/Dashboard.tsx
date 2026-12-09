@@ -61,7 +61,7 @@ export function Dashboard({radar,data,now,onToday,onPhaseGame,onGame,canAiAct,on
  </section>
  <section className="or-telemetry-panel" data-phase="free" aria-label="第二阶段 自由任务">
  <header className="or-telemetry-heading"><span className="or-telemetry-index">Ⅱ</span><div><small>FREE EXPLORATION</small><h2>自由巡游</h2></div><span className="or-telemetry-status">无完成义务</span></header>
- <div className="or-telemetry-free"><div className="or-telemetry-free-tracks"><div className="or-telemetry-track-head"><span>可选范围</span><span>日常</span><span>周常</span></div>{[{label:'个人可选',x:freePersonal,go:(k:PersonalPeriod)=>onToday('全部',k,true)},{label:'游戏可选',x:freeGame,go:(k:PersonalPeriod)=>onPhaseGame('free',k)}].map(({label,x,go})=><div className="or-telemetry-track" key={label}><span className="or-telemetry-label">{label}</span>{meter(label+' 日常',x.daily,()=>go('daily'))}{meter(label+' 周常 · 已处理',x.weekly,()=>go('weekly'))}</div>)}</div></div>
+ <div className="or-telemetry-free"><div className="or-telemetry-free-tracks"><div className="or-telemetry-track-head"><span>可选范围</span><span>日常</span><span>周常</span></div>{[{label:'个人可选',x:freePersonal,go:(k:PersonalPeriod)=>onToday('全部',k,true)},{label:'游戏可选',x:freeGame,go:(k:PersonalPeriod)=>onPhaseGame('free',k)}].map(({label,x,go})=><div className="or-telemetry-track" key={label}><span className="or-telemetry-label">{label}</span>{meter(label+' 日常',x.daily,()=>go('daily'))}{meter(label+' 周常',x.weekly,()=>go('weekly'))}</div>)}</div></div>
  <button className="or-telemetry-fleet-link" onClick={()=>openFleet('free')}><span aria-hidden="true">✧</span><span>按游戏查看自由任务</span><small>游戏星图 ›</small></button>
  <p className="or-telemetry-note">周常进度含完成及不做，不影响今日星环。</p>
  </section>
