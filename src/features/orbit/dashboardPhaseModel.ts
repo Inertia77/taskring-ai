@@ -1,12 +1,12 @@
 import type {Action,OrbitData} from './orbitData'
-import {actionableLimited,executionStats,dueSoonActions} from './orbitStats'
+import {actionableLimited,executionStats,processedStats,dueSoonActions} from './orbitStats'
 import {isSettled} from './limitedOutcome'
 export const inDashboard=(a:Action)=>!a.aiCollab&&(a.domain!=='游戏'||(a.tier!==undefined&&a.tier>=1&&a.tier<=4))
 export function phaseProgress(rows:Action[],optional:boolean,now:number){
  const scope=rows.filter(a=>inDashboard(a)&&(a.period==='limited'||a.optional)===optional)
  const regular=scope.filter(a=>a.period!=='limited')
  const daily=executionStats(regular.filter(a=>a.period==='daily'||a.period==='sequence'))
- const weekly=executionStats(regular.filter(a=>a.period==='weekly'))
+ const weekly=(optional?processedStats:executionStats)(regular.filter(a=>a.period==='weekly'))
  const pending=scope.filter(a=>a.period==='limited'&&!isSettled(a))
  const ready=pending.filter(a=>actionableLimited(a,now))
  return {daily,weekly,limited:{ready:ready.length,waiting:pending.length-ready.length},dueSoon:dueSoonActions(pending,now)}
