@@ -1,4 +1,7 @@
 import {useState} from 'react'
+import {ControlDialog} from './ControlDialog'
+import {applyConfigPatch} from './configPatch'
+import {ChatLinkControl} from './ChatLinkControl'
 import {OrbitGlyph,type OrbitGlyphName} from './OrbitGlyph'
 import type {OrbitPage} from './orbitNavigation'
 import type {OrbitData,Workspace} from './orbitData'
@@ -31,11 +34,38 @@ export function ControlHome({data,demo,online,failed,open,newTask}:{data?:OrbitD
  const counts=[{label:'个人循环定义',value:cfg?.tasks?.filter(t=>!t.ai_enabled).length},{label:'AI 协作定义',value:cfg?.tasks?.filter(t=>t.ai_enabled).length},{label:'游戏策略',value:data?.games.length},{label:'可见资料',value:data?.refs?.reduce((n,g)=>n+(g.items||[]).filter(i=>i.enabled!==false).length,0)}]
  return <section className="or-control-home" aria-label="管理总览"><div className="or-control-hero"><div><small>WORKSPACE ADMINISTRATION</small><h2>共享工作区</h2><p>在独立终端调整任务、资料和系统配置。日常执行界面保持不变。</p></div><div className="or-control-sync" data-state={demo?'demo':!online||failed?'offline':'online'}><b>{demo?'演示 · 不写云端':!online?'离线':failed?'读取异常':cfg?'共享配置已读取':'等待读取'}</b><span>配置版本 {data?.workspace?.config_revision??'—'} · JST</span></div></div><div className="or-control-metrics">{counts.map(c=><div key={c.label}><small>{c.label}</small><strong>{c.value??'—'}</strong></div>)}</div><div className="or-control-search"><input type="search" aria-label="搜索管理功能" placeholder="搜索管理功能…" value={term} onChange={e=>setTerm(e.target.value)}/><button disabled={!demo&&(!online||failed||!cfg)} onClick={newTask}>＋ 循环任务</button></div><div className="or-control-modules">{list.map(m=><button className="or-control-module" key={m.page} onClick={()=>open(m.page)}><OrbitGlyph name={m.icon}/><div><small>{m.tag}</small><strong>{m.title}</strong><span>{m.description}</span></div><span aria-hidden="true">›</span></button>)}</div>{!list.length&&<p>没有匹配功能。</p>}<div className="or-control-note"><strong>数据治理</strong><p>正式保存通过现有 Supabase 接口。共享配置带版本校验；完整备份在游戏管理，恢复保留 Classic 入口。新增游戏、限时活动定义、学科重排尚未开放为普通表单。</p><a href="https://inertia77.github.io/task-ring/">Classic 备用端 ↗</a></div></section>
 }
-export function StudyConfig({workspace,disabled,onSave}:{workspace?:Workspace;disabled:boolean;onSave:(baseline:Workspace,patch:unknown)=>Promise<void>}){
- const [draft,setDraft]=useState<{baseline:Workspace;track:string;id:string;title:string;url:string}|null>(null)
+type StudyTrack='LANGUAGE'|'KNOWLEDGE'
+type StudyItem=NonNullable<Workspace['configuration']['sequences']>[string]['items'][number]
+const demoStudy:Workspace={config_revision:0,configuration:{sequences:{LANGUAGE:{items:[{id:'demo-fr',subjectCode:'FR',title:'法语',url:'https://example.com/fr'}]},KNOWLEDGE:{items:Array.from({length:60},(_,i)=>({id:'demo-slot-'+i,subjectCode:i%2?'PHY':'AST',title:i%2?'物理学':'天文学',url:i%2?'https://example.com/phy':'https://example.com/ast'}))}}}}
+export function StudyConfig({workspace,disabled,demo=false,onSave}:{workspace?:Workspace;disabled:boolean;demo?:boolean;onSave:(baseline:Workspace,patch:unknown)=>Promise<void>}){
+ const [example,setExample]=useState(demoStudy)
+ const current=demo?example:workspace
+ const [track,setTrack]=useState<StudyTrack>('LANGUAGE')
+ const [view,setView]=useState<'subjects'|'sequence'>('subjects')
+ const [search,setSearch]=useState('')
+ const [draft,setDraft]=useState<{baseline:Workspace;track:StudyTrack;items:StudyItem[];title:string;url:string}|null>(null)
  const [saving,setSaving]=useState(false)
  const [error,setError]=useState('')
- const stale=!!draft&&draft.baseline.config_revision!==workspace?.config_revision
- const save=async()=>{if(!draft||disabled||stale||saving)return;setSaving(true);setError('');try{await onSave(draft.baseline,{version:1,operations:[{type:'sequenceItem',track:draft.track,id:draft.id,set:{title:draft.title,url:draft.url}}]});setDraft(null)}catch(e){setError(e instanceof Error?e.message:'保存未确认，请刷新')}finally{setSaving(false)}}
- return <section className="or-control-study"><h2>双轨学习配置</h2><p className="or-muted">仅修改名称及学习链接，保持学科 ID、学习顺序和进度不变。专用 Chat 仍通过学习任务入口维护。</p>{!workspace?<p>读取正式工作区后可管理学科。</p>:['LANGUAGE','KNOWLEDGE'].map(track=><section className="or-panel" key={track}><h3>{track==='LANGUAGE'?'语言轨道':'知识轨道'}</h3>{(workspace.configuration.sequences?.[track]?.items||[]).map((item,index)=><div className="or-management-row" key={item.id}><span><strong>{index+1}. {item.title}</strong><small>{item.enabled===false?'停用':'启用'} · {item.subjectCode||item.id}</small></span><button disabled={disabled||saving} onClick={()=>{setDraft({baseline:workspace,track,id:item.id,title:item.title,url:item.url||''});setError('')}}>编辑</button></div>)}</section>)}{draft&&<div className="or-panel or-config-fields"><h3>编辑学科入口</h3><label>名称<input value={draft.title} onChange={e=>setDraft({...draft,title:e.target.value})}/></label><label>链接<input value={draft.url} onChange={e=>setDraft({...draft,url:e.target.value})}/></label>{stale&&<p role="alert">配置版本已变化，请重新选择。</p>}{error&&<p role="alert">{error}</p>}<button disabled={disabled||saving||stale||!draft.title.trim()} onClick={()=>void save()}>{saving?'保存中…':'确认保存'}</button><button disabled={saving} onClick={()=>setDraft(null)}>取消</button></div>}</section>
+ const items=current?.configuration.sequences?.[track]?.items||[]
+ const groups=new Map<string,{item:StudyItem;position:number}[]>()
+ items.forEach((item,i)=>{const key=view==='subjects'?(item.subjectCode||item.id):item.id;groups.set(key,[...(groups.get(key)||[]),{item,position:i+1}])})
+ const rows=[...groups.entries()].filter(([key,entries])=>[key,...entries.flatMap(e=>[e.item.title,e.item.url,String(e.position)])].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
+ const unique=new Set(items.map(i=>i.subjectCode||i.id)).size
+ const stale=!!draft&&draft.baseline.config_revision!==current?.config_revision
+ const blocked=disabled&&!demo
+ const open=(selected:StudyItem[])=>{if(!current||blocked)return;setError('');setDraft({baseline:current,track,items:selected,title:selected[0].title,url:selected[0].url||''})}
+ const save=async()=>{if(!draft||blocked||stale||saving)return;setSaving(true);setError('');try{
+  const first=draft.items[0],set:Record<string,string>={}
+  if(draft.title.trim()!==first.title)set.title=draft.title
+  if(draft.url.trim()!==(first.url||''))set.url=draft.url
+  if(!Object.keys(set).length){setDraft(null);return}
+  const patch={version:1,operations:draft.items.map(i=>({type:'sequenceItem',track:draft.track,id:i.id,set}))}
+  if(demo){const {configuration}=applyConfigPatch(example.configuration,patch);setExample({configuration,config_revision:example.config_revision+1})}
+  else await onSave(draft.baseline,patch)
+  setDraft(null)
+ }catch(e){setError(e instanceof Error?e.message:'保存未确认，请刷新')}finally{setSaving(false)}}
+ return <section className="or-control-study" aria-label="双轨学习配置"><div className="or-control-section-title"><div><small>ACADEMY / CURRICULUM</small><h2>双轨学习配置</h2></div><span>{demo?'演示 · 不写云端':blocked?'只读 · 请联网刷新':'保留原循环进度'}</span></div><div className="or-study-toolbar"><div className="or-filters" role="group" aria-label="学习轨道">{(['LANGUAGE','KNOWLEDGE'] as const).map(t=><button key={t} aria-pressed={track===t} onClick={()=>{setTrack(t);setSearch('')}}>{t==='LANGUAGE'?'语言轨道':'知识轨道'}</button>)}</div><div className="or-filters" role="group" aria-label="学科视图"><button aria-pressed={view==='subjects'} onClick={()=>{setView('subjects');setSearch('')}}>学科目录</button><button aria-pressed={view==='sequence'} onClick={()=>{setView('sequence');setSearch('')}}>循环顺序</button></div></div><div className="or-study-search"><input className="or-field" type="search" aria-label="搜索学科" placeholder="搜索学科、代码、位置…" value={search} onChange={e=>setSearch(e.target.value)}/><small>{unique} 个学科 · {items.length} 个循环位置</small></div>
+ {!current?<p>读取正式工作区后可管理学科。</p>:<><div className={'or-study-grid'+(view==='sequence'?' or-study-sequence':'')}>{rows.map(([key,entries])=>{const {item,position}=entries[0],mixed=entries.some(e=>e.item.title!==item.title||(e.item.url||'')!==(item.url||''));return <article className="or-study-card" key={key}><div className="or-study-card-copy"><small>{view==='sequence'?String(position).padStart(2,'0')+' · ':''}{item.subjectCode||'学科'}</small><strong>{item.title}</strong><span>{view==='subjects'?entries.length+' 次 / 循环':item.enabled===false?'停用':'启用'}{mixed?' · 属性有差异':''}</span></div><div className="or-study-card-actions">{!demo&&<ChatLinkControl action={{id:item.id,title:item.title,domain:'成长',period:'sequence',required:true,optional:false,done:false,sequence:{itemId:item.id,date:''}}} workspace={current} disabled={blocked||saving} onSave={onSave}/>}<button disabled={blocked||saving} aria-label={'编辑 '+item.title+(view==='sequence'?' · '+position:'')} onClick={()=>open(entries.map(e=>e.item))}>编辑</button></div></article>})}</div>{!rows.length&&<p className="or-muted">没有匹配学科。</p>}</>}
+ <p className="or-muted">{view==='subjects'?'按学科代码汇总，编辑会应用到该学科的全部循环位置；未修改的字段保持原样。':'按原始循环顺序展示，可单独编辑某个位置。'}不调整学科 ID、顺序或完成记录。</p>
+ {draft&&<ControlDialog title={'编辑学科 · '+draft.items[0].title} busy={saving} onClose={()=>setDraft(null)}><form className="or-config-fields" onSubmit={e=>{e.preventDefault();void save()}}><p className="or-muted">{draft.track==='LANGUAGE'?'语言':'知识'}轨道 · 修改 {draft.items.length} 个循环位置 · 不改变学习顺序</p><label>名称<input autoFocus required maxLength={180} disabled={saving} value={draft.title} onChange={e=>setDraft({...draft,title:e.target.value})}/></label><label>学习链接<input type="url" maxLength={2000} disabled={saving} value={draft.url} onChange={e=>setDraft({...draft,url:e.target.value})}/></label>{stale&&<p role="alert">配置版本已变化，请关闭后重新选择。</p>}{error&&<p role="alert">{error}</p>}<div className="or-control-dialog-actions"><button type="button" disabled={saving} onClick={()=>setDraft(null)}>取消</button><button type="submit" disabled={blocked||saving||stale||!draft.title.trim()}>{saving?'保存中…':'确认保存'}</button></div></form></ControlDialog>}</section>
 }
