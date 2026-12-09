@@ -37,6 +37,7 @@ interface TasksPageProps {
   online: boolean
   repositories?: ManagementRepositories
   initialCreate?: 'task' | 'project'
+  initialSurface?: 'tasks' | 'projects'
   localized?: boolean
 }
 
@@ -356,7 +357,7 @@ function ProjectCard({ project, busy, onEdit, onCancel,localized=false,now }: { 
   )
 }
 
-export function TasksPage({ userId, online, repositories, initialCreate,localized=false }: TasksPageProps) {
+export function TasksPage({ userId, online, repositories, initialCreate,initialSurface,localized=false }: TasksPageProps) {
   const queryClient = useQueryClient()
   const [searchBySurface,setSearchBySurface]=useState({tasks:'',projects:''})
   const [statusBySurface,setStatusBySurface]=useState<{tasks:string;projects:string}>({tasks:'open',projects:'open'})
@@ -364,7 +365,7 @@ export function TasksPage({ userId, online, repositories, initialCreate,localize
   useEffect(()=>{const refresh=()=>setNow(Date.now());const timer=window.setInterval(refresh,60000);window.addEventListener('focus',refresh);return()=>{window.clearInterval(timer);window.removeEventListener('focus',refresh)}},[])
   const [sortBy,setSortBy]=useState<'deadline'|'recent'|'priority'>('deadline')
   const [projectFilter,setProjectFilter]=useState('')
-  const [surface, setSurface] = useState<Surface>(initialCreate==='project'?'projects':'tasks')
+  const [surface, setSurface] = useState<Surface>(initialSurface??(initialCreate==='project'?'projects':'tasks'))
   const [taskEditor, setTaskEditor] = useState<TaskEditorState | null>(initialCreate==='task'?{mode:'create'}:null)
   const [projectEditor, setProjectEditor] = useState<ProjectEditorState | null>(initialCreate==='project'?{mode:'create'}:null)
   const [actionMessage, setActionMessage] = useState<{ kind: 'error' | 'success'; text: string } | null>(null)
