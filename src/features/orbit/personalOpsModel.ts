@@ -1,4 +1,5 @@
 import type {Action,Domain} from './orbitData'
+import {isSettled} from './limitedOutcome'
 import {executionStats} from './orbitStats'
 export type PersonalPeriod='daily'|'weekly'
 export type WeeklyLane='sprint'|'steady'|'wait'|'optional'
@@ -15,6 +16,6 @@ export function personalActions(actions:Action[],period:PersonalPeriod,domain:Do
 export function personalProgress(actions:Action[]){return executionStats(actions.filter(a=>!a.aiCollab&&!a.optional))}
 export function laneMatches(a:Action,lane:LaneFilter){return lane==='all'||weeklyLane(a)===lane}
 export function laneCounts(actions:Action[]){
- const pending=actions.filter(a=>a.period==='weekly'&&!a.done)
+ const pending=actions.filter(a=>a.period==='weekly'&&!isSettled(a))
  return {all:pending.length,sprint:pending.filter(a=>weeklyLane(a)==='sprint').length,steady:pending.filter(a=>weeklyLane(a)==='steady').length,wait:pending.filter(a=>weeklyLane(a)==='wait').length,optional:pending.filter(a=>weeklyLane(a)==='optional').length}
 }
