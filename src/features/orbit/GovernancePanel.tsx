@@ -1,0 +1,24 @@
+import {useState} from 'react'
+import {useQuery,useMutation} from '@tanstack/react-query'
+import {configCounts,configComparison} from './governanceModel'
+import {readConfigVersions,readConfigSnapshot,exportClassicWorkspace,type OrbitData} from './orbitData'
+import {OrbitGlyph} from './OrbitGlyph'
+const date=(s:string)=>new Date(s).toLocaleString('zh-CN',{timeZone:'Asia/Tokyo',hour12:false})+' JST'
+function download(value:unknown,name:string){const url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+export function GovernancePanel({uid,data,online,demo,busy}:{uid:string;data?:OrbitData;online:boolean;demo:boolean;busy:boolean}){
+ const [offset,setOffset]=useState(0),[revision,setRevision]=useState<number|null>(null)
+ const [notice,setNotice]=useState('')
+ const allowed=online&&!demo&&!!uid
+ const versions=useQuery({queryKey:['orbit-config-history',uid,offset],queryFn:()=>readConfigVersions(uid,offset),enabled:allowed,retry:false})
+ const snapshot=useQuery({queryKey:['orbit-config-snapshot',uid,revision],queryFn:()=>readConfigSnapshot(uid,revision!),enabled:allowed&&revision!==null,retry:false})
+ const backup=useMutation({mutationFn:()=>exportClassicWorkspace(uid),onSuccess:r=>{download(r,'taskring-classic-workspace-'+r.business_date+'.json');setNotice('共享工作区备份已生成')},onError:e=>setNotice(e instanceof Error?e.message:'备份未确认')})
+ const workspace=data?.workspace
+ const counts=workspace?configCounts(workspace.configuration):null
+ const changes=workspace&&snapshot.data?configComparison(snapshot.data.configuration,workspace.configuration):[]
+ return <section className="or-governance" aria-label="数据治理"><div className="or-control-section-title"><div><small>DATA / GOVERNANCE</small><h2>数据治理中心</h2></div><span>{demo?'演示 · 不读云端':online?'在线 · 只读治理':'离线'}</span></div>
+ <div className="or-control-metrics">{[{label:'配置版本',value:workspace?.config_revision},{label:'执行版本',value:data?.revision},{label:'循环定义 / AI',value:counts?counts.tasks+' / '+counts.ai:undefined},{label:'资料 / 学习位置',value:counts?counts.resources+' / '+counts.learning:undefined}].map(m=><div key={m.label}><small>{m.label}</small><strong>{m.value??'—'}</strong></div>)}</div>
+ <section className="or-panel or-workbench"><div className="or-section-head"><h3><OrbitGlyph name="config"/> 备份与恢复</h3></div><div className="or-governance-actions"><button disabled={!allowed||busy||backup.isPending} onClick={()=>{setNotice('');backup.mutate()}}>{backup.isPending?'核对云端版本…':'导出共享工作区'}</button><button disabled={!allowed||busy||!workspace} onClick={()=>{if(workspace)download(workspace.configuration,'taskring-config-r'+workspace.config_revision+'.json')}}>导出当前配置快照</button><a href="https://inertia77.github.io/task-ring/">Classic 受保护恢复 ↗</a></div><p className="or-muted">共享工作区备份包括配置、循环执行历史、时间账本与当前游戏配置。不含原生项目库、已归档游戏运营记录和账号凭证，不是全系统灾备。历史版本导出不会回滚数据。</p>{notice&&<p role="status">{notice}</p>}</section>
+ <section className="or-panel or-workbench"><div className="or-section-head"><h3>配置版本记录</h3><button disabled={!allowed||versions.isFetching} onClick={()=>{void versions.refetch();if(revision!==null)void snapshot.refetch()}}>刷新记录</button></div>{demo?<p className="or-muted">正式账户可查看自己的历史版本。</p>:!online?<p className="or-muted">离线时不读取历史版本。</p>:versions.isError?<p role="alert">历史版本读取失败。请刷新后重试。</p>:versions.isPending?<p role="status">正在读取版本记录…</p>:<><div className="or-governance-versions">{versions.data?.map(v=><button key={v.revision} aria-pressed={revision===v.revision} onClick={()=>setRevision(v.revision)}><strong>R{v.revision}</strong><small>{date(v.saved_at)}</small><span>›</span></button>)}</div>{!versions.data?.length&&<p className="or-muted">此页无历史记录。</p>}<div className="or-control-dialog-actions"><button disabled={offset===0} onClick={()=>{setRevision(null);setOffset(o=>Math.max(0,o-50))}}>上一页</button><button disabled={versions.data?.length!==50} onClick={()=>{setRevision(null);setOffset(o=>o+50)}}>下一页</button></div></>}</section>
+ {revision!==null&&<section className="or-panel or-workbench"><div className="or-section-head"><h3>R{revision} 与当前配置对比</h3><button onClick={()=>setRevision(null)}>关闭</button></div>{snapshot.isError?<p role="alert">历史快照读取失败。</p>:!snapshot.data?<p role="status">读取快照…</p>:<><p className="or-muted">比较历史快照与当前已读取配置的顶层模块，不是逐次变更日志。游戏独立表和执行记录不包含在此对比中。</p>{workspace?<div className="or-governance-diffs">{changes.length?changes.map(c=><div key={c.key} className="or-management-row"><span><strong>{c.label}</strong><small>{c.metadata?'元数据变化':'内容存在差异'}</small></span></div>):<p>配置内容一致。</p>}</div>:<p>当前配置未读取，暂不能比较。</p>}<button disabled={!allowed} onClick={()=>download(snapshot.data!.configuration,'taskring-config-r'+revision+'.json')}>导出 R{revision} 配置快照</button></>}</section>}
+ </section>
+}
