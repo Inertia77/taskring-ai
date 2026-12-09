@@ -18,6 +18,9 @@ export function opsChange(before:OpsRow,draft:OpsDraft,now:number,attested:boole
  const initial=opsDraft(before),next={...before}
  for(const k of ['open_date','deadline_date'] as const){const v=draft[k];if(v&&!validDate(v))throw new Error('日期无效');if(v!==initial[k])next[k]=v||null}
  for(const k of timeKeys){const v=draft[k];if(v===initial[k])continue;if(!v){next[k]=null;continue}if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v)||!validDate(v.slice(0,10))||!Number.isFinite(Date.parse(v+':00+09:00')))throw new Error('精确时间无效');next[k]=new Date(v+':00+09:00').toISOString()}
+ for(const [dateKey,timeKey] of [['open_date','open_at'],['deadline_date',next.claim_end_at?'claim_end_at':next.deadline_at?'deadline_at':'gameplay_end_at']] as const){
+  const d=next[dateKey],t=next[timeKey];if(d&&t&&(d!==before[dateKey]||t!==before[timeKey])&&local(t).slice(0,10)!==d)throw new Error('日期与精确时间的 JST 日期不一致，请同步调整或清除精确时间')
+ }
  const source=draft.source_url.trim(),notes=draft.notes.trim()
  if(source&&(!/^https?:\/\//i.test(source)||source.length>2000))throw new Error('来源需要有效 HTTP/HTTPS 链接')
  if(source){try{new URL(source)}catch{throw new Error('来源链接无效')}}
@@ -27,7 +30,7 @@ export function opsChange(before:OpsRow,draft:OpsDraft,now:number,attested:boole
  next.verification=draft.verification
  const timingChanged=['open_date','deadline_date',...timeKeys,'source_url'].some(k=>before[k]!==next[k])
  if(next.verification==='CONFIRMED'&&(timingChanged||before.verification!=='CONFIRMED')&&!attested)throw new Error('请明确确认已核对对应区服的正式来源')
- if(next.verification==='CONFIRMED'&&(!next.source_url||(!next.deadline_date&&!next.deadline_at&&!next.claim_end_at&&!next.gameplay_end_at)))throw new Error('确认状态需要来源及已知截止日期或时间')
+ if(next.verification==='CONFIRMED'&&(timingChanged||before.verification!=='CONFIRMED')&&(!next.source_url||(!next.deadline_date&&!next.deadline_at&&!next.claim_end_at&&!next.gameplay_end_at)))throw new Error('确认状态需要来源及已知截止日期或时间')
  if(next.open_date&&next.deadline_date&&next.open_date>next.deadline_date)throw new Error('截止日期早于开放日期')
  const start=next.open_at?Date.parse(next.open_at):next.open_date?Date.parse(next.open_date+'T00:00:00+09:00'):null
  for(const k of ['deadline_at','gameplay_end_at','claim_end_at'] as const){if(next[k]&&start!==null&&Date.parse(next[k]!)<start)throw new Error('结束时刻早于开放时间')}
