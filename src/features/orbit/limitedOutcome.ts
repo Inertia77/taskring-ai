@@ -16,3 +16,15 @@ export function limitedOutcomePatch(a:Action,outcome:LimitedOutcome,now:number){
  const future=timing.state==='upcoming'||startDay>new Date(now+9*3600000).toISOString().slice(0,10)
  return {user_action:'NONE',archive_reason:null,archived_at:null,lifecycle_status:future?'UPCOMING':'ACTIVE'}
 }
+
+/** Weekly optional routines have a cycle-scoped outcome, independent of event lifecycle. */
+export function canSkipWeekly(a:Action){return a.domain==='游戏'&&a.period==='weekly'&&a.optional&&!a.ops}
+export function weeklySkipKey(key:string){
+ const match=/^taskring_github_v2_gqv4_weekly_(\d{4}-\d{2}-\d{2})_(.+)$/.exec(key)
+ if(!match)throw new Error('无效的游戏周常执行键')
+ return 'taskring_github_v2_'+match[1]+'_orbit_skip_gqv4_weekly_'+match[2]
+}
+export function withActionOutcome(a:Action,outcome:LimitedOutcome):Action{
+ if(canSkipWeekly(a))return {...a,done:outcome==='DONE',skipped:outcome==='SKIP'}
+ return withLimitedOutcome(a,outcome)
+}

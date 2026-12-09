@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../../lib/supabaseClient'
 import {resolveOpsTiming,formatOpsDeadline} from './opsTiming'
-import {limitedOutcome,limitedOutcomePatch,type LimitedOutcome} from './limitedOutcome'
+import {limitedOutcome,limitedOutcomePatch,canSkipWeekly,weeklySkipKey,type LimitedOutcome} from './limitedOutcome'
 import {safeTaskUrl,taskLinks,type TaskLink} from './taskDetailsModel'
 import {chatLinkChange,validAiChatUrl,type ChatTarget,type ChatHistory} from './chatLinkModel'
 export {validAiChatUrl} from './chatLinkModel'
@@ -77,7 +77,7 @@ export function projectOrbit(config:Config, execution:Execution, routines:Routin
     const game=games.find(g=>g.game_key===r.game_key)
     if(!game||game.play_tier>3||!r.enabled||r.archived_at||!['daily','weekly'].includes(r.board)||(r.active_from&&r.active_from>date)||(r.active_until&&r.active_until<date))continue
     const key=routineKey(r.board,r.game_key,r.task_key,date),optional=!routineRequired(game.play_tier,r.lane,routinePhaseKey(r.game_key,r.board,r.task_key),config.settings)
-    actions.push({id:key,title:r.title,domain:'游戏',period:r.board==='daily'?'daily':'weekly',required:r.board==='daily'&&!optional,optional,phaseKey:game.play_tier===3&&r.lane!=='optional'?routinePhaseKey(r.game_key,r.board,r.task_key):undefined,phaseKind:game.play_tier===3&&r.lane!=='optional'?'routine':undefined,done:done(key),game:r.game_key,tier:game.play_tier,lane:r.lane,keys:[key],url:r.url||undefined,note:r.note||undefined,links:taskLinks(r)})
+    actions.push({id:key,title:r.title,domain:'游戏',period:r.board==='daily'?'daily':'weekly',required:r.board==='daily'&&!optional,optional,phaseKey:game.play_tier===3&&r.lane!=='optional'?routinePhaseKey(r.game_key,r.board,r.task_key):undefined,phaseKind:game.play_tier===3&&r.lane!=='optional'?'routine':undefined,done:done(key),...(r.board==='weekly'&&optional?{skipped:!done(key)&&done(weeklySkipKey(key))}:{}),game:r.game_key,tier:game.play_tier,lane:r.lane,keys:[key],url:r.url||undefined,note:r.note||undefined,links:taskLinks(r)})
   }
   const jst=new Date(now+9*3600000).toISOString().slice(0,10)
   for(const o of ops){
@@ -88,7 +88,7 @@ export function projectOrbit(config:Config, execution:Execution, routines:Routin
     const timing=resolveOpsTiming(o,now,false),ready=timing.state as NonNullable<Action['opsReadyState']>,opsState=completed?'done':skipped?'skipped':ready
     actions.push({id:o.id,title:o.task_name,domain:'游戏',period:'limited',required:false,optional:true,done:completed,skipped,game:game.game_key,tier:game.play_tier,note:({ready:'',done:'已完成 · ',skipped:'不做 · ',upcoming:'未开放 · ',verify:'待核验 · ',expired:'已过期 · '}[opsState])+formatOpsDeadline(timing.deadlineMs,timing.dateOnly)+timing.timeHint,url:o.source_url||undefined,openMs:timing.openMs,deadlineMs:timing.deadlineMs,deadlineDateOnly:timing.dateOnly,ops:o,opsState,opsReadyState:ready,disabled:!completed&&!skipped&&ready!=='ready'})
   }
-  for(const a of actions)if(a.keys?.length){const stamp=(keys:string[])=>canonicalConfig(keys.map(key=>({key,value:done(key),meta:meta[key]??null})));a.stateStamp=stamp(a.keys);if(a.steps?.length)a.stepStamp=stamp([a.id,...a.steps.map(s=>s.key)])}
+  for(const a of actions)if(a.keys?.length){const stamp=(keys:string[])=>canonicalConfig(keys.map(key=>({key,value:done(key),meta:meta[key]??null})));a.stateStamp=stamp(canSkipWeekly(a)?[...a.keys,weeklySkipKey(a.id)]:a.keys);if(a.steps?.length)a.stepStamp=stamp([a.id,...a.steps.map(s=>s.key)])}
   return {actions,logs:(execution.time_logs||[]).filter(l=>!execution.time_logs_deleted?.[l.id]),refs:(config.refs||[]).filter(g=>g.enabled!==false&&!g.id.startsWith('ref-group-academy-')),games:games.slice().sort((a,b)=>a.play_tier-b.play_tier||a.sort_order-b.sort_order),date,revision:execution.revision}
 }
 function client(){if(!supabase)throw new Error('Supabase 尚未配置');return supabase as unknown as SupabaseClient}
@@ -149,17 +149,28 @@ export async function writeOrbit(uid:string,selected:Action[],value:boolean,date
   }else{
     const state=await rpc<Execution>('get_taskring_execution_delta',{p_since:null})
     if(state.revision!==latest.revision)throw new Error('其他设备正在同步，请刷新重试')
+    if(outcome&&(current.length!==1||!canSkipWeekly(current[0])))throw new Error('仅自由巡游周常支持本周不做')
     const meta:Record<string,Meta>={}
-    for(const a of current)for(const key of a.keys||[]){
+    const put=(key:string,checked:boolean,a:Action)=>{
       const previous=state.state_meta?.[key]
-      meta[key]={value:value?'1':'0',updatedAt:new Date(Math.max(Date.now(),(Date.parse(previous?.updatedAt||'')||0)+1)).toISOString(),deviceId:'orbit-web',...(a.sequence?{sequence:a.sequence}:{})}
+      meta[key]={value:checked?'1':'0',updatedAt:new Date(Math.max(Date.now(),(Date.parse(previous?.updatedAt||'')||0)+1)).toISOString(),deviceId:'orbit-web',...(a.sequence?{sequence:a.sequence}:{})}
+    }
+    for(const a of current){
+      if(outcome&&canSkipWeekly(a)){
+        // Both states are saved in the same revision; skip never counts as completed.
+        if(a.done!==(outcome==='DONE'))put(a.id,outcome==='DONE',a)
+        put(weeklySkipKey(a.id),outcome==='SKIP',a)
+      }else{
+        for(const key of a.keys||[])put(key,value,a)
+        if(canSkipWeekly(a)&&state.state_meta?.[weeklySkipKey(a.id)]?.value==='1')put(weeklySkipKey(a.id),false,a)
+      }
     }
     if(!Object.keys(meta).length)throw new Error('无可写入的任务')
     await owner(uid)
     await rpc('save_taskring_execution_delta',{p_expected_revision:state.revision,p_state_meta:meta,p_time_logs:null,p_time_logs_deleted:null})
   }
   const confirmed=await loadOrbit(uid)
-  if(current.some(a=>{const result=confirmed.actions.find(x=>x.id===a.id);return !result||(a.ops?limitedOutcome(result)!==(outcome??(value?'DONE':'NONE')):result.done!==value)}))throw new Error('服务器状态尚未确认，请刷新核对')
+  if(current.some(a=>{const result=confirmed.actions.find(x=>x.id===a.id);return !result||(a.ops||outcome?limitedOutcome(result)!==(outcome??(value?'DONE':'NONE')):result.done!==value||canSkipWeekly(a)&&!!result.skipped)}))throw new Error('服务器状态尚未确认，请刷新核对')
   return confirmed
 }
 export function demoOrbit():OrbitData{
@@ -174,6 +185,7 @@ export function demoOrbit():OrbitData{
   for(let i=1;i<=3;i++)actions.push({id:'demo-observe-'+i+'-limited',title:'示例限时任务 '+i,domain:'游戏',period:'limited',required:false,optional:true,done:false,game:'demo-observe-'+i,tier:3,opsState:'ready'})
   actions.push({id:'demo-limited-upcoming',title:'示例未开放活动',domain:'游戏',period:'limited',required:false,optional:true,done:false,game:'zzz',tier:1,opsState:'upcoming',disabled:true,url:'https://example.com/upcoming'},{id:'demo-limited-verify',title:'示例待核验活动',domain:'游戏',period:'limited',required:false,optional:true,done:false,game:'zzz',tier:1,opsState:'verify',disabled:true,url:'https://example.com/verify'})
   actions.push({id:'demo-ai-pending',title:'示例 AI 协作 · 待执行',domain:'事务',period:'daily',required:false,optional:false,done:false,aiCollab:true,note:'示例完整 Prompt：仅用于演示测试。',links:[{label:'对话入口',url:'https://example.com/chat'},{label:'归档入口',url:'https://example.com/archive'}]},{id:'demo-ai-done',title:'示例 AI 协作 · 已完成',domain:'事务',period:'daily',required:false,optional:false,done:true,aiCollab:true,note:'示例已完成 Prompt',links:[{label:'对话入口',url:'https://example.com/chat'},{label:'归档入口',url:'https://example.com/archive'}]})
+  actions.push({id:'demo-free-weekly-skip',title:'示例自由周常 · 本周不做',domain:'游戏',period:'weekly',required:false,optional:true,done:false,game:'zzz',tier:1,lane:'optional'})
   const demoDeadlineNow=Date.now()
   for(const a of actions){if(a.period==='limited'&&a.game==='zzz')a.deadlineMs=demoDeadlineNow+18*3600000;else if(a.period==='limited'&&a.game==='hsr')a.deadlineMs=demoDeadlineNow+60*3600000;else if(a.id==='demo-observe-1-limited')a.deadlineMs=demoDeadlineNow+5*3600000}
   const refs:RefGroup[]=[

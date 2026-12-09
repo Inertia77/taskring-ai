@@ -18,6 +18,6 @@ describe('dashboard and task priority',()=>{
  it('counts every configured S/A/B/D game, even a game with no routine task, excluding F',()=>{
   const data=demoOrbit();data.games=data.games.filter(g=>!g.game_key.startsWith('demo-observe-'));data.actions=data.actions.filter(a=>!a.game?.startsWith('demo-observe-'));data.games.push({game_key:'b',game_name:'B',play_tier:3,sort_order:10},{game_key:'d',game_name:'D',play_tier:4,sort_order:11},{game_key:'f',game_name:'F',play_tier:5,sort_order:12})
   const rows=dashboardTiers(data)
-  expect(rows.map(t=>t.games)).toEqual([3,4,1,1]);expect(rows[2].stats.daily.total).toBe(0);expect(rows[0].optional).toBe(1)
+  expect(rows.map(t=>t.games)).toEqual([3,4,1,1]);expect(rows[2].stats.daily.total).toBe(0);expect(rows[0].optional).toBe(2) // one optional daily bundle and one optional weekly routine
  })
 })
