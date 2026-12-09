@@ -1,6 +1,6 @@
 import type {Task,Project} from '../../data/models'
 import type {ActiveTodayPlan} from '../../data/dailyPlans/models'
-export type StrategyTab='overview'|'projects'|'tasks'|'daily'|'timeline'
+export type StrategyTab='overview'|'projects'|'tasks'|'daily'|'timeline'|'all'
 export type DeadlineEntry={id:string;kind:'project'|'task';title:string;date:string|null;deadline:number|null}
 const ended=(status:string)=>['done','completed','cancelled','archived','discarded'].includes(status)
 const dateOnly=(date:string)=>Date.parse(date+'T23:59:59.999+09:00')
