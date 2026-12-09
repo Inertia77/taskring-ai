@@ -1,3 +1,4 @@
+import {opsChange,opsReadback,opsRow,type OpsRow,type OpsDraft} from './opsConfigModel'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../../lib/supabaseClient'
 import {resolveOpsTiming,formatOpsDeadline} from './opsTiming'
@@ -419,5 +420,19 @@ export async function createGameRoutine(uid:string,baseline:GameConfig,game:stri
  await rpc('save_game_routine_catalog',{expected_revision:current.routines.revision,changes:[change]})
  const result=await loadGameConfig(uid),saved=result.routines.rows.find(r=>r.game_key===game&&r.board===board&&r.task_key===key)
  if(!saved||!routineEqual(saved,change))throw new Error('新增常规任务回读未确认，请刷新核对')
+ return result
+}
+
+export async function saveGameOpsDates(uid:string,baseline:OpsRow,draft:OpsDraft,attested:boolean){
+ const current=await loadGameConfig(uid)
+ const match=current.operations.find(r=>opsRow(r)&&r.task_key===baseline.task_key)
+ if(!opsRow(match)||canonicalConfig(match)!==canonicalConfig(baseline))throw new Error('活动已在其他设备更新，请刷新重新编辑')
+ const change=opsChange(match,draft,Date.now(),attested)
+ const head=await rpc<Workspace>('get_taskring_workspace_head')
+ await owner(uid)
+ await rpc('save_taskring_workspace_config_compact',{p_expected_revision:head.config_revision,p_configuration:head.configuration,p_routine_revision:null,p_routine_changes:[],p_policy_changes:[],p_ops_changes:[change]})
+ const result=await loadGameConfig(uid)
+ const saved=result.operations.find(r=>opsRow(r)&&r.task_key===baseline.task_key)
+ if(!opsRow(saved)||!opsReadback(saved,change.next))throw new Error('活动保存回读未确认，请刷新核对；不要重复提交')
  return result
 }
