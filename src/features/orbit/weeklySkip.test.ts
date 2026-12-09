@@ -1,7 +1,8 @@
 import {describe,it,expect} from 'vitest'
 import {projectOrbit,routineKey,businessDate,type Action,type OrbitData} from './orbitData'
 import {canSkipWeekly,weeklySkipKey,withActionOutcome,isSettled,limitedOutcome} from './limitedOutcome'
-import {executionStats} from './orbitStats'
+import {executionStats,processedStats} from './orbitStats'
+import {phaseProgress} from './dashboardPhaseModel'
 import {makeReceipt,restoreReceipt} from './actionReceipts'
 const task:Action={id:'week',title:'自由周常',domain:'游戏',period:'weekly',optional:true,required:false,done:false,game:'zzz',tier:1}
 describe('free weekly skip',()=>{
@@ -25,16 +26,32 @@ describe('free weekly skip',()=>{
   const required={...routine,lane:'sprint'}
   expect(projectOrbit({},state,[required],games,[],Date.parse('2026-12-09T12:00:00+09:00')).actions[0]).toMatchObject({optional:false,done:false})
  })
- it('skips only optional weekly game routines without creating completion credit',()=>{
+ it('skips only optional weekly routines without creating completion credit',()=>{
   expect(canSkipWeekly(task)).toBe(true)
-  for(const a of [{...task,optional:false},{...task,period:'daily' as const},{...task,domain:'生活' as const},{...task,period:'limited' as const}])expect(canSkipWeekly(a)).toBe(false)
+  for(const a of [{...task,optional:false},{...task,period:'daily' as const},{...task,aiCollab:true},{...task,period:'limited' as const}])expect(canSkipWeekly(a)).toBe(false)
   const skipped=withActionOutcome(task,'SKIP')
   expect(isSettled(skipped)).toBe(true)
   expect(limitedOutcome(skipped)).toBe('SKIP')
   expect(executionStats([skipped])).toEqual({done:0,total:1})
+  expect(processedStats([skipped])).toEqual({done:1,total:1})
+  expect(phaseProgress([skipped],true,0).weekly).toEqual({done:1,total:1})
+  expect(phaseProgress([skipped],false,0).weekly).toEqual({done:0,total:0})
   expect(skipped.opsState).toBeUndefined()
   expect(isSettled(withActionOutcome(skipped,'NONE'))).toBe(false)
   expect(withActionOutcome(skipped,'DONE')).toMatchObject({done:true,skipped:false})
+ })
+ it('projects personal optional weekly skips without affecting required or AI work',()=>{
+  const config={tasks:[{id:'p',code:'t001',title:'个人可选周常',plan_mode:'weekly',optional:true,time_category:'life'},{id:'r',code:'t002',title:'必要周常',plan_mode:'weekly',optional:false},{id:'ai',code:'t003',title:'协作周常',plan_mode:'weekly',optional:true,ai_enabled:true}]}
+  const keys=['t001','t002','t003'].map(c=>weeklySkipKey('taskring_github_v2_2026-12-07_'+c+'_next_week_done'))
+  const state={revision:1,state_meta:Object.fromEntries(keys.map(k=>[k,{value:'1'}]))}
+  const read=(d:string)=>projectOrbit(config,state,[],[],[],Date.parse(d))
+  const current=read('2026-12-13T23:00:00+09:00')
+  expect(current.actions[0]).toMatchObject({done:false,skipped:true})
+  expect(current.actions[1].skipped).toBeFalsy()
+  expect(current.actions[2].skipped).toBeFalsy()
+  expect(phaseProgress(current.actions,true,0).weekly).toEqual({done:1,total:1})
+  expect(phaseProgress(current.actions,false,0).weekly).toEqual({done:0,total:1})
+  expect(read('2026-12-14T04:00:00+09:00').actions[0]).toMatchObject({done:false,skipped:false})
  })
  it('restores explicit skip through receipt without changing the completion definition',()=>{
   const data:OrbitData={actions:[withActionOutcome(task,'SKIP')],games:[],date:'2026-12-09',revision:1,refs:[]}
