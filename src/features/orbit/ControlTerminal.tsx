@@ -15,9 +15,9 @@ const groups:{label:string;modules:Module[]}[]=[
   {page:'gameConfig',icon:'games',title:'游戏管理',description:'游戏分级 · 常规与限时日期',tag:'GAMES'},
   {page:'studyConfig',icon:'study',title:'双轨学习',description:'学科、学习权重与入口',tag:'ACADEMY'},
   {page:'config',icon:'library',title:'资料与配置',description:'分组、资料、移动、JSON 补丁',tag:'LIBRARY'},
-  {page:'projects',icon:'project',title:'项目与单次任务',description:'创建、编辑、取消、项目状态',tag:'PROJECTS'}]},
+  {page:'projects',icon:'project',title:'项目与单次任务',description:'前往计划中心 · 项目、单次任务管理',tag:'PROJECTS'}]},
  {label:'执行与系统',modules:[
-  {page:'todayPlan',icon:'plan',title:'手动每日计划',description:'安排原生单次任务',tag:'PLAN'},
+  {page:'todayPlan',icon:'plan',title:'手动每日计划',description:'前往计划中心 · 今日安排与执行',tag:'PLAN'},
   {page:'time',icon:'time',title:'时间账本',description:'补记、修正、删除记录',tag:'TIME'},
   {page:'history',icon:'history',title:'执行历史',description:'历史记录 · 可恢复操作',tag:'HISTORY'},
   {page:'governance',icon:'config',title:'数据治理',description:'配置版本 · 历史对比 · 备份',tag:'DATA'},
