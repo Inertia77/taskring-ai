@@ -38,6 +38,7 @@ interface TasksPageProps {
   repositories?: ManagementRepositories
   initialCreate?: 'task' | 'project'
   initialSurface?: 'tasks' | 'projects'
+  initialSearch?: string
   fixedSurface?: boolean
   localized?: boolean
 }
@@ -358,9 +359,9 @@ function ProjectCard({ project, busy, onEdit, onCancel,localized=false,now }: { 
   )
 }
 
-export function TasksPage({ userId, online, repositories, initialCreate,initialSurface,fixedSurface=false,localized=false }: TasksPageProps) {
+export function TasksPage({ userId, online, repositories, initialCreate,initialSurface,initialSearch='',fixedSurface=false,localized=false }: TasksPageProps) {
   const queryClient = useQueryClient()
-  const [searchBySurface,setSearchBySurface]=useState({tasks:'',projects:''})
+  const [searchBySurface,setSearchBySurface]=useState({tasks:initialSurface==='tasks'?initialSearch:'',projects:initialSurface==='projects'?initialSearch:''})
   const [statusBySurface,setStatusBySurface]=useState<{tasks:string;projects:string}>({tasks:'open',projects:'open'})
   const [now,setNow]=useState(()=>Date.now())
   useEffect(()=>{const refresh=()=>setNow(Date.now());const timer=window.setInterval(refresh,60000);window.addEventListener('focus',refresh);return()=>{window.clearInterval(timer);window.removeEventListener('focus',refresh)}},[])

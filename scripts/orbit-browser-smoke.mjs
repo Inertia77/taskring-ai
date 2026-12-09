@@ -598,8 +598,18 @@ try{
   await page.getByRole('heading',{name:'战略计划中心',exact:true}).waitFor()
   await checkLayout()
   const strategy=page.getByRole('region',{name:'战略计划中心'})
-  assert.equal(await strategy.getByRole('tab').count(),5)
-  for(const label of ['项目','单次任务','今日安排','时间线','总览']){await strategy.getByRole('tab',{name:label,exact:true}).click();await checkLayout()}
+  await strategy.getByRole('tab',{name:'任务总览',exact:true}).click()
+  const unified=strategy.getByRole('region',{name:'统一任务总览'})
+  await unified.getByRole('heading',{name:'统一任务总览'}).waitFor()
+  assert.ok(await unified.locator('.or-unified-row').count()>0)
+  await unified.getByRole('combobox',{name:'任务来源'}).selectOption('game')
+  assert.ok((await unified.locator('.or-unified-row').count())>0)
+  assert.equal(await unified.locator('.or-unified-row:not([data-task-source=game])').count(),0)
+  await checkLayout()
+  await page.screenshot({path:'orbit-browser-results/'+name+'-unified.png'})
+
+  assert.equal(await strategy.getByRole('tab').count(),6)
+  for(const label of ['任务总览','项目','单次任务','今日安排','时间线','总览']){await strategy.getByRole('tab',{name:label,exact:true}).click();await checkLayout()}
   await page.screenshot({path:'orbit-browser-results/'+name+'-strategy.png'})
   await strategy.getByRole('button',{name:'管理终端',exact:true}).click()
   await page.getByRole('heading',{name:'管理终端',exact:true}).waitFor()
