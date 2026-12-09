@@ -48,6 +48,28 @@ export function applyConfigPatch(base:Config,input:unknown):{configuration:Confi
     changes.push({path:'refs/'+from.id+'/'+r.id+'/groupId',before:from.title,after:to.title})
     break
    }
+   case 'reorderRefGroups':{
+    exact(raw,['type','ids'])
+    const groups=arr(next.refs),protectedGroup=(g:Row)=>String(g.id).startsWith('ref-group-academy-')||g.id==='ref-group-learning'
+    if(!Array.isArray(next.refs)||groups.length!==next.refs.length)throw new Error('资料结构异常')
+    const movable=groups.filter(g=>!protectedGroup(g)),before=movable.map(g=>g.id)
+    if(!Array.isArray(raw.ids)||raw.ids.length!==before.length)throw new Error('必须保留全部普通分组')
+    const ids=raw.ids.map(id)
+    if(new Set(ids).size!==before.length||new Set(before).size!==before.length||ids.some(k=>!before.includes(k)))throw new Error('分组 ID 不匹配')
+    if(JSON.stringify(ids)!==JSON.stringify(before)){let i=0;next.refs=groups.map(g=>protectedGroup(g)?g:find(movable,ids[i++]));changes.push({path:'refs/order',before,after:ids})}
+    break
+   }
+   case 'reorderRefItems':{
+    exact(raw,['type','groupId','ids'])
+    const group=find(next.refs,raw.groupId)
+    if(String(group.id).startsWith('ref-group-academy-')||group.id==='ref-group-learning')throw new Error('学习专用分组不支持普通排序')
+    const items=arr(group.items),before=items.map(i=>i.id)
+    if(!Array.isArray(group.items)||items.length!==group.items.length||!Array.isArray(raw.ids)||raw.ids.length!==before.length)throw new Error('必须保留全部资料')
+    const ids=raw.ids.map(id)
+    if(new Set(ids).size!==before.length||new Set(before).size!==before.length||ids.some(k=>!before.includes(k)))throw new Error('资料 ID 不匹配')
+    if(JSON.stringify(ids)!==JSON.stringify(before)){group.items=ids.map(k=>find(items,k));changes.push({path:'refs/'+group.id+'/order',before,after:ids})}
+    break
+   }
    case 'addRefGroup':{exact(raw,['type','id','title']);const key=id(raw.id);if(arr(next.refs).some(x=>x.id===key))throw new Error('分组 ID 已存在');if(!Array.isArray(next.refs))next.refs=[];const row={id:key,title:field('title',raw.title),enabled:true,items:[]};(next.refs as unknown[]).push(row);changes.push({path:'refs/'+key,before:null,after:row});break}
    case 'addRefItem':{exact(raw,['type','groupId','id','title','url','note']);const g=find(next.refs,raw.groupId),key=id(raw.id);if(arr(g.items).some(x=>x.id===key))throw new Error('资料 ID 已存在');if(!Array.isArray(g.items))g.items=[];const row={id:key,title:field('title',raw.title),url:field('url',raw.url),note:field('note',raw.note??''),enabled:true};(g.items as unknown[]).push(row);changes.push({path:'refs/'+g.id+'/'+key,before:null,after:row});break}
    case 'reorderSequence':{
