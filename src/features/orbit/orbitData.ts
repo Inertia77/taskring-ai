@@ -6,7 +6,7 @@ import {safeTaskUrl,taskLinks,type TaskLink} from './taskDetailsModel'
 import {chatLinkChange,validAiChatUrl,type ChatTarget,type ChatHistory} from './chatLinkModel'
 export {validAiChatUrl} from './chatLinkModel'
 import { applyConfigPatch,canonicalConfig } from './configPatch'
-import {isRequiredRoutineTier,routineRequired,routinePhaseKey,seatError,phaseMembership,type PhaseSettings,policyChange,routineChange,routineEqual,type GameConfig,type GamePolicy,type GameRoutine,type RoutineEdit} from './gameConfigModel'
+import {isRequiredRoutineTier,routineRequired,routinePhaseKey,seatError,phaseMembership,type PhaseSettings,policyChange,routineChange,routineEqual,newPolicyChange,newRoutineChange,type NewGame,type GameConfig,type GamePolicy,type GameRoutine,type RoutineEdit} from './gameConfigModel'
 
 export type Domain = '事务' | '成长' | '游戏' | '生活'
 type Meta = {value: string; updatedAt?: string; deviceId?: string; sequence?: {itemId: string; date: string}}
@@ -398,4 +398,26 @@ export async function exportClassicWorkspace(uid:string){
  await owner(uid)
  if(head.config_revision!==head2?.config_revision||state2.revision!==execution.revision||canonicalConfig(game)!==canonicalConfig(game2))throw new Error('导出期间数据发生变化，请重试')
  return {format:'taskring-orbit-classic-workspace-v1',exported_at:new Date().toISOString(),business_date:businessDate(),config_revision:head.config_revision,state_revision:execution.revision,configuration:head.configuration,execution:{version:4,state_meta:execution.state_meta,states:execution.states||Object.fromEntries(Object.entries(execution.state_meta).map(([k,v])=>[k,v.value])),time_logs:execution.time_logs,time_logs_deleted:execution.time_logs_deleted},game_configuration:game}
+}
+
+export async function createGamePolicy(uid:string,baseline:GameConfig,draft:NewGame){
+ const current=await loadGameConfig(uid)
+ if(canonicalConfig(current.policies)!==canonicalConfig(baseline.policies))throw new Error('游戏策略已改变，请刷新')
+ const change=newPolicyChange(current.policies,draft,businessDate())
+ const workspace=await rpc<Workspace>('get_taskring_workspace_head')
+ await owner(uid)
+ await rpc('save_taskring_workspace_config_compact',{p_expected_revision:workspace.config_revision,p_configuration:workspace.configuration,p_routine_revision:null,p_routine_changes:[],p_policy_changes:[change],p_ops_changes:[]})
+ const result=await loadGameConfig(uid),saved=result.policies.find(p=>p.game_key===change.game_key)
+ if(!saved||Object.entries(change.next).some(([k,v])=>saved[k as keyof GamePolicy]!==v))throw new Error('新增游戏回读未确认，请刷新核对')
+ return result
+}
+export async function createGameRoutine(uid:string,baseline:GameConfig,game:string,board:'daily'|'weekly',key:string,edit:RoutineEdit){
+ const current=await loadGameConfig(uid)
+ if(current.routines.revision!==baseline.routines.revision||canonicalConfig(current.policies)!==canonicalConfig(baseline.policies))throw new Error('游戏配置已改变，请刷新')
+ const change=newRoutineChange(current,game,board,key,edit)
+ await owner(uid)
+ await rpc('save_game_routine_catalog',{expected_revision:current.routines.revision,changes:[change]})
+ const result=await loadGameConfig(uid),saved=result.routines.rows.find(r=>r.game_key===game&&r.board===board&&r.task_key===key)
+ if(!saved||!routineEqual(saved,change))throw new Error('新增常规任务回读未确认，请刷新核对')
+ return result
 }
