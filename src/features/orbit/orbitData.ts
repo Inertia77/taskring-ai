@@ -50,7 +50,7 @@ export function projectOrbit(config:Config, execution:Execution, routines:Routin
     if(!weekly&&(!t.days?.includes(day)||done(PREFIX+week+'_'+t.code+'_x'+day)))continue
     const domain:Domain=t.time_category==='body'||t.time_category==='life'?'生活':['language','science','creator','it_ai'].includes(t.time_category||'')?'成长':'事务'
     const steps=(t.steps||[]).filter(s=>s.enabled!==false).map(s=>{const key=PREFIX+week+'_'+t.code+'_'+(s.code||s.id)+(weekly?'_w':'_d'+day);return {key,title:s.title||s.id,done:done(key),note:s.note,url:s.url,links:taskLinks(s)}})
-    actions.push({id:key,title:t.title,domain,period:weekly?'weekly':'daily',lane:weekly?(t.optional?'optional':['sprint','steady','wait'].includes(t.weekly_lane||'')?t.weekly_lane:'steady'):undefined,...(t.ai_enabled===true?{aiCollab:true}:{}),required:!weekly&&!t.optional&&t.ai_enabled!==true,optional:!!t.optional,done:done(key),keys:weekly?[key]:[key,...steps.map(s=>s.key)],steps,url:t.url,note:t.note,links:taskLinks(t),core:t.core,important:t.important,definitionId:t.id,chatTarget:{kind:'task',id:t.id},planKey:weekly?PREFIX+week+'_'+t.code+'_next_plan_'+date:undefined,planned:weekly&&done(PREFIX+week+'_'+t.code+'_next_plan_'+date)})
+    actions.push({id:key,title:t.title,domain,period:weekly?'weekly':'daily',lane:weekly?(t.optional?'optional':['sprint','steady','wait'].includes(t.weekly_lane||'')?t.weekly_lane:'steady'):undefined,...(t.ai_enabled===true?{aiCollab:true}:{}),required:!weekly&&!t.optional&&t.ai_enabled!==true,optional:!!t.optional,done:done(key),...(weekly&&t.optional&&t.ai_enabled!==true?{skipped:!done(key)&&done(weeklySkipKey(key))}:{}),keys:weekly?[key]:[key,...steps.map(s=>s.key)],steps,url:t.url,note:t.note,links:taskLinks(t),core:t.core,important:t.important,definitionId:t.id,chatTarget:{kind:'task',id:t.id},planKey:weekly?PREFIX+week+'_'+t.code+'_next_plan_'+date:undefined,planned:weekly&&done(PREFIX+week+'_'+t.code+'_next_plan_'+date)})
   }
   for(const section of config.fitness?.sections||[]){
     if(section.enabled===false)continue
@@ -149,7 +149,7 @@ export async function writeOrbit(uid:string,selected:Action[],value:boolean,date
   }else{
     const state=await rpc<Execution>('get_taskring_execution_delta',{p_since:null})
     if(state.revision!==latest.revision)throw new Error('其他设备正在同步，请刷新重试')
-    if(outcome&&(current.length!==1||!canSkipWeekly(current[0])))throw new Error('仅自由巡游周常支持本周不做')
+    if(outcome&&(current.length!==1||!canSkipWeekly(current[0])))throw new Error('仅可选周常支持本周不做')
     const meta:Record<string,Meta>={}
     const put=(key:string,checked:boolean,a:Action)=>{
       const previous=state.state_meta?.[key]
