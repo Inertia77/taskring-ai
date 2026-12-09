@@ -449,7 +449,9 @@ try{
    await processed.uncheck()
    assert.ok(await skipRow.isVisible())
    const before=await page.locator('.or-ops-metrics>div').filter({hasText:'周常自由'}).locator('b').textContent()
-   await skipRow.getByRole('checkbox',{name:'本周不做',exact:true}).check()
+   // A skipped row unmounts on click, so check() cannot re-read its checked state.
+   await skipRow.getByRole('checkbox',{name:'本周不做',exact:true}).click()
+   await skipRow.waitFor({state:'detached'})
    assert.equal(await skipRow.count(),0)
    assert.equal(await page.locator('.or-ops-metrics>div').filter({hasText:'周常自由'}).locator('b').textContent(),before)
    assert.ok((await page.locator('.or-ops-toolbar').textContent()).includes('1 不做'))
