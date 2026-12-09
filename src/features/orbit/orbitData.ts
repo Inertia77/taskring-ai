@@ -343,7 +343,7 @@ export async function writeOrbitStep(uid:string,parent:Action,key:string,value:b
  if(date!==businessDate())throw new Error('业务日已变化，请刷新')
  const latest=await loadOrbit(uid)
  const current=latest.actions.find(a=>a.id===parent.id)
- if(!current||current.disabled||current.configRevision!==parent.configRevision||!parent.stepStamp||current.stepStamp!==parent.stepStamp||JSON.stringify(current.steps)!==JSON.stringify(parent.steps))throw new Error('子任务状态已变化，请刷新')
+ if(!current||current.disabled||current.skipped||current.configRevision!==parent.configRevision||!parent.stepStamp||current.stepStamp!==parent.stepStamp||JSON.stringify(current.steps)!==JSON.stringify(parent.steps))throw new Error('子任务状态已变化，请刷新')
  const changes=stepChanges(current,key,value)
  const state=await rpc<Execution>('get_taskring_execution_delta',{p_since:null})
  if(state.revision!==latest.revision||businessDate()!==date)throw new Error('其他设备正在同步或业务日已变化')
