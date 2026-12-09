@@ -50,6 +50,16 @@ export function applyConfigPatch(base:Config,input:unknown):{configuration:Confi
    }
    case 'addRefGroup':{exact(raw,['type','id','title']);const key=id(raw.id);if(arr(next.refs).some(x=>x.id===key))throw new Error('分组 ID 已存在');if(!Array.isArray(next.refs))next.refs=[];const row={id:key,title:field('title',raw.title),enabled:true,items:[]};(next.refs as unknown[]).push(row);changes.push({path:'refs/'+key,before:null,after:row});break}
    case 'addRefItem':{exact(raw,['type','groupId','id','title','url','note']);const g=find(next.refs,raw.groupId),key=id(raw.id);if(arr(g.items).some(x=>x.id===key))throw new Error('资料 ID 已存在');if(!Array.isArray(g.items))g.items=[];const row={id:key,title:field('title',raw.title),url:field('url',raw.url),note:field('note',raw.note??''),enabled:true};(g.items as unknown[]).push(row);changes.push({path:'refs/'+g.id+'/'+key,before:null,after:row});break}
+   case 'reorderSequence':{
+    exact(raw,['type','track','ids'])
+    if(!['LANGUAGE','KNOWLEDGE'].includes(String(raw.track)))throw new Error('未知学习轨道')
+    const track=record(record(next.sequences)[String(raw.track)]),items=arr(track.items)
+    if(!Array.isArray(track.items)||items.length!==track.items.length||!Array.isArray(raw.ids)||raw.ids.length!==items.length)throw new Error('必须保留全部循环位置')
+    const ids=raw.ids.map(id),before=items.map(i=>i.id)
+    if(new Set(ids).size!==items.length||new Set(before).size!==items.length||ids.some(k=>!before.includes(k)))throw new Error('循环位置 ID 不匹配')
+    if(JSON.stringify(ids)!==JSON.stringify(before)){track.items=ids.map(k=>find(items,k));changes.push({path:'sequences/'+raw.track+'/order',before,after:ids})}
+    break
+   }
    case 'sequenceItem':{exact(raw,['type','track','id','set']);if(!['LANGUAGE','KNOWLEDGE'].includes(String(raw.track)))throw new Error('未知学习轨道');const track=record(record(next.sequences)[String(raw.track)]),r=find(track.items,raw.id);edit(r,raw.set,['title','url'],'sequences/'+raw.track+'/'+r.id);break}
    case 'fitnessItem':{exact(raw,['type','day','section','id','set']);if(!Number.isInteger(raw.day)||Number(raw.day)<0||Number(raw.day)>6)throw new Error('无效星期');const fitness=record(next.fitness),section=id(raw.section);find(fitness.sections,section);const r=find(record(record(fitness.days)[String(raw.day)])[section],raw.id);edit(r,raw.set,['title','url','note','optional','enabled'],'fitness/'+raw.day+'/'+section+'/'+r.id);break}
    default:throw new Error('不支持的操作类型：'+String(raw.type))
