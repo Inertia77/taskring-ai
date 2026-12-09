@@ -37,3 +37,6 @@ export function gameProgress(actions:Action[],now=Date.now()){
  return {daily:measure(daily),weekly:measure(weekly),regular:measure(regular),limited:limited.length,blockedLimited:pendingLimited.length-limited.length,urgent,dueSoon:dueSoonActions(actions,now)}
 }
 export function executionStats(actions:Action[]){const units=countingUnits(actions);return {done:units.filter(a=>a.done).length,total:units.length}}
+
+/** Resolved optional work: completed and deliberately skipped are separate outcomes. */
+export function processedStats(actions:Action[]){const units=countingUnits(actions);return {done:units.filter(isSettled).length,total:units.length}}
