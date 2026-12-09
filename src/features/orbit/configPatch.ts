@@ -33,6 +33,21 @@ export function applyConfigPatch(base:Config,input:unknown):{configuration:Confi
    case 'task':{exact(raw,['type','id','set']);const r=find(next.tasks,raw.id);edit(r,raw.set,['title','url','note','optional','enabled'],'tasks/'+r.id);break}
    case 'refGroup':{exact(raw,['type','id','set']);const r=find(next.refs,raw.id);edit(r,raw.set,['title','enabled'],'refs/'+r.id);break}
    case 'refItem':{exact(raw,['type','groupId','id','set']);const g=find(next.refs,raw.groupId),r=find(g.items,raw.id);edit(r,raw.set,['title','url','note','enabled'],'refs/'+g.id+'/'+r.id);break}
+   case 'moveRefItem':{
+    exact(raw,['type','groupId','id','targetGroupId'])
+    const from=find(next.refs,raw.groupId),to=find(next.refs,raw.targetGroupId),r=find(from.items,raw.id)
+    if(from.id===to.id)throw new Error('请选择不同分组')
+    if([from,to].some(g=>String(g.id).startsWith('ref-group-academy-')||g.id==='ref-group-learning'))throw new Error('双轨学习专用分组不支持移动')
+    if(to.enabled===false)throw new Error('目标分组已停用')
+    if(!Array.isArray(from.items)||to.items!==undefined&&!Array.isArray(to.items))throw new Error('资料分组结构异常')
+    if(arr(to.items).some(x=>x.id===r.id))throw new Error('目标分组已有相同资料 ID')
+    const source=from.items as unknown[],index=source.indexOf(r)
+    source.splice(index,1)
+    if(!Array.isArray(to.items))to.items=[]
+    ;(to.items as unknown[]).push(r)
+    changes.push({path:'refs/'+from.id+'/'+r.id+'/groupId',before:from.title,after:to.title})
+    break
+   }
    case 'addRefGroup':{exact(raw,['type','id','title']);const key=id(raw.id);if(arr(next.refs).some(x=>x.id===key))throw new Error('分组 ID 已存在');if(!Array.isArray(next.refs))next.refs=[];const row={id:key,title:field('title',raw.title),enabled:true,items:[]};(next.refs as unknown[]).push(row);changes.push({path:'refs/'+key,before:null,after:row});break}
    case 'addRefItem':{exact(raw,['type','groupId','id','title','url','note']);const g=find(next.refs,raw.groupId),key=id(raw.id);if(arr(g.items).some(x=>x.id===key))throw new Error('资料 ID 已存在');if(!Array.isArray(g.items))g.items=[];const row={id:key,title:field('title',raw.title),url:field('url',raw.url),note:field('note',raw.note??''),enabled:true};(g.items as unknown[]).push(row);changes.push({path:'refs/'+g.id+'/'+key,before:null,after:row});break}
    case 'sequenceItem':{exact(raw,['type','track','id','set']);if(!['LANGUAGE','KNOWLEDGE'].includes(String(raw.track)))throw new Error('未知学习轨道');const track=record(record(next.sequences)[String(raw.track)]),r=find(track.items,raw.id);edit(r,raw.set,['title','url'],'sequences/'+raw.track+'/'+r.id);break}

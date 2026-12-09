@@ -945,3 +945,7 @@
  .or-app .or-command-center .or-hud-console:not(.or-hud-console-expanded){grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
  .or-app .or-command-center .or-hud-console:not(.or-hud-console-expanded)>.or-daily-decision{border-top:0;border-left:1px solid #39536a;align-self:center}
 }
+
+/* Always-available compact resource management menu; never changes tile height. */
+.or-app .or-resource-tile>.or-resource-detail{flex:0 0 32px;width:32px;min-width:32px;height:44px;min-height:44px;font-size:16px;align-self:center}
+@media(min-width:850px){.or-app .or-resource-tile>.or-resource-detail{flex-basis:26px;width:26px;min-width:26px;height:32px;min-height:32px}}

@@ -658,6 +658,7 @@ try{
   const layout=await library.locator('.or-resource-items').first().evaluate(el=>({columns:getComputedStyle(el).gridTemplateColumns.split(' ').length,heights:[...el.children].map(child=>child.getBoundingClientRect().height)}))
   assert.equal(layout.columns,width<360?1:2)
   assert.ok(layout.heights.every(h=>Math.abs(h-66)<=1),name+' inconsistent resource card heights')
+  assert.equal(await library.locator('.or-resource-detail').count(),await library.locator('.or-resource-tile').count(),name+' every resource must have a compact management menu')
   const resourceDetails=library.locator('.or-resource-detail').first()
   if(await resourceDetails.count()){await resourceDetails.click();const d=page.getByRole('dialog',{name:/资料详情/});assert.ok(await d.isVisible());await d.getByRole('button',{name:'关闭'}).click()}
   await checkLayout()
