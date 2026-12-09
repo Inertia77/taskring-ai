@@ -1,4 +1,4 @@
-import {chatLinkChange} from './chatLinkModel'
+import {chatLinkChange,validAiChatUrl} from './chatLinkModel'
 import type {Config} from './orbitData'
 type Row=Record<string,unknown>
 export type ConfigChange={path:string;before:unknown;after:unknown}
@@ -82,7 +82,41 @@ export function applyConfigPatch(base:Config,input:unknown):{configuration:Confi
     if(JSON.stringify(ids)!==JSON.stringify(before)){track.items=ids.map(k=>find(items,k));changes.push({path:'sequences/'+raw.track+'/order',before,after:ids})}
     break
    }
-   case 'sequenceItem':{exact(raw,['type','track','id','set']);if(!['LANGUAGE','KNOWLEDGE'].includes(String(raw.track)))throw new Error('未知学习轨道');const track=record(record(next.sequences)[String(raw.track)]),r=find(track.items,raw.id);edit(r,raw.set,['title','url'],'sequences/'+raw.track+'/'+r.id);break}
+   case 'addStudySubject':{
+    exact(raw,['type','track','groupId','subjectCode','title','notionUrl','driveUrl','chatUrl','ids'])
+    if(!['LANGUAGE','KNOWLEDGE'].includes(String(raw.track)))throw new Error('未知学习轨道')
+    const code=text(raw.subjectCode,'subjectCode',16)
+    if(!/^[A-Z]{2,16}$/.test(code))throw new Error('学科代码必须为 2–16 个大写字母')
+    const group=find(next.refs,raw.groupId)
+    if(!String(group.id).startsWith('ref-group-academy-')||group.enabled===false)throw new Error('请选择启用的学科专用分组')
+    const allTracks=Object.values(record(next.sequences)),allItems=allTracks.flatMap(t=>arr(record(t).items))
+    const allRefs=arr(next.refs).flatMap(g=>arr(g.items))
+    if(allItems.some(i=>i.subjectCode===code)||allRefs.some(i=>String(i.id).startsWith('academy-'+code+'-')))throw new Error('学科代码已存在')
+    const track=record(record(next.sequences)[String(raw.track)])
+    if(!Array.isArray(track.items)||arr(track.items).length!==track.items.length||!Array.isArray(group.items))throw new Error('学科配置结构异常')
+    const title=field('title',raw.title),notion=field('url',raw.notionUrl??''),drive=field('url',raw.driveUrl??''),chat=field('url',raw.chatUrl??'')
+    if(chat&&!validAiChatUrl(String(chat)))throw new Error('请填写有效 ChatGPT 对话链接')
+    if(!Array.isArray(raw.ids)||raw.ids.length<1||raw.ids.length>20)throw new Error('每次新增 1–20 个循环位置')
+    const ids=raw.ids.map(id)
+    if(new Set(ids).size!==ids.length||ids.some(k=>!/^orbit-study-[0-9a-f-]{36}$/.test(k)||allItems.some(i=>i.id===k)))throw new Error('循环位置 ID 无效或重复')
+    const entries=[{id:'academy-'+code+'-chat',title:code+'｜'+title+' · 授课 Chat'+(chat?'':'（待登记）'),url:chat,enabled:true},{id:'academy-'+code+'-notion',title:code+'｜'+title+' · 知识档案',url:notion,enabled:true},{id:'academy-'+code+'-drive',title:code+'｜'+title+' · 专业大纲',url:drive,enabled:true}]
+    const nodes=ids.map(k=>({id:k,subjectCode:code,title,url:notion,enabled:true}))
+    ;(group.items as unknown[]).push(...entries);(track.items as unknown[]).push(...nodes)
+    changes.push({path:'refs/'+group.id+'/'+code,before:null,after:entries},{path:'sequences/'+raw.track+'/'+code,before:null,after:nodes})
+    break
+   }
+   case 'appendStudySlots':{
+    exact(raw,['type','track','sourceId','ids'])
+    if(!['LANGUAGE','KNOWLEDGE'].includes(String(raw.track)))throw new Error('未知学习轨道')
+    const track=record(record(next.sequences)[String(raw.track)]),source=find(track.items,raw.sourceId)
+    if(!Array.isArray(track.items)||arr(track.items).length!==track.items.length||!Array.isArray(raw.ids)||raw.ids.length<1||raw.ids.length>20)throw new Error('每次新增 1–20 个循环位置')
+    const allItems=Object.values(record(next.sequences)).flatMap(t=>arr(record(t).items)),ids=raw.ids.map(id)
+    if(new Set(ids).size!==ids.length||ids.some(k=>!/^orbit-study-[0-9a-f-]{36}$/.test(k)||allItems.some(i=>i.id===k)))throw new Error('循环位置 ID 无效或重复')
+    const nodes=ids.map(k=>({...source,id:k,enabled:true}))
+    ;(track.items as unknown[]).push(...nodes);changes.push({path:'sequences/'+raw.track+'/append',before:null,after:nodes})
+    break
+   }
+   case 'sequenceItem':{exact(raw,['type','track','id','set']);if(!['LANGUAGE','KNOWLEDGE'].includes(String(raw.track)))throw new Error('未知学习轨道');const track=record(record(next.sequences)[String(raw.track)]),r=find(track.items,raw.id);edit(r,raw.set,['title','url','enabled'],'sequences/'+raw.track+'/'+r.id);break}
    case 'fitnessItem':{exact(raw,['type','day','section','id','set']);if(!Number.isInteger(raw.day)||Number(raw.day)<0||Number(raw.day)>6)throw new Error('无效星期');const fitness=record(next.fitness),section=id(raw.section);find(fitness.sections,section);const r=find(record(record(fitness.days)[String(raw.day)])[section],raw.id);edit(r,raw.set,['title','url','note','optional','enabled'],'fitness/'+raw.day+'/'+section+'/'+r.id);break}
    default:throw new Error('不支持的操作类型：'+String(raw.type))
   }
