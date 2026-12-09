@@ -4,7 +4,7 @@ type QueueKind='outbox'|'online-recovery'
 const prefix=(uid:string,kind:QueueKind='outbox')=>'taskring-orbit-v1:'+kind+':'+encodeURIComponent(uid)+':'
 const snapshotKey=(uid:string)=>'taskring-orbit-v1:snapshot:'+encodeURIComponent(uid)
 export function canQueue(a:Action,date:string,now=Date.now()){
- return date===businessDate(now)&&!a.disabled&&!a.ops&&a.period!=='sequence'&&a.keys?.length===1&&a.keys[0]===a.id&&a.id.startsWith('taskring_github_v2_')&&typeof a.stateStamp==='string'&&Number.isSafeInteger(a.configRevision)
+ return date===businessDate(now)&&!a.disabled&&!a.skipped&&!a.ops&&a.period!=='sequence'&&a.keys?.length===1&&a.keys[0]===a.id&&a.id.startsWith('taskring_github_v2_')&&typeof a.stateStamp==='string'&&Number.isSafeInteger(a.configRevision)
 }
 export function createPending(a:Action,value:boolean,date:string,now=Date.now()):PendingAction{
  if(!canQueue(a,date,now)||a.done===value)throw new Error('该任务不能离线修改')
