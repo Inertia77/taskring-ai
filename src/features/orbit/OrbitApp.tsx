@@ -224,7 +224,7 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
     <main className={"or-main"+(page==='orbit'?' or-command-center':isControlPage(page)?' or-control-layout':'')} data-orbit-expanded={page==='orbit'&&!compact||undefined}>
     {isControlPage(page)&&<ControlNav page={page} open={p=>move(p,true)} exit={()=>move('orbit',true)}/>}
     {page==='control'&&<ControlHome data={data} demo={demo} online={online} failed={!!query.isError} open={p=>move(p,true)} newTask={()=>openEditor('new')}/>}
-    {page==='studyConfig'&&<StudyConfig workspace={data?.workspace} disabled={demo||!online||busy||!!query.isError} onSave={async(baseline,patch)=>{await configSaving.mutateAsync({baseline,patch})}}/>}
+    {page==='studyConfig'&&<StudyConfig demo={demo} workspace={data?.workspace} disabled={demo||!online||busy||!!query.isError} onSave={async(baseline,patch)=>{await configSaving.mutateAsync({baseline,patch})}}/>}
     {page==='orbit'&&data&&confirmed&&<>
      <section className="or-hero or-command-hero">
       <div className="or-command-hero-head"><small>ORBIT / 指挥台</small><button aria-label={compact?'展开星环':'收起星环'} onClick={()=>setCompact(!compact)}>{compact?'展开星环':'收起星环'}</button></div>
