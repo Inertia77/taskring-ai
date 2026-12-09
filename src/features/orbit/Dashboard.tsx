@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState,type CSSProperties,type ReactNode} from 'react'
 import type {Action,Domain,OrbitData} from './orbitData'
-import {gameProgress,executionStats} from './orbitStats'
+import {gameProgress,processedStats} from './orbitStats'
 import {phaseProgress} from './dashboardPhaseModel'
 import {tierLabels,tierDescriptions,tierFullLabel} from './gameConfigModel'
 import type {DeckPeriod} from './deckPrefs'
@@ -10,7 +10,7 @@ import {actionLinks} from './taskDetailsModel'
 import {GuardedCheck} from './GuardedCheck'
 export const tiers=[1,2,3,4].map(id=>({id,label:tierLabels[id]}))
 export function dashboardTiers(data:OrbitData,now?:number){
- return tiers.map(t=>{const games=data.games.filter(g=>g.play_tier===t.id),actions=data.actions.filter(a=>a.domain==='游戏'&&a.tier===t.id),stats=gameProgress(actions,now);return {...t,games:games.length,stats,optional:(()=>{const n=executionStats(actions.filter(a=>a.period!=='limited'&&a.optional));return n.total-n.done})()}})
+ return tiers.map(t=>{const games=data.games.filter(g=>g.play_tier===t.id),actions=data.actions.filter(a=>a.domain==='游戏'&&a.tier===t.id),stats=gameProgress(actions,now);return {...t,games:games.length,stats,optional:(()=>{const n=processedStats(actions.filter(a=>a.period!=='limited'&&a.optional));return n.total-n.done})()}})
 }
 const progress=(r:{done:number;total:number})=>r.total?r.done+'/'+r.total:'—'
 type Phase='required'|'free'
@@ -63,7 +63,7 @@ export function Dashboard({radar,data,now,onToday,onPhaseGame,onGame,canAiAct,on
  <header className="or-telemetry-heading"><span className="or-telemetry-index">Ⅱ</span><div><small>FREE EXPLORATION</small><h2>自由巡游</h2></div><span className="or-telemetry-status">无完成义务</span></header>
  <div className="or-telemetry-free"><div className="or-telemetry-free-tracks"><div className="or-telemetry-track-head"><span>可选范围</span><span>日常</span><span>周常</span></div>{[{label:'个人可选',x:freePersonal,go:(k:PersonalPeriod)=>onToday('全部',k,true)},{label:'游戏可选',x:freeGame,go:(k:PersonalPeriod)=>onPhaseGame('free',k)}].map(({label,x,go})=><div className="or-telemetry-track" key={label}><span className="or-telemetry-label">{label}</span>{meter(label+' 日常',x.daily,()=>go('daily'))}{meter(label+' 周常',x.weekly,()=>go('weekly'))}</div>)}</div></div>
  <button className="or-telemetry-fleet-link" onClick={()=>openFleet('free')}><span aria-hidden="true">✧</span><span>按游戏查看自由任务</span><small>游戏星图 ›</small></button>
- <p className="or-telemetry-note">自由常规不影响今日星环。</p>
+ <p className="or-telemetry-note">周常进度含完成及不做，不影响今日星环。</p>
  </section>
 
  <section className="or-telemetry-panel" data-phase="limited" aria-label="第三阶段 限时周期"><header className="or-telemetry-heading"><span className="or-telemetry-index">Ⅲ</span><div><small>EVENT HORIZON</small><h2>限时 / 周期</h2></div><span className="or-telemetry-status">自主选择</span></header><div className="or-event-dashboard-link">{[{n:'当前可做',v:free.limited.ready},{n:'未就绪',v:free.limited.waiting},{n:'全部待处理',v:free.limited.ready+free.limited.waiting}].map(x=><span key={x.n}><small>{x.n}</small><b>{x.v}</b></span>)}</div><button className="or-telemetry-fleet-link" onClick={()=>onPhaseGame('limited','limited')}><span aria-hidden="true">✧</span><span>查看限时 / 周期</span><small>活动列表 ›</small></button><p className="or-telemetry-note">按期限自主选择，不影响星环。</p></section>
