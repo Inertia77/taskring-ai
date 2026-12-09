@@ -38,6 +38,7 @@ interface TasksPageProps {
   repositories?: ManagementRepositories
   initialCreate?: 'task' | 'project'
   initialSurface?: 'tasks' | 'projects'
+  fixedSurface?: boolean
   localized?: boolean
 }
 
@@ -357,7 +358,7 @@ function ProjectCard({ project, busy, onEdit, onCancel,localized=false,now }: { 
   )
 }
 
-export function TasksPage({ userId, online, repositories, initialCreate,initialSurface,localized=false }: TasksPageProps) {
+export function TasksPage({ userId, online, repositories, initialCreate,initialSurface,fixedSurface=false,localized=false }: TasksPageProps) {
   const queryClient = useQueryClient()
   const [searchBySurface,setSearchBySurface]=useState({tasks:'',projects:''})
   const [statusBySurface,setStatusBySurface]=useState<{tasks:string;projects:string}>({tasks:'open',projects:'open'})
@@ -501,10 +502,10 @@ export function TasksPage({ userId, online, repositories, initialCreate,initialS
         </button>
       </header>
 
-      <div className="segment-control" role="tablist" aria-label={localized?'任务与项目':'Task management sections'}>
+      {!fixedSurface&&<div className="segment-control" role="tablist" aria-label={localized?'任务与项目':'Task management sections'}>
         <button type="button" role="tab" aria-selected={surface === 'tasks'} onClick={() => { setSurface('tasks'); setProjectEditor(null);setActionMessage(null) }}>{localized?"任务":"Tasks"}</button>
         <button type="button" role="tab" aria-selected={surface === 'projects'} onClick={() => { setSurface('projects'); setTaskEditor(null);setActionMessage(null) }}>{localized?"项目":"Projects"}</button>
-      </div>
+      </div>}
 
       {!online ? <p className="offline-note" role="status">{localized?"离线时仅显示已读取的数据；编辑需要联网。":"Offline view: loaded in-memory data can remain visible, but edits require a connection."}</p> : null}
       {actionMessage ? <p className={`management-message ${actionMessage.kind}`} role={actionMessage.kind === 'error' ? 'alert' : 'status'}>{actionMessage.text}</p> : null}
