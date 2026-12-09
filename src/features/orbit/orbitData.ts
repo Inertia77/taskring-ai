@@ -219,7 +219,7 @@ export function patchTaskConfig(config:Config,draft:TaskDraft,id:string|null,exe
   if(draft.ai)throw new Error('请在既有 AI 协作任务中编辑配置')
   const used=[...tasks.map(t=>t.code),...(Array.isArray(config.retired_task_codes)?config.retired_task_codes:[]),...executionKeys.flatMap(k=>k.match(/(?:^|_)t\d+(?=_|\||$)/g)?.map(x=>x.replace(/^_/,'') )||[])]
   const code='t'+String(Math.max(0,...used.map(x=>/^t\d+$/.test(x)?Number(x.slice(1)):0))+1).padStart(3,'0')
-  const category=draft.domain==='成长'?'language':draft.domain==='生活'?'body':'life'
+  const category=draft.domain==='成长'?'language':draft.domain==='生活'?'body':'economy'
   const chat=chatLinkChange('',draft.chatUrl||'',[])
   const task:LegacyTask={...(chat.url?{ai_chat_url:chat.url}:{}),id:'orbit-'+crypto.randomUUID(),code,title,enabled:true,optional:draft.optional,days,plan_mode:draft.mode,steps:[],time_category:category,url,...{cat:category,core:!draft.optional,important:false,estimated_minutes:0,weekly_minutes:0}}
   return {...config,updatedAt:new Date().toISOString(),tasks:[...tasks,task]}
