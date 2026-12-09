@@ -1,0 +1,24 @@
+import {useState} from 'react'
+import {ControlDialog} from './ControlDialog'
+import {applyConfigPatch} from './configPatch'
+import type {Workspace} from './orbitData'
+type Track='LANGUAGE'|'KNOWLEDGE'
+const ids=(n:number)=>Array.from({length:n},()=> 'orbit-study-'+crypto.randomUUID())
+type Draft={baseline:Workspace;track:Track;kind:'subject'|'slots'|'toggle';group:string;code:string;title:string;notion:string;drive:string;chat:string;source:string;count:number;enabled:boolean}
+export function StudyAuthoring({workspace,track,disabled,onSave}:{workspace:Workspace;track:Track;disabled:boolean;onSave:(baseline:Workspace,patch:unknown)=>Promise<void>}){
+ const [draft,setDraft]=useState<Draft|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('')
+ const groups=(workspace.configuration.refs||[]).filter(g=>g.enabled!==false&&g.id.startsWith('ref-group-academy-'))
+ const items=workspace.configuration.sequences?.[track]?.items||[]
+ const subjects=[...new Map(items.map(i=>[i.subjectCode||i.id,i])).values()]
+ const open=(kind:Draft['kind'])=>{setError('');setDraft({baseline:workspace,track,kind,group:groups[0]?.id||'',code:'',title:'',notion:'',drive:'',chat:'',source:kind==='toggle'?(items[0]?.id||''):(subjects[0]?.id||''),count:1,enabled:items[0]?.enabled===false})}
+ const patch=(p:Partial<Draft>)=>setDraft(old=>old?{...old,...p}:null)
+ const stale=!!draft&&(draft.baseline.config_revision!==workspace.config_revision||draft.track!==track)
+ const save=async()=>{if(!draft||busy||disabled||stale)return;setBusy(true);setError('');try{
+  if(draft.kind!=='toggle'&&(!Number.isInteger(draft.count)||draft.count<1||draft.count>20))throw new Error('每次增加 1–20 个位置')
+  const operation=draft.kind==='subject'?{type:'addStudySubject',track:draft.track,groupId:draft.group,subjectCode:draft.code,title:draft.title,notionUrl:draft.notion,driveUrl:draft.drive,chatUrl:draft.chat,ids:ids(draft.count)}:draft.kind==='slots'?{type:'appendStudySlots',track:draft.track,sourceId:draft.source,ids:ids(draft.count)}:{type:'sequenceItem',track:draft.track,id:draft.source,set:{enabled:draft.enabled}}
+  const request={version:1,operations:[operation]}
+  if(!applyConfigPatch(draft.baseline.configuration,request).changes.length)throw new Error('没有实际变化')
+  await onSave(draft.baseline,request);setDraft(null)
+ }catch(e){setError(e instanceof Error?e.message:'保存未确认，请刷新核对')}finally{setBusy(false)}}
+ return <><div className="or-study-authoring"><button disabled={disabled||!groups.length} onClick={()=>open('subject')}>＋ 新增学科</button><button disabled={disabled||!subjects.length} onClick={()=>open('slots')}>＋ 增加学习位置</button><button disabled={disabled||!items.length} onClick={()=>open('toggle')}>位置启停</button></div>{draft&&<ControlDialog title={draft.kind==='subject'?'新增学科':draft.kind==='slots'?'增加学习位置':'启停学习位置'} busy={busy} onClose={()=>setDraft(null)}><form className="or-config-fields" onSubmit={e=>{e.preventDefault();void save()}}><p className="or-muted">{draft.track==='LANGUAGE'?'语言':'知识'}轨道 · 保留已有节点与历史；修改可能影响下次学习安排。</p>{draft.kind==='subject'?<><label>学科分组<select value={draft.group} onChange={e=>patch({group:e.target.value})}>{groups.map(g=><option key={g.id} value={g.id}>{g.title}</option>)}</select></label><label>学科代码<input required pattern="[A-Z]{2,16}" maxLength={16} value={draft.code} onChange={e=>patch({code:e.target.value.toUpperCase()})}/></label><label>学科名称<input required maxLength={180} value={draft.title} onChange={e=>patch({title:e.target.value})}/></label><label>Notion 知识档案（可选）<input type="url" value={draft.notion} onChange={e=>patch({notion:e.target.value})}/></label><label>Drive 专业大纲（可选）<input type="url" value={draft.drive} onChange={e=>patch({drive:e.target.value})}/></label><label>授课 Chat（可选）<input type="url" value={draft.chat} onChange={e=>patch({chat:e.target.value})}/></label><small>仅登记 TaskRing 入口，不会创建外部 Notion、Drive 或 Chat 内容。</small></>:<label>{draft.kind==='toggle'?'循环位置':'学科'}<select value={draft.source} onChange={e=>{const item=items.find(i=>i.id===e.target.value);patch({source:e.target.value,enabled:item?.enabled===false})}}>{(draft.kind==='toggle'?items:subjects).map((i,n)=><option key={i.id} value={i.id}>{draft.kind==='toggle'?(n+1)+'. ':''}{i.title}{i.enabled===false?' · 停用':''}</option>)}</select></label>}{draft.kind==='toggle'?<label className="or-inline"><input type="checkbox" checked={draft.enabled} onChange={e=>patch({enabled:e.target.checked})}/>启用此循环位置</label>:<><label>增加循环位置数<input type="number" min={1} max={20} required value={draft.count} onChange={e=>patch({count:Number(e.target.value)})}/></label><small>新增位置追加到轨道末尾，可随后调整顺序；不会重建旧位置。</small></>}{stale&&<p role="alert">配置已变化，请重新打开。</p>}{error&&<p role="alert">{error}</p>}<div className="or-control-dialog-actions"><button type="button" disabled={busy} onClick={()=>setDraft(null)}>取消</button><button type="submit" disabled={disabled||busy||stale}>{busy?'保存中…':'确认保存'}</button></div></form></ControlDialog>}</>
+}
