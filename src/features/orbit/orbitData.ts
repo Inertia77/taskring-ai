@@ -6,7 +6,7 @@ import {safeTaskUrl,taskLinks,type TaskLink} from './taskDetailsModel'
 import {chatLinkChange,validAiChatUrl,type ChatTarget,type ChatHistory} from './chatLinkModel'
 export {validAiChatUrl} from './chatLinkModel'
 import { applyConfigPatch,canonicalConfig } from './configPatch'
-import {isRequiredRoutineTier,routineRequired,routinePhaseKey,seatError,phaseMembership,type PhaseSettings,policyChange,routineChange,routineEqual,type GameConfig,type GamePolicy,type GameRoutine,type RoutineEdit} from './gameConfigModel'
+import {isRequiredRoutineTier,routineRequired,routinePhaseKey,seatError,phaseMembership,type PhaseSettings,policyChange,routineChange,routineEqual,newPolicyChange,newRoutineChange,type NewGame,type GameConfig,type GamePolicy,type GameRoutine,type RoutineEdit} from './gameConfigModel'
 
 export type Domain = '事务' | '成长' | '游戏' | '生活'
 type Meta = {value: string; updatedAt?: string; deviceId?: string; sequence?: {itemId: string; date: string}}
@@ -211,18 +211,19 @@ export function patchTaskConfig(config:Config,draft:TaskDraft,id:string|null,exe
   const title=draft.title.trim(),url=draft.url.trim()
   if(!title||title.length>180||url&&!/^https?:\/\//i.test(url))throw new Error('请检查标题和链接')
   const days=draft.mode==='daily'?[1,2,3,4,5,6,0]:Array.from(new Set(draft.days))
+  if(days.some(d=>!Number.isInteger(d)||d<0||d>6))throw new Error('执行星期无效')
   if(draft.mode==='scheduled'&&!days.length)throw new Error('请选择执行日期')
   const tasks=config.tasks||[],existing=tasks.find(t=>t.id===id)
   if(id&&!existing)throw new Error('任务不存在')
   // Changing a task's period would reinterpret old completion keys. Preserve its schedule.
   if(existing)return {...config,updatedAt:new Date().toISOString(),tasks:tasks.map(t=>t.id===id?{...(draft.ai?aiTaskPatch(t,draft.ai):ordinaryChatPatch(t,draft.chatUrl)),title,url,optional:draft.optional}:t)}
-  if(draft.ai)throw new Error('请在既有 AI 协作任务中编辑配置')
   const used=[...tasks.map(t=>t.code),...(Array.isArray(config.retired_task_codes)?config.retired_task_codes:[]),...executionKeys.flatMap(k=>k.match(/(?:^|_)t\d+(?=_|\||$)/g)?.map(x=>x.replace(/^_/,'') )||[])]
   const code='t'+String(Math.max(0,...used.map(x=>/^t\d+$/.test(x)?Number(x.slice(1)):0))+1).padStart(3,'0')
   const category=draft.domain==='成长'?'language':draft.domain==='生活'?'body':'economy'
   const chat=chatLinkChange('',draft.chatUrl||'',[])
   const task:LegacyTask={...(chat.url?{ai_chat_url:chat.url}:{}),id:'orbit-'+crypto.randomUUID(),code,title,enabled:true,optional:draft.optional,days,plan_mode:draft.mode,steps:[],time_category:category,url,...{cat:category,core:!draft.optional,important:false,estimated_minutes:0,weekly_minutes:0}}
-  return {...config,updatedAt:new Date().toISOString(),tasks:[...tasks,task]}
+  const created=draft.ai?aiTaskPatch({...task,ai_enabled:true,optional:false,core:false,important:false},draft.ai):task
+  return {...config,updatedAt:new Date().toISOString(),tasks:[...tasks,created]}
 }
 export async function saveOrbitTask(uid:string,baseline:Workspace,draft:TaskDraft,id:string|null){
   await owner(uid)
@@ -397,4 +398,26 @@ export async function exportClassicWorkspace(uid:string){
  await owner(uid)
  if(head.config_revision!==head2?.config_revision||state2.revision!==execution.revision||canonicalConfig(game)!==canonicalConfig(game2))throw new Error('导出期间数据发生变化，请重试')
  return {format:'taskring-orbit-classic-workspace-v1',exported_at:new Date().toISOString(),business_date:businessDate(),config_revision:head.config_revision,state_revision:execution.revision,configuration:head.configuration,execution:{version:4,state_meta:execution.state_meta,states:execution.states||Object.fromEntries(Object.entries(execution.state_meta).map(([k,v])=>[k,v.value])),time_logs:execution.time_logs,time_logs_deleted:execution.time_logs_deleted},game_configuration:game}
+}
+
+export async function createGamePolicy(uid:string,baseline:GameConfig,draft:NewGame){
+ const current=await loadGameConfig(uid)
+ if(canonicalConfig(current.policies)!==canonicalConfig(baseline.policies))throw new Error('游戏策略已改变，请刷新')
+ const change=newPolicyChange(current.policies,draft,businessDate())
+ const workspace=await rpc<Workspace>('get_taskring_workspace_head')
+ await owner(uid)
+ await rpc('save_taskring_workspace_config_compact',{p_expected_revision:workspace.config_revision,p_configuration:workspace.configuration,p_routine_revision:null,p_routine_changes:[],p_policy_changes:[change],p_ops_changes:[]})
+ const result=await loadGameConfig(uid),saved=result.policies.find(p=>p.game_key===change.game_key)
+ if(!saved||Object.entries(change.next).some(([k,v])=>saved[k as keyof GamePolicy]!==v))throw new Error('新增游戏回读未确认，请刷新核对')
+ return result
+}
+export async function createGameRoutine(uid:string,baseline:GameConfig,game:string,board:'daily'|'weekly',key:string,edit:RoutineEdit){
+ const current=await loadGameConfig(uid)
+ if(current.routines.revision!==baseline.routines.revision||canonicalConfig(current.policies)!==canonicalConfig(baseline.policies))throw new Error('游戏配置已改变，请刷新')
+ const change=newRoutineChange(current,game,board,key,edit)
+ await owner(uid)
+ await rpc('save_game_routine_catalog',{expected_revision:current.routines.revision,changes:[change]})
+ const result=await loadGameConfig(uid),saved=result.routines.rows.find(r=>r.game_key===game&&r.board===board&&r.task_key===key)
+ if(!saved||!routineEqual(saved,change))throw new Error('新增常规任务回读未确认，请刷新核对')
+ return result
 }
