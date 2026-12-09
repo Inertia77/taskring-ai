@@ -44,3 +44,32 @@ export function opsReadback(saved:OpsRow,expected:OpsRow){
  const times=[...timeKeys,'last_verified_at'] as const
  return ['task_key','id','game','server','task_name','task_type','period','user_action','archived_at','verification','lifecycle_status','open_date','deadline_date','source_url','notes','last_verified_date'].every(k=>saved[k]===expected[k])&&times.every(k=>saved[k]===expected[k]||!!saved[k]&&!!expected[k]&&Date.parse(saved[k]!)===Date.parse(expected[k]!))
 }
+
+export type NewOpsIdentity={gameKey:string;server:'CN'|'GLOBAL';title:string;period:string;taskType:'LIMITED_TIME'|'RECURRING'}
+export const emptyOpsDraft:OpsDraft={open_date:'',deadline_date:'',open_at:'',deadline_at:'',gameplay_end_at:'',claim_end_at:'',source_url:'',notes:'',verification:'TO_VERIFY'}
+export const opsGameCode=(key:string)=>key==='endfield'?'ENF':key.toUpperCase()
+export function expectedOpsServer(key:string):'CN'|'GLOBAL'|undefined{
+ if(['zzz','wuwa','hsr'].includes(key))return 'GLOBAL'
+ if(['nte','onmyoji','endfield','azur_promilia','ananta','honkai_nexus_anima','huan','silver_palace','xuhuan'].includes(key))return 'CN'
+ return undefined
+}
+const normalized=(s:string|null|undefined)=>(s||'').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase()
+export function isDuplicateOps(row:Pick<OpsRow,'game'|'server'|'task_name'|'period'>,identity:NewOpsIdentity){
+ return row.game===opsGameCode(identity.gameKey)&&row.server===identity.server&&normalized(row.task_name)===normalized(identity.title)&&normalized(row.period)===normalized(identity.period)
+}
+export function newOpsChange(config:import('./gameConfigModel').GameConfig,identity:NewOpsIdentity,draft:OpsDraft,taskKey:string,now:number,attested:boolean){
+ const game=config.policies.find(p=>p.game_key===identity.gameKey)
+ const code=opsGameCode(identity.gameKey),fixed=expectedOpsServer(identity.gameKey),title=identity.title.trim(),period=identity.period.trim()
+ if(!game||game.game_kind!=='live_service'||game.play_tier===5||!/^([A-Z][A-Z0-9_]{0,79})$/.test(code))throw new Error('请选择非休眠的持续运营游戏')
+ if(!['CN','GLOBAL'].includes(identity.server)||fixed&&identity.server!==fixed)throw new Error('区服不符合游戏维护规则')
+ if(!title||title.length>180||!period||period.length>120||!['LIMITED_TIME','RECURRING'].includes(identity.taskType))throw new Error('请填写活动名称、期次与类型')
+ if(config.operations.filter(opsRow).some(r=>isDuplicateOps(r,identity)))throw new Error('已存在相同游戏、区服、名称及期次的活动')
+ const seed:OpsRow={id:'pending',task_key:taskKey,game:code,server:identity.server,task_name:title,period,task_type:identity.taskType,user_action:'NONE',archived_at:null,lifecycle_status:'TO_VERIFY',verification:'TO_VERIFY',open_date:null,deadline_date:null,open_at:null,deadline_at:null,claim_end_at:null,gameplay_end_at:null,source_url:null,notes:null,last_verified_at:null,last_verified_date:null}
+ const changed=canonicalConfig(draft)!==canonicalConfig(emptyOpsDraft)
+ const row=changed?opsChange(seed,draft,now,attested).next:seed
+ const timing=resolveOpsTiming(row,now)
+ if(timing.state==='expired')throw new Error('已过期活动不通过此入口新增')
+ const lifecycle_status=row.verification==='CONFIRMED'?(timing.state==='upcoming'?'UPCOMING':'ACTIVE'):'TO_VERIFY'
+ const next={...row,lifecycle_status,source_level:'MANUAL',priority:'NORMAL'}
+ return {op:'upsert',task_key:taskKey,expected:null,next}
+}
