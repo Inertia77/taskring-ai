@@ -436,3 +436,23 @@ export async function saveGameOpsDates(uid:string,baseline:OpsRow,draft:OpsDraft
  if(!opsRow(saved)||!opsReadback(saved,change.next))throw new Error('活动保存回读未确认，请刷新核对；不要重复提交')
  return result
 }
+
+export type ConfigVersion={revision:number;saved_at:string}
+export type ConfigSnapshot=ConfigVersion&{configuration:Config}
+export async function readConfigVersions(uid:string,offset=0){
+ await owner(uid)
+ if(!Number.isSafeInteger(offset)||offset<0)throw new Error('无效历史分页')
+ const {data,error}=await client().from('taskring_workspace_config_history').select('revision,saved_at').eq('user_id',uid).order('revision',{ascending:false}).range(offset,offset+49)
+ if(error)throw error
+ await owner(uid)
+ return (data||[]) as ConfigVersion[]
+}
+export async function readConfigSnapshot(uid:string,revision:number){
+ await owner(uid)
+ if(!Number.isSafeInteger(revision)||revision<0)throw new Error('无效配置版本')
+ const {data,error}=await client().from('taskring_workspace_config_history').select('revision,saved_at,configuration').eq('user_id',uid).eq('revision',revision).single()
+ if(error)throw error
+ if(!data||data.revision!==revision||!data.configuration||typeof data.configuration!=='object'||Array.isArray(data.configuration))throw new Error('历史版本数据不完整')
+ await owner(uid)
+ return data as ConfigSnapshot
+}
