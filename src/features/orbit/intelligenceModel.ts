@@ -1,3 +1,4 @@
+import {domainLabel} from './domainLabel'
 import type {Domain,OrbitData} from './orbitData'
 import {countingUnits} from './dailyBundleModel'
 import {inDashboard,phaseProgress} from './dashboardPhaseModel'
@@ -9,7 +10,7 @@ export function intelligence(data:OrbitData,now:number){
  const rows=countingUnits(data.actions.filter(a=>inDashboard(a)&&!a.optional&&a.period!=='limited'))
  const daily=rows.filter(a=>a.required&&(a.period==='daily'||a.period==='sequence'))
  const pending=daily.filter(a=>!a.done)
- const focus:Focus[]=[...domains.map(d=>({key:d.key,label:d.key,color:d.color,count:pending.filter(a=>a.domain===d.key).length,domain:d.key})),...tiers.map(t=>({key:String(t.tier),label:t.label,color:t.color,count:pending.filter(a=>a.domain==='游戏'&&a.tier===t.tier).length,domain:'游戏' as const,tier:t.tier}))].filter(x=>x.count>0).sort((a,b)=>b.count-a.count)
+ const focus:Focus[]=[...domains.map(d=>({key:d.key,label:domainLabel(d.key),color:d.color,count:pending.filter(a=>a.domain===d.key).length,domain:d.key})),...tiers.map(t=>({key:String(t.tier),label:t.label,color:t.color,count:pending.filter(a=>a.domain==='游戏'&&a.tier===t.tier).length,domain:'游戏' as const,tier:t.tier}))].filter(x=>x.count>0).sort((a,b)=>b.count-a.count)
  const fronts=(game:boolean)=>{
   const scope=rows.filter(a=>(a.domain==='游戏')===game)
   const stats=phaseProgress(scope,false,now)
