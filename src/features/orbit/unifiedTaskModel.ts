@@ -1,3 +1,4 @@
+import {domainLabel} from './domainLabel'
 import type {Action,OrbitData} from './orbitData'
 import type {StrategySummary} from './strategyModel'
 import {inDashboard} from './dashboardPhaseModel'
@@ -16,7 +17,7 @@ export function unifiedTasks(data:OrbitData|undefined,summary:StrategySummary|un
   const source:TaskSource=a.aiCollab?'ai':a.period==='sequence'?'study':a.period==='limited'?'event':a.domain==='游戏'?'game':'personal'
   const waiting=a.disabled||a.period==='limited'&&!actionableLimited(a,now)
   const state:TaskState=a.done?'done':a.skipped?'skipped':waiting?'waiting':'pending'
-  const name=data?.games.find(g=>g.game_key===a.game)?.game_name||a.domain
+  const name=data?.games.find(g=>g.game_key===a.game)?.game_name||domainLabel(a.domain)
   const cycle=a.period==='weekly'?'周常':a.period==='limited'?'活动':a.period==='sequence'?'今日学习':'日常'
   rows.push({key:'orbit:'+a.id,title:a.title,source,state,context:name+' · '+cycle,deadline:source==='event'?a.deadlineMs:undefined,obligation:source==='ai'||source==='event'?'independent':a.optional?'optional':'required',action:a})
  }
