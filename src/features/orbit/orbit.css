@@ -724,8 +724,6 @@
 
 .or-app .or-resource-tile{display:flex;align-items:center;min-width:0;height:var(--or-card-height);border:1px solid #466079;border-radius:5px;background:#22374c}
 .or-app .or-resource-tile>.or-resource-item{flex:1;min-width:0;border:0;background:transparent;height:100%;min-height:0;justify-content:space-between}
-.or-app .or-resource-tile>.or-resource-detail{flex:0 0 44px;width:44px;min-height:44px;padding:0;border:0;background:transparent;color:#a9c6e1;font-size:18px;box-shadow:none}
-.or-app .or-resource-tile>.or-resource-detail:hover{background:#2d465e}
 .or-app .or-task-wrap[data-limited=true] .or-task-meta>.or-priority-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* Management cards have their own common scale: metadata and edit controls remain visible. */
@@ -947,5 +945,6 @@
 }
 
 /* Always-available compact resource management menu; never changes tile height. */
-.or-app .or-resource-tile>.or-resource-detail{flex:0 0 32px;width:32px;min-width:32px;height:44px;min-height:44px;font-size:16px;align-self:center}
-@media(min-width:850px){.or-app .or-resource-tile>.or-resource-detail{flex-basis:26px;width:26px;min-width:26px;height:32px;min-height:32px}}
+
+/* Resource library is a read-only launcher; editing and moving live in ConfigWorkbench. */
+.or-app .or-resource-tile>.or-resource-item{width:100%;box-sizing:border-box;padding-inline:8px;gap:6px;border-radius:inherit}.or-app .or-resource-tile:focus-within{outline:2px solid #d7b57a;outline-offset:1px}.or-app .or-resource-tile>.or-resource-item:hover{background:#2d465e}.or-resource-label{flex:1;min-width:0}

@@ -790,9 +790,11 @@ try{
   const layout=await library.locator('.or-resource-items').first().evaluate(el=>({columns:getComputedStyle(el).gridTemplateColumns.split(' ').length,heights:[...el.children].map(child=>child.getBoundingClientRect().height)}))
   assert.equal(layout.columns,width<360?1:2)
   assert.ok(layout.heights.every(h=>Math.abs(h-66)<=1),name+' inconsistent resource card heights')
-  assert.equal(await library.locator('.or-resource-detail').count(),await library.locator('.or-resource-tile').count(),name+' every resource must have a compact management menu')
-  const resourceDetails=library.locator('.or-resource-detail').first()
-  if(await resourceDetails.count()){await resourceDetails.click();const d=page.getByRole('dialog',{name:/资料详情/});assert.ok(await d.isVisible());await d.getByRole('button',{name:'关闭'}).click()}
+  assert.equal(await library.locator('.or-resource-detail').count(),0,name+' resource launcher must not duplicate management menus')
+  const tileWidths=await library.locator('.or-resource-tile').evaluateAll(nodes=>nodes.map(n=>({tile:n.clientWidth,link:n.querySelector('.or-resource-item').getBoundingClientRect().width})))
+  assert.ok(tileWidths.every(x=>Math.abs(x.tile-x.link)<=2),name+' launcher does not use full tile width')
+  const resourceDetails=library.locator('.or-resource-static').first()
+  if(await resourceDetails.count()){await resourceDetails.click();const d=page.getByRole('dialog',{name:/资料详情/});assert.ok(await d.isVisible());assert.equal(await d.getByRole('button',{name:'移动至其他分组'}).count(),0);await d.getByRole('button',{name:'关闭'}).click()}
   await checkLayout()
   await checkLayout()
   await page.screenshot({path:'orbit-browser-results/'+name+'-resources.png'})
