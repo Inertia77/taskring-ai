@@ -3,7 +3,7 @@ import {useQuery,useQueryClient} from '@tanstack/react-query'
 import {readHonors,claimHonor,honorTitles,isHonorCode,type HonorCode} from './honorRepository'
 import {DailyRingArt} from './DailyRingMoment'
 import {RankMomentArt} from './RankMoment'
-import {bonusRank,quietMoment} from './rankMomentModel'
+import {bonusRank} from './rankMomentModel'
 import {businessDate} from './orbitData'
 const ranks=['A','A+','S','S+'] as const
 export function HonorShelf({uid,demo,online}:{uid:string;demo:boolean;online:boolean}){
@@ -13,7 +13,7 @@ export function HonorShelf({uid,demo,online}:{uid:string;demo:boolean;online:boo
  const rows=q.data||[],hidden=rows.filter(r=>r.scope_key==='lifetime')
  const review=async(code:HonorCode,scope:string)=>{
   if(busy)return;setBusy(true)
-  try{if(online&&!quietMoment(Date.now())){await claimHonor(uid,code,scope);void qc.invalidateQueries({queryKey:['orbit-honors',uid]})}}catch{/* replay is independent of automatic claim */}finally{setBusy(false);setReplay(code)}
+  try{if(online){await claimHonor(uid,code,scope);void qc.invalidateQueries({queryKey:['orbit-honors',uid]})}}catch{/* replay is independent of automatic claim */}finally{setBusy(false);setReplay(code)}
  }
  const b=replay&&ranks.some(r=>r===replay)?bonusRank(replay as typeof ranks[number]):null
  return <section className="or-panel or-chronicle-detail" aria-label="云端荣誉"><h2>荣誉星图</h2><p>曾经达成的荣誉独立于最终日评级。每日等级只授予一次，隐藏荣誉仅授予一次。回顾不增加统计。</p>
