@@ -1,3 +1,4 @@
+import {meter} from './telemetryMeter'
 import {domainLabel} from './domainLabel'
 import {useEffect,useRef,useState,type CSSProperties,type ReactNode} from 'react'
 import type {Action,Domain,OrbitData} from './orbitData'
@@ -18,8 +19,7 @@ type Phase='required'|'free'
 type Props={aiOnly?:boolean;radar?:ReactNode;data:OrbitData;now:number;onToday:(domain:Domain|'全部',period?:PersonalPeriod,optionalOnly?:boolean)=>void;onPhaseGame:(phase:Phase|'limited',period:DeckPeriod,tier?:number,game?:string)=>void;onGame:(tier:number,period:DeckPeriod)=>void;canAiAct?:(a:Action)=>boolean;onAiToggle?:(a:Action,value:boolean,element:HTMLInputElement)=>void}
 const domains=['生活','成长','事务'] as const
 const shortNames:Record<string,string>={hsr:'崩铁',endfield:'终末地',azur_promilia:'蓝色星原'}
-type Count={done:number;total:number}
-const meter=(label:string,x:Count,onClick:()=>void)=><button className="or-telemetry-meter" aria-label={label} onClick={onClick} data-clear={x.total>0&&x.done===x.total||undefined} data-empty={!x.total||undefined}><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" strokeOpacity=".13" strokeWidth="1.8"/><circle cx="20" cy="20" r="19.3" fill="none" stroke="currentColor" strokeOpacity=".16" strokeDasharray="1 4" strokeWidth=".65"/>{x.total>0&&x.done>0&&<circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" strokeWidth="2" pathLength="100" strokeDasharray={100*x.done/x.total+' 100'} transform="rotate(-90 20 20)" strokeLinecap="round"/>}</svg><b>{progress(x)}</b></button>
+
 const sigils:Record<string,string>={zzz:'ZZZ',wuwa:'WW',onmyoji:'ONM',hsr:'HSR',nte:'NTE',endfield:'EF',azur_promilia:'AP'}
 function AiActionIcon({kind}:{kind:'copy'|'chat'|'archive'|'link'}){return <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{kind==='copy'?<><rect x="8" y="7" width="12" height="14" rx="2"/><path d="M16 3H6a2 2 0 0 0-2 2v12"/></>:kind==='chat'?<path d="M20 11a8 8 0 0 1-8 8H5l1.4-4A8 8 0 1 1 20 11ZM8 11h.1M12 11h.1M16 11h.1"/>:kind==='archive'?<><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/></>:<path d="M14 4h6v6M20 4l-9 9M10 4H5v15h15v-5"/>}</svg>}
 function AiPromptCopy({prompt}:{prompt:string}){
