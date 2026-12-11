@@ -33,7 +33,7 @@ function task(overrides: Partial<Task> = {}): Task {
 function project(overrides: Partial<Project> = {}): Project {
   return {
     id: 'project-1', user_id: 'user-a', goal_id: null, title: 'Launch project', status: 'active', priority_hint: null,
-    target_date: null, notes: null, created_at: '2026-08-28T00:00:00.000Z', updated_at: '2026-08-28T00:00:00.000Z',
+    venture_stage: null, target_date: null, notes: null, created_at: '2026-08-28T00:00:00.000Z', updated_at: '2026-08-28T00:00:00.000Z',
     ...overrides,
   }
 }

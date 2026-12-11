@@ -1,4 +1,4 @@
-import {domainLabel} from './domainLabel'
+import {domainLabel,dialDomainLabel} from './domainLabel'
 import {useEffect,useId,useState} from 'react'
 import type {Domain,OrbitData} from './orbitData'
 import {dialProgress,dialArc,dialPoint,fraction,sectorFraction} from './starDialModel'
@@ -9,6 +9,7 @@ type Props={data:OrbitData;compact:boolean;uid:string;demo:boolean;pending:numbe
 export function StarDial({data,compact,uid,demo,pending,urgent,onToday,onGame,onTime,onDeadline}:Props){
  const id=useId().replace(/:/g,'')
  const {core,domains,tiers,complete}=dialProgress(data)
+ const visibleDomains=domains.filter(d=>d.key!=='事务'||data.actions.some(a=>a.domain==='事务'&&!a.aiCollab))
  const pct=complete?100:Math.floor(fraction(core.done,core.total)*100)
  const {rank,starlight}=ascensionProgress(data),rankColor=rankInfo[rank].color
  const [timer,setTimer]=useState<'running'|'draft'|'idle'>('idle')
@@ -42,7 +43,7 @@ export function StarDial({data,compact,uid,demo,pending,urgent,onToday,onGame,on
     <path d={dialArc(90,start,80)} stroke="transparent" strokeWidth="23" fill="none"/>
     <text className="or-hud-tier-label" x={p.x} y={p.y+2.8} transform={'rotate('+labelAngle+' '+p.x+' '+p.y+')'} textAnchor="middle" fill={t.color} fontSize="8.4" fontWeight="750">{tierLabels[t.key]}</text>
    </g>})}
-   {domains.map((d,i)=>{const start=i*120-55,p=dialPoint(65,start+54);return <g key={d.key} className="or-hud-sector" onClick={()=>onToday(d.key)}><title>{domainLabel(d.key)} · {d.done}/{d.total}</title>{sector(64,start,108,d.color,sectorFraction(d.done,d.total))}<path d={dialArc(64,start,108)} stroke="transparent" fill="none" strokeWidth="22"/><rect x={p.x-16} y={p.y-8} width="32" height="16" rx="5" fill="#0d1a2b" stroke={d.color} strokeOpacity=".6"/><text x={p.x} y={p.y+3.7} fill={d.color} fontSize="10" fontWeight="700" textAnchor="middle">{domainLabel(d.key)}</text></g>})}
+   {visibleDomains.map((d,i)=>{const step=360/visibleDomains.length,span=step-12,start=i*step-span/2-1,p=dialPoint(65,start+span/2);return <g key={d.key} className="or-hud-sector" onClick={()=>onToday(d.key)}><title>{domainLabel(d.key)} · {d.done}/{d.total}</title>{sector(64,start,span,d.color,sectorFraction(d.done,d.total))}<path d={dialArc(64,start,span)} stroke="transparent" fill="none" strokeWidth="22"/><rect x={p.x-16} y={p.y-8} width="32" height="16" rx="5" fill="#0d1a2b" stroke={d.color} strokeOpacity=".6"/><text x={p.x} y={p.y+3.7} fill={d.color} fontSize="10" fontWeight="700" textAnchor="middle">{dialDomainLabel(d.key)}</text></g>})}
    <g className="or-hud-sector" onClick={()=>onToday('全部')}><title>查看今日行动</title>
     <circle cx="120" cy="120" r="46" fill={'url(#'+id+'core)'} stroke="#668098" strokeWidth=".7"/>
     <circle cx="120" cy="120" r="42" fill="none" stroke="#526073" strokeWidth="1"/>

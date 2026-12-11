@@ -18,6 +18,7 @@ function project(overrides: Partial<Project> = {}): Project {
     id: 'project-1',
     user_id: 'user-a',
     goal_id: null,
+    venture_stage: null,
     title: 'Launch project',
     status: 'active',
     priority_hint: 'high',

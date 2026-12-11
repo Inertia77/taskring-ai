@@ -1,4 +1,4 @@
-export const orbitPages=['orbit','today','plan','personal','domains','games','resources','time','manage','projects','config','todayPlan','chronicle','history','settings','gameConfig','create','newTask','newProject','control','aiConfig','studyConfig','strategy','governance'] as const
+export const orbitPages=['orbit','today','plan','personal','economy','domains','games','resources','time','manage','projects','config','todayPlan','chronicle','history','settings','gameConfig','create','newTask','newProject','control','aiConfig','studyConfig','strategy','governance'] as const
 export type OrbitPage=typeof orbitPages[number]
 export function parseOrbitPage(hash:string):OrbitPage{
  const value=hash.startsWith('#orbit/')?hash.slice(7):''

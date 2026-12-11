@@ -11,7 +11,7 @@ describe('ORBIT preview',()=>{
   fireEvent.click(screen.getByRole('button',{name:/查看今日行动/}))
   fireEvent.click(screen.getByRole('checkbox',{name:/处理重要事务/}))
   expect(screen.queryByRole('checkbox',{name:/处理重要事务/})).toBeNull()
-  fireEvent.click(screen.getByRole('button',{name:'作战'}))
+  fireEvent.click(screen.getByRole('button',{name:'游戏'}))
   fireEvent.click(screen.getByRole('button',{name:'撤销'}))
   fireEvent.click(screen.getByRole('button',{name:'星环'}))
   fireEvent.click(screen.getByRole('button',{name:/查看今日行动/}))
@@ -20,7 +20,7 @@ describe('ORBIT preview',()=>{
  it('selects a game directly with stable five-item navigation',()=>{
   window.scrollTo=vi.fn()
   render(<QueryClientProvider client={new QueryClient()}><OrbitApp demo/></QueryClientProvider>)
-  fireEvent.click(screen.getByRole('button',{name:'作战'}))
+  fireEvent.click(screen.getByRole('button',{name:'游戏'}))
   fireEvent.click(screen.getByRole('button',{name:'选择 绝区零'}))
   expect(screen.getAllByRole('checkbox',{name:/必要日常/})).toHaveLength(1)
   fireEvent.click(screen.getByRole('button',{name:'全部'}))

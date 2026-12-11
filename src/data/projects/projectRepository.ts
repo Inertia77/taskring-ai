@@ -32,6 +32,7 @@ export function createProjectRepository(client: SupabaseClient<Database>, userId
           priority_hint: input.priorityHint,
           target_date: input.targetDate,
           notes: input.notes,
+          ...(input.ventureStage!==undefined?{venture_stage:input.ventureStage}:{}),
         })
         .select('*')
         .single()
