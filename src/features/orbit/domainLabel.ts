@@ -1,3 +1,4 @@
 import type {Domain} from './orbitData'
-/** Display-only alias; retain stable domain keys and completion history. */
-export const domainLabel=(domain:Domain|'全部')=>domain==='成长'?'学习':domain
+/** Stable legacy storage keys are deliberately not renamed. */
+export const domainLabel=(domain:Domain|'全部')=>domain==='成长'?'双轨学习':domain==='生活'?'生命维护':domain==='事务'?'兼容行动':domain==='游戏'?'游戏星域':domain
+export const dialDomainLabel=(domain:Domain)=>domain==='成长'?'学习':domain==='生活'?'健康':domain==='事务'?'兼容':domainLabel(domain)

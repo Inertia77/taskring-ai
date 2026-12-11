@@ -16,7 +16,7 @@ export function dashboardTiers(data:OrbitData,now?:number){
 const progress=(r:{done:number;total:number})=>r.total?r.done+'/'+r.total:'—'
 type Phase='required'|'free'
 type Props={radar?:ReactNode;data:OrbitData;now:number;onToday:(domain:Domain|'全部',period?:PersonalPeriod,optionalOnly?:boolean)=>void;onPhaseGame:(phase:Phase|'limited',period:DeckPeriod,tier?:number,game?:string)=>void;onGame:(tier:number,period:DeckPeriod)=>void;canAiAct?:(a:Action)=>boolean;onAiToggle?:(a:Action,value:boolean,element:HTMLInputElement)=>void}
-const domains=['事务','成长','生活'] as const
+const domains=['生活','成长','事务'] as const
 const shortNames:Record<string,string>={hsr:'崩铁',endfield:'终末地',azur_promilia:'蓝色星原'}
 type Count={done:number;total:number}
 const meter=(label:string,x:Count,onClick:()=>void)=><button className="or-telemetry-meter" aria-label={label} onClick={onClick} data-clear={x.total>0&&x.done===x.total||undefined} data-empty={!x.total||undefined}><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" strokeOpacity=".13" strokeWidth="1.8"/><circle cx="20" cy="20" r="19.3" fill="none" stroke="currentColor" strokeOpacity=".16" strokeDasharray="1 4" strokeWidth=".65"/>{x.total>0&&x.done>0&&<circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" strokeWidth="2" pathLength="100" strokeDasharray={100*x.done/x.total+' 100'} transform="rotate(-90 20 20)" strokeLinecap="round"/>}</svg><b>{progress(x)}</b></button>
@@ -52,10 +52,10 @@ export function Dashboard({radar,data,now,onToday,onPhaseGame,onGame,canAiAct,on
  <header className="or-telemetry-heading"><span className="or-telemetry-index">Ⅰ</span><div><small>PRIMARY ORBIT</small><h2>主轨行动</h2></div><span className="or-telemetry-status or-required-summary" title="日常 / 周常独立">今日必做 <b>{progress(required.daily)}</b></span></header>
  <div className="or-telemetry-wings">
  <div className="or-telemetry-wing or-telemetry-personal" aria-label="个人日常周常统计">
- <div className="or-telemetry-track-head"><button aria-label="查看今日行动" onClick={()=>onToday('全部','daily')}>个人行动 ›</button><span>日常</span><span>周常</span></div>
- {domains.map(domain=>{const x=phaseProgress(personal.filter(a=>a.domain===domain),false,now);return <div className="or-telemetry-track" data-domain={domain} key={domain}><button className="or-telemetry-label" onClick={()=>onToday(domain,'daily')}>{domainLabel(domain)}</button>{meter(domainLabel(domain)+' 日常',x.daily,()=>onToday(domain,'daily'))}{meter(domainLabel(domain)+' 周常',x.weekly,()=>onToday(domain,'weekly'))}</div>})}
+ <div className="or-telemetry-track-head"><button aria-label="查看今日行动" onClick={()=>onToday('全部','daily')}>个人与学习 ›</button><span>日常</span><span>周常</span></div>
+ {domains.filter(domain=>domain!=='事务'||personal.some(a=>a.domain===domain)).map(domain=>{const x=phaseProgress(personal.filter(a=>a.domain===domain),false,now);return <div className="or-telemetry-track" data-domain={domain} key={domain}><button className="or-telemetry-label" onClick={()=>onToday(domain,'daily')}>{domainLabel(domain)}</button>{meter(domainLabel(domain)+' 日常',x.daily,()=>onToday(domain,'daily'))}{meter(domainLabel(domain)+' 周常',x.weekly,()=>onToday(domain,'weekly'))}</div>})}
  </div>
- <div className="or-command-game-table or-telemetry-wing" aria-label="游戏分级统计"><div className="or-command-table-head or-telemetry-track-head"><span>游戏作战</span><span>日常</span><span>周常</span></div>
+ <div className="or-command-game-table or-telemetry-wing" aria-label="游戏分级统计"><div className="or-command-table-head or-telemetry-track-head"><span>游戏星域</span><span>日常</span><span>周常</span></div>
  {[1,2,3].map(t=>{const x=phaseProgress(group(t),false,now);if(t===3&&!x.daily.total&&!x.weekly.total)return null;const go=(period:DeckPeriod)=>t===3?onPhaseGame('required',period,t):onGame(t,period);return <div className="or-command-tier or-telemetry-track" data-tier={t} key={t}><button className="or-command-tier-title or-telemetry-label" onClick={()=>go('daily')} title={tierFullLabel(t)+' · '+tierDescriptions[t]} aria-label={tierLabels[t]+' 全部游戏'}><strong>{t===3?'γ 专项':tierLabels[t]}</strong><small>{t===3?'指定任务':data.games.filter(g=>g.play_tier===t).length+' 款'}</small></button>{meter(tierLabels[t]+(t===1?' 核心日常':t===2?' 次要日常':' 必要日常'),x.daily,()=>go('daily'))}{meter(tierLabels[t]+' 周常',x.weekly,()=>go('weekly'))}</div>})}
  </div></div>
  <button className="or-telemetry-fleet-link" onClick={()=>openFleet('required')}><span aria-hidden="true">✧</span><span>按游戏查看必要进度</span><small>游戏星图 ›</small></button>
