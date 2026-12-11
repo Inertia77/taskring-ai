@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
 import type {OrbitRank} from './ascensionModel'
+import {claimHonor} from './honorRepository'
 import {bonusRank,rankMomentKey,rankMomentSpec,quietMoment,type BonusRank} from './rankMomentModel'
 export function RankMomentArt({rank}:{rank:BonusRank}){
  const m=rankMomentSpec[rank]
@@ -19,15 +20,13 @@ export function RankMoment({uid,date,rank,eligible}:{uid:string;date:string;rank
  const [active,setActive]=useState<{key:string;rank:BonusRank}|null>(null)
  useEffect(()=>{
   if(!eligible||!stage||!uid||!date||!key||played.current.has(key)||quietMoment(Date.now()))return
-  try{if(localStorage.getItem(key)==='1')return}catch{/* memory guard */}
-  // Let the original four-second A celebration finish first; no change to that component.
-  const timer=window.setTimeout(()=>{
+  let alive=true
+  const timer=window.setTimeout(()=>{void (async()=>{
    if(quietMoment(Date.now()))return
-   played.current.add(key)
-   try{localStorage.setItem(key,'1')}catch{/* memory guard */}
-   setActive({key,rank:stage})
-  },4200)
-  return()=>window.clearTimeout(timer)
+   let local=false;try{local=localStorage.getItem(key)==='1'}catch{/* cloud guard */}
+   try{const won=await claimHonor(uid,stage,date);if(!alive)return;played.current.add(key);if(!won||local||quietMoment(Date.now()))return;try{localStorage.setItem(key,'1')}catch{/* cloud guard */}setActive({key,rank:stage})}catch{/* retry after confirmed observation */}
+  })()},4200)
+  return()=>{alive=false;window.clearTimeout(timer)}
  },[eligible,stage,uid,date,key])
  useEffect(()=>{if(!active)return;const timer=window.setTimeout(()=>setActive(null),rankMomentSpec[active.rank].duration);return()=>window.clearTimeout(timer)},[active])
  if(!eligible||!active||active.key!==key)return null

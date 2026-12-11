@@ -114,11 +114,20 @@ jobs:
           set -euo pipefail
           migration_files="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -print)"
           test -n "$migration_files"
-          forbidden='auth\.role\(|user_metadata|SECURITY[[:space:]]+DEFINER|USING[[:space:]]*\([[:space:]]*true[[:space:]]*\)'
+          forbidden='auth\.role\(|user_metadata|USING[[:space:]]*\([[:space:]]*true[[:space:]]*\)'
           if grep -Ein -- "$forbidden" $migration_files; then
             echo "Unsafe Auth/RLS shortcut found."
             exit 1
           fi
+          # Only these exact reviewed migration blobs may contain the private, non-callable award trigger.
+          # Owner/date check and private schema permissions are also verified by pgTAP.
+          while IFS= read -r file; do
+            case "$file:$(git hash-object "$file")" in
+              "supabase/migrations/20261211051604_orbit_honors.sql:b9a3e12800664581b236f1c5a511cf93630ed5ac") ;;
+              "supabase/migrations/20261211052127_orbit_honors_owner_guard.sql:192d16a3e59b900a8325d356e5dc74487d85a898") ;;
+              *) echo "Unexpected elevated function in $file"; exit 1 ;;
+            esac
+          done < <(grep -Eil -- 'SECURITY[[:space:]]+DEFINER' $migration_files || true)
           if git grep -n -E 'console\.(log|error|warn).*\b(access_token|refresh_token|password|session)\b' -- src; then
             echo "Sensitive Auth logging pattern found in frontend source."
             exit 1

@@ -1,0 +1,33 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path=public,extensions;
+select plan(14);
+select ok((select relrowsecurity from pg_class where oid='public.taskring_orbit_honors'::regclass),'honors owner RLS');
+select ok(not has_table_privilege('authenticated','public.taskring_orbit_honors','INSERT'),'cannot self-award direct insert');
+select ok(not has_column_privilege('authenticated','public.taskring_orbit_honors','code','UPDATE'),'honor identity immutable');
+select ok(has_column_privilege('authenticated','public.taskring_orbit_honors','played_at','UPDATE'),'claim column permitted');
+select set_config('honor.a',gen_random_uuid()::text,true);
+select set_config('honor.b',gen_random_uuid()::text,true);
+insert into auth.users(id,email) values(current_setting('honor.a')::uuid,'honor-a@example.invalid'),(current_setting('honor.b')::uuid,'honor-b@example.invalid');
+insert into public.taskring_orbit_day_snapshots(user_id,business_date,config_revision,state_revision,observed_at,snapshot)
+select current_setting('honor.a')::uuid,((now() at time zone 'Asia/Tokyo')-interval '4 hours')::date-n,1,1,now()-make_interval(days=>n),
+'{"version":1,"rank":"voyaging","primary":{"done":1,"total":2},"free":{"done":0,"total":0},"starlight":0,"domains":[{"label":"生命维护","primary":{"done":1,"total":1}},{"label":"双轨学习","primary":{"done":1,"total":1}}]}'::jsonb from generate_series(1,2) n;
+select set_config('request.jwt.claim.sub',current_setting('honor.a'),true);
+set local role authenticated;
+insert into public.taskring_orbit_day_snapshots values(auth.uid(),((now() at time zone 'Asia/Tokyo')-interval '4 hours')::date,1,1,now(),'{"version":1,"rank":"S+","primary":{"done":1,"total":1},"free":{"done":1,"total":1},"starlight":1,"domains":[{"label":"生命维护","primary":{"done":1,"total":1}},{"label":"双轨学习","primary":{"done":1,"total":1}}]}');
+select is((select count(*)::bigint from public.taskring_orbit_honors where scope_key<>'lifetime'),2::bigint,'A and observed bonus granted');
+update public.taskring_orbit_day_snapshots set state_revision=2,snapshot='{"version":1,"rank":"voyaging","primary":{"done":0,"total":1},"free":{"done":1,"total":1},"starlight":1,"domains":[{"label":"生命维护","primary":{"done":1,"total":1}},{"label":"双轨学习","primary":{"done":1,"total":1}}]}' where user_id=auth.uid();
+update public.taskring_orbit_day_snapshots set state_revision=3,snapshot='{"version":1,"rank":"S+","primary":{"done":1,"total":1},"free":{"done":1,"total":1},"starlight":1,"domains":[{"label":"生命维护","primary":{"done":1,"total":1}},{"label":"双轨学习","primary":{"done":1,"total":1}}]}' where user_id=auth.uid();
+select is((select count(*)::bigint from public.taskring_orbit_honors where scope_key<>'lifetime'),2::bigint,'undo redo cannot farm honors');
+with claimed as (update public.taskring_orbit_honors set played_at=now() where code='S+' returning code) select is((select count(*)::bigint from claimed),1::bigint,'first playback claim wins');
+with claimed as (update public.taskring_orbit_honors set played_at=now() where code='S+' returning code) select is((select count(*)::bigint from claimed),0::bigint,'second playback claim cannot win');
+select is((select count(*)::bigint from public.taskring_orbit_honors where code='return'),1::bigint,'return honor granted from actual recorded prior day');
+select is((select count(*)::bigint from public.taskring_orbit_honors where code='vitality'),1::bigint,'health honor granted once from separate dates');
+select is((select count(*)::bigint from public.taskring_orbit_honors where code='academy'),1::bigint,'academy honor granted once from separate dates');
+select set_config('request.jwt.claim.sub',current_setting('honor.b'),true);
+select is((select count(*)::bigint from public.taskring_orbit_honors),0::bigint,'other account cannot read');
+with claimed as (update public.taskring_orbit_honors set played_at=now() where code='A' returning code) select is((select count(*)::bigint from claimed),0::bigint,'other account cannot claim');
+reset role;
+select ok(not has_schema_privilege('authenticated','orbit_internal','USAGE'),'private award functions inaccessible');
+select * from finish();
+rollback;

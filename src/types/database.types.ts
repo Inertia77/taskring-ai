@@ -510,6 +510,33 @@ export type Database = {
         }
         Relationships: []
       }
+      taskring_orbit_honors: {
+        Row: {
+          code: string
+          earned_at: string
+          earned_on: string
+          played_at: string | null
+          scope_key: string
+          user_id: string
+        }
+        Insert: {
+          code: string
+          earned_at?: string
+          earned_on: string
+          played_at?: string | null
+          scope_key: string
+          user_id: string
+        }
+        Update: {
+          code?: string
+          earned_at?: string
+          earned_on?: string
+          played_at?: string | null
+          scope_key?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       tasks: {
         Row: {
           checklist: Json
