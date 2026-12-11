@@ -7,7 +7,7 @@ export const dialTiers=[{key:1,label:tierSymbols[1],color:tierColors[1],fullLabe
 export function dialProgress(data:OrbitData){
  const required=data.actions.filter(a=>inDashboard(a)&&a.required&&!a.optional&&(a.period==='daily'||a.period==='sequence'))
  const core=executionStats(required)
- const domains=dialDomains.map(d=>({...d,...executionStats(required.filter(a=>a.domain===d.key as Domain))}))
+ const domains=dialDomains.filter(d=>d.key!=='事业'||data.actions.some(a=>a.domain==='事业')).map(d=>({...d,...executionStats(required.filter(a=>a.domain===d.key as Domain))}))
  const tiers=dialTiers.map(t=>{const rows=data.actions.filter(a=>a.domain==='游戏'&&a.tier===t.key),stats=gameProgress(rows);return {...t,...stats.daily,ready:stats.limited,blocked:stats.blockedLimited,urgent:stats.urgent.length}})
  return {core,domains,tiers,complete:core.total>0&&core.done===core.total}
 }

@@ -1,7 +1,6 @@
 import type {Action,TimeLog} from './orbitData'
-export const developmentStart='2026-12-14'
-export const exerciseDays=[1,2,3,5,6] as const
-export const ventureDays=[1,3,5,6] as const
+import {initialDevelopmentPolicy,policyForDate,type DevelopmentPolicy} from './developmentPolicy'
+export const developmentStart=initialDevelopmentPolicy.effectiveFrom
 export type VentureKind='creator'|'economy'
 const dateOf=(ms:number)=>new Date(ms+5*3600000).toISOString().slice(0,10)
 const weekday=(date:string)=>new Date(date+'T00:00:00Z').getUTCDay()
@@ -11,8 +10,8 @@ const exerciseTitles=['运动｜力量','运动｜有氧','运动｜活动度']
 type Kind='exercise'|VentureKind
 type Segment={start:number;end:number}
 function seconds(intervals:Segment[]){let total=0,end=-Infinity;for(const s of [...intervals].sort((a,b)=>a.start-b.start)){total+=Math.max(0,s.end-Math.max(end,s.start));end=Math.max(end,s.end)}return total/1000}
-export function developmentProgress(logs:TimeLog[],date:string,restDates:string[]=[]){
- const active=date>=developmentStart,week=weekStart(date)
+export function developmentProgress(logs:TimeLog[],date:string,restDates:string[]=[],policies?:DevelopmentPolicy[]){
+ const effective=policyForDate(date,policies),policy=effective??initialDevelopmentPolicy,active=!!effective,week=weekStart(date)
  const grouped=new Map<string,Record<Kind,Segment[]>>(),results=new Map<string,Set<VentureKind>>()
  for(const l of logs){
   if(l.status==='cancelled'||l.status==='deleted')continue
@@ -29,22 +28,22 @@ export function developmentProgress(logs:TimeLog[],date:string,restDates:string[
   if(kind!=='exercise'&&/^(创作|经济)成果｜.{4,}/.test(l.title.trim())){const r=results.get(day)||new Set<VentureKind>();r.add(kind);results.set(day,r)}
  }
  const daily=(day:string,kind:Kind)=>seconds(grouped.get(day)?.[kind]||[])
- const qualifies=(day:string,kind:VentureKind)=>daily(day,kind)>=1200||!!results.get(day)?.has(kind)
+ const qualifies=(day:string,kind:VentureKind)=>daily(day,kind)>=policy.ventureMinutes*60||policy.allowResult&&!!results.get(day)?.has(kind)
  const dates=[...grouped.keys()]
- const exDays=dates.filter(d=>daily(d,'exercise')>=900).length
+ const exDays=dates.filter(d=>daily(d,'exercise')>=policy.exerciseMinutes*60).length
  const creator=dates.filter(d=>qualifies(d,'creator')),economy=dates.filter(d=>qualifies(d,'economy'))
  const ventureCount=new Set([...creator,...economy]).size
- const covered=creator.length>=2&&economy.length>=1&&new Set([...creator,...economy]).size>=3
+ const covered=creator.length>=policy.creatorDays&&economy.length>=policy.economyDays&&new Set([...creator,...economy]).size>=policy.creatorDays+policy.economyDays
  const restToday=restDates.includes(date)
- const exRequired=active&&exerciseDays.some(x=>x===weekday(date))&&!restToday
- const ventureRequired=active&&ventureDays.some(x=>x===weekday(date))
- const target=Math.max(0,5-new Set(restDates.filter(d=>d>=week&&d<=date&&exerciseDays.some(x=>x===weekday(d))&&daily(d,'exercise')<900)).size)
- const recommended:VentureKind=economy.length===0?'economy':creator.length<2?'creator':'creator'
- return {active,exerciseRequired:exRequired,exerciseRest:restToday,exerciseSeconds:daily(date,'exercise'),exerciseDone:daily(date,'exercise')>=900,exerciseDays:exDays,exerciseTarget:target,ventureRequired,ventureDone:qualifies(date,'creator')||qualifies(date,'economy'),creatorSeconds:daily(date,'creator'),economySeconds:daily(date,'economy'),creatorToday:qualifies(date,'creator'),economyToday:qualifies(date,'economy'),creatorDays:creator.length,economyDays:economy.length,ventureDays:ventureCount,ventureCovered:covered,ventureWeekDone:ventureCount>=4&&covered,recommended}
+ const exRequired=active&&policy.exerciseEnabled&&policy.exerciseDays.some(x=>x===weekday(date))&&!restToday
+ const ventureRequired=active&&policy.ventureEnabled&&policy.ventureDays.some(x=>x===weekday(date))
+ const target=Math.max(0,policy.exerciseDays.length-new Set(restDates.filter(d=>d>=week&&d<=date&&policy.exerciseDays.some(x=>x===weekday(d))&&daily(d,'exercise')<policy.exerciseMinutes*60)).size)
+ const recommended:VentureKind=economy.length<policy.economyDays?'economy':creator.length<policy.creatorDays?'creator':'creator'
+ return {active,policy,exerciseRequired:exRequired,exerciseRest:restToday,exerciseSeconds:daily(date,'exercise'),exerciseDone:daily(date,'exercise')>=policy.exerciseMinutes*60,exerciseDays:exDays,exerciseTarget:target,ventureRequired,ventureDone:qualifies(date,'creator')||qualifies(date,'economy'),creatorSeconds:daily(date,'creator'),economySeconds:daily(date,'economy'),creatorToday:qualifies(date,'creator'),economyToday:qualifies(date,'economy'),creatorDays:creator.length,economyDays:economy.length,ventureDays:ventureCount,ventureCovered:covered,ventureWeekDone:ventureCount>=policy.ventureDays.length&&covered,recommended}
 }
 export type DevelopmentProgress=ReturnType<typeof developmentProgress>
 export function developmentActions(p:DevelopmentProgress,date:string):Action[]{
  if(!p.active)return []
  const row=(id:string,title:string,domain:Action['domain'],period:'daily'|'weekly',done:boolean,note:string):Action=>({id:'development:'+id+':'+(period==='daily'?date:weekStart(date)),title,domain,period,required:true,optional:false,done,disabled:true,development:true,note})
- return [...(p.exerciseRequired?[row('exercise','身体激活｜15分钟','生活','daily',p.exerciseDone,'实际运动累计15分钟，自动完成。')]:[]),...(p.ventureRequired?[row('venture','事业推进｜20分钟或实质成果','事业','daily',p.ventureDone,'经济战略或创作事业任选其一，实际记录自动完成。')]:[]),row('exercise-week','每周身体激活目标','生活','weekly',p.exerciseDays>=p.exerciseTarget,'有效运动日 '+p.exerciseDays+'/'+p.exerciseTarget),row('venture-week','每周事业推进目标','事业','weekly',p.ventureWeekDone,'4个不同推进日，至少2个创作日及另1个经济日。')]
+ return [...(p.exerciseRequired?[row('exercise','身体激活｜'+p.policy.exerciseMinutes+'分钟','生活','daily',p.exerciseDone,'实际运动累计'+p.policy.exerciseMinutes+'分钟，自动完成。')]:[]),...(p.ventureRequired?[row('venture','事业推进｜'+p.policy.ventureMinutes+'分钟'+(p.policy.allowResult?'或实质成果':''),'事业','daily',p.ventureDone,'经济战略或创作事业任选其一，实际记录自动完成。')]:[]),...(p.policy.exerciseEnabled?[row('exercise-week','每周身体激活目标','生活','weekly',p.exerciseDays>=p.exerciseTarget,'有效运动日 '+p.exerciseDays+'/'+p.exerciseTarget)]:[]),...(p.policy.ventureEnabled?[row('venture-week','每周事业推进目标','事业','weekly',p.ventureWeekDone,p.policy.ventureDays.length+'个不同推进日，至少'+p.policy.creatorDays+'个创作日及另'+p.policy.economyDays+'个经济日。')]:[])]
 }
