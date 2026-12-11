@@ -28,16 +28,20 @@ function AiPromptCopy({prompt}:{prompt:string}){
  const copy=async()=>{try{await navigator.clipboard.writeText(prompt);setStatus('copied')}catch{setStatus('failed')}}
  return <><button type="button" onClick={()=>void copy()} aria-label="复制完整 Prompt" title="复制完整 Prompt" className="or-ai-action or-ai-review-copy"><AiActionIcon kind="copy"/><span aria-hidden="true">{status==='copied'?'✓ 已复制':'复制 Prompt'}</span></button><span role="status" aria-live="polite" style={{position:'absolute',width:1,height:1,overflow:'hidden',clipPath:'inset(50%)'}}>{status==='copied'?'已复制完整 Prompt':status==='failed'?'复制失败，请手动复制':''}</span>{status==='failed'&&<details open style={{flexBasis:'100%',fontSize:12,color:'#a3b4c6'}}><summary>复制失败，展开手动复制</summary><textarea aria-label="完整 Prompt" readOnly value={prompt} rows={5} className="or-field" onFocus={e=>e.currentTarget.select()}/></details>}</>
 }
-export function Dashboard({aiOnly=false,radar,data,now,onToday,onPhaseGame,onGame,canAiAct,onAiToggle}:Props){
- const personal=data.actions.filter(a=>!a.aiCollab&&a.domain!=='游戏'),game=data.actions.filter(a=>!a.aiCollab&&a.domain==='游戏')
+export function todayAiActions(data:OrbitData){
  const weekday=new Date(data.date+'T00:00:00Z').getUTCDay()
  const aiIds=new Set((data.workspace?.configuration.tasks||[]).filter(t=>t.enabled!==false&&'ai_enabled' in t&&t.ai_enabled===true&&(!t.days?.length||t.days.includes(weekday))).map(t=>t.id))
- const aiToday=data.actions.filter(a=>data.workspace?!!a.definitionId&&aiIds.has(a.definitionId):a.aiCollab===true).sort((a,b)=>Number(a.done)-Number(b.done)||Number(a.optional)-Number(b.optional))
+ return data.actions.filter(a=>data.workspace?!!a.definitionId&&aiIds.has(a.definitionId):a.aiCollab===true).sort((a,b)=>Number(a.done)-Number(b.done)||Number(a.optional)-Number(b.optional))
+}
+export function Dashboard({aiOnly=false,radar,data,now,onToday,onPhaseGame,onGame,canAiAct,onAiToggle}:Props){
+ const personal=data.actions.filter(a=>!a.aiCollab&&a.domain!=='游戏'),game=data.actions.filter(a=>!a.aiCollab&&a.domain==='游戏')
+ const aiToday=todayAiActions(data)
  const aiDone=aiToday.filter(a=>a.done).length
  const aiPending=aiToday.length-aiDone
  const required=phaseProgress(data.actions,false,now),free=phaseProgress(data.actions,true,now)
  const freePersonal=phaseProgress(personal,true,now),freeGame=phaseProgress(game,true,now)
  const group=(t:number)=>game.filter(a=>a.tier===t)
+ const [showCompletedAi,setShowCompletedAi]=useState(false)
  const [fleetPhase,setFleetPhase]=useState<Phase>('required')
  const fleet=useRef<HTMLDialogElement>(null)
  const [fleetOpen,setFleetOpen]=useState(false)
@@ -71,7 +75,7 @@ export function Dashboard({aiOnly=false,radar,data,now,onToday,onPhaseGame,onGam
  </>}
  {!!aiToday.length&&<section className="or-telemetry-panel" data-phase="free" data-dashboard-ai="true" aria-label="今日 AI 协作" data-ai-cleared={!aiPending||undefined} style={!aiPending?{'--phase-tone':'#8190a0',background:'linear-gradient(135deg,#202a364d,#111c2a 65%)'} as CSSProperties:undefined}>
  <header className="or-telemetry-heading"><span className="or-telemetry-index" aria-hidden="true">{aiPending?'✦':'✓'}</span><div><small>AI COLLABORATION</small><h2>今日 AI 协作</h2></div><span className="or-telemetry-status" aria-live="polite">{aiPending?aiPending+' 待执行 · '+aiDone+'/'+aiToday.length+' 已完成':'全部完成 · '+aiDone+'/'+aiToday.length}</span></header>
- <div className="or-task-list">{aiToday.map(a=>{
+ <div className="or-task-list">{aiToday.filter(a=>!aiOnly||showCompletedAi||!a.done).map(a=>{
  const toggle=(v:boolean,el:HTMLInputElement)=>onAiToggle?.(a,v,el)
  const check=<GuardedCheck label={a.title+' · AI 协作完成'} checked={a.done} disabled={!onAiToggle||canAiAct?.(a)===false} onChange={toggle}/>
  const allLinks=actionLinks(a),resources=allLinks.filter(l=>l.label.startsWith('对话入口')||l.label.startsWith('归档入口'))
@@ -84,6 +88,7 @@ export function Dashboard({aiOnly=false,radar,data,now,onToday,onPhaseGame,onGam
  {(a.note||otherLinks.length>0)&&<TaskDetails action={{...a,links:otherLinks,url:undefined}} compact/>}
  </div></div></article>
  })}</div>
+ {aiOnly&&aiDone>0&&<button className="or-ai-completed-toggle" aria-expanded={showCompletedAi} onClick={()=>setShowCompletedAi(v=>!v)}>{showCompletedAi?'收起已完成':'查看已完成 · '+aiDone+' 项'}</button>}
  <p className="or-telemetry-note">{aiPending?'独立统计 · 确认交付后勾选':'保留 Prompt、对话与归档入口'}</p>
  </section>}
  {!aiOnly&&<dialog ref={fleet} className="or-telemetry-dialog" aria-label="游戏星图明细" onClose={()=>setFleetOpen(false)} onClick={e=>{if(e.target===e.currentTarget)setFleetOpen(false)}}>
