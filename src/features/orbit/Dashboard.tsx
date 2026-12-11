@@ -65,7 +65,6 @@ export function Dashboard({radar,data,now,onToday,onPhaseGame,onGame,canAiAct,on
  <div className="or-telemetry-free"><div className="or-telemetry-free-tracks"><div className="or-telemetry-track-head"><span>可选范围</span><span>日常</span><span>周常</span></div>{[{label:'个人可选',x:freePersonal,go:(k:PersonalPeriod)=>onToday('全部',k,true)},{label:'游戏可选',x:freeGame,go:(k:PersonalPeriod)=>onPhaseGame('free',k)}].map(({label,x,go})=><div className="or-telemetry-track" key={label}><span className="or-telemetry-label">{label}</span>{meter(label+' 日常',x.daily,()=>go('daily'))}{meter(label+' 周常',x.weekly,()=>go('weekly'))}</div>)}</div></div>
  <button className="or-telemetry-fleet-link" onClick={()=>openFleet('free')}><span aria-hidden="true">✧</span><span>按游戏查看自由任务</span><small>游戏星图 ›</small></button>
  <p className="or-telemetry-note">周常进度含完成及不做，不影响今日星环。事业项目独立推进。</p>
- <a className="or-telemetry-fleet-link" href="https://inertia77.github.io/GUCC/" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">✧</span><span>创作事业 · GUCC</span><small>进入工作站 ↗</small></a>
  </section>
 
  <section className="or-telemetry-panel" data-phase="limited" aria-label="第三阶段 限时周期"><header className="or-telemetry-heading"><span className="or-telemetry-index">Ⅲ</span><div><small>GAME EVENT HORIZON</small><h2>游戏时域</h2></div><span className="or-telemetry-status">自主选择</span></header><div className="or-event-dashboard-link">{[{n:'当前可做',v:free.limited.ready},{n:'未就绪',v:free.limited.waiting},{n:'全部待处理',v:free.limited.ready+free.limited.waiting}].map(x=><span key={x.n}><small>{x.n}</small><b>{x.v}</b></span>)}</div><button className="or-telemetry-fleet-link" onClick={()=>onPhaseGame('limited','limited')}><span aria-hidden="true">✧</span><span>查看游戏限时 / 周期</span><small>活动列表 ›</small></button><p className="or-telemetry-note">游戏专属 · 按期限自主选择；实际完成获得星辉，不影响主轨。</p></section>
@@ -86,7 +85,6 @@ export function Dashboard({radar,data,now,onToday,onPhaseGame,onGame,canAiAct,on
  })}</div>
  <p className="or-telemetry-note">{aiPending?'独立统计 · 确认交付后勾选':'保留 Prompt、对话与归档入口'}</p>
  </section>}
- <a className="or-telemetry-fleet-link" href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">◷</span><span>现实日程参考 · Google Calendar</span><small>打开日历 ↗</small></a>
  <dialog ref={fleet} className="or-telemetry-dialog" aria-label="游戏星图明细" onClose={()=>setFleetOpen(false)} onClick={e=>{if(e.target===e.currentTarget)setFleetOpen(false)}}>
  <div className="or-telemetry-sheet"><header><div><small>FLEET / ORBITAL ATLAS</small><h2>游戏星图</h2></div><button aria-label="关闭游戏星图" onClick={()=>setFleetOpen(false)}>关闭 ×</button></header>
  <div className="or-telemetry-switch" role="group" aria-label="游戏星图阶段">{(['required','free'] as const).map(p=><button key={p} aria-pressed={p===fleetPhase} onClick={()=>setFleetPhase(p)}>{p==='required'?'Ⅰ 主轨行动':'Ⅱ 自由航行'}</button>)}</div>

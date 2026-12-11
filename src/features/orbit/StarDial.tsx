@@ -3,12 +3,14 @@ import {useEffect,useId,useState} from 'react'
 import type {Domain,OrbitData} from './orbitData'
 import {dialProgress,dialArc,dialPoint,fraction,sectorFraction} from './starDialModel'
 import {tierLabels} from './gameConfigModel'
+import {ascensionProgress,rankInfo} from './ascensionModel'
 import {ledgerEvent,manualKey,readLedger,readRunning,timerKey} from './ledgerStorage'
 type Props={data:OrbitData;compact:boolean;uid:string;demo:boolean;pending:number;urgent:number;onToday:(domain:Domain|'全部')=>void;onGame:(tier:number,period:'daily'|'limited')=>void;onTime:()=>void;onDeadline?:()=>void}
 export function StarDial({data,compact,uid,demo,pending,urgent,onToday,onGame,onTime,onDeadline}:Props){
  const id=useId().replace(/:/g,'')
  const {core,domains,tiers,complete}=dialProgress(data)
  const pct=complete?100:Math.floor(fraction(core.done,core.total)*100)
+ const {rank,starlight}=ascensionProgress(data),rankColor=rankInfo[rank].color
  const [timer,setTimer]=useState<'running'|'draft'|'idle'>('idle')
  useEffect(()=>{const refresh=()=>{const r=readRunning(timerKey(uid,demo),demo);setTimer(r&&r.end===undefined?'running':r||readLedger(manualKey(uid,demo),demo)?'draft':'idle')};refresh();window.addEventListener(ledgerEvent,refresh);window.addEventListener('storage',refresh);window.addEventListener('focus',refresh);return()=>{window.removeEventListener(ledgerEvent,refresh);window.removeEventListener('storage',refresh);window.removeEventListener('focus',refresh)}},[uid,demo])
  // Light is a narrow luminous filament with optically soft scattering, not a filled band.
@@ -45,7 +47,7 @@ export function StarDial({data,compact,uid,demo,pending,urgent,onToday,onGame,on
     <circle cx="120" cy="120" r="46" fill={'url(#'+id+'core)'} stroke="#668098" strokeWidth=".7"/>
     <circle cx="120" cy="120" r="42" fill="none" stroke="#526073" strokeWidth="1"/>
     {pct>0&&light(42,0,360*fraction(core.done,core.total),'#efcb8a')}
-    <text x="120" y="103" fill="#bbcee1" fontSize="10" textAnchor="middle">今日必做</text><text x="120" y="128" fill="#ffe4ac" fontWeight="750" fontSize="29" textAnchor="middle">{core.total?pct+'%':'—'}</text><text x="120" y="143" fill="#c3d4e5" fontSize="10" textAnchor="middle">{core.done}/{core.total} 已确认</text>
+    <text x="120" y="103" fill={rankColor} fontSize="10" fontWeight="700" textAnchor="middle">{rank==='voyaging'?'主轨行动':rank+' · '+rankInfo[rank].label}</text><text x="120" y="128" fill="#ffe4ac" fontWeight="750" fontSize="29" textAnchor="middle">{core.total?pct+'%':'—'}</text><text x="120" y="143" fill="#c3d4e5" fontSize="10" textAnchor="middle">{core.done}/{core.total} 已确认{starlight?' · ✦'+starlight:''}</text>
    </g>
    {statuses.map((s,i)=>{const angle=90+i*120,p=dialPoint(113,angle);return <g key={s.label} onClick={s.action} className={s.action?'or-hud-sector':undefined}><title>{s.label+' '+s.value}</title><circle cx={p.x} cy={p.y} r="5" fill="#0a1424" stroke={s.color}/><circle cx={p.x} cy={p.y} r="2.5" fill={s.color}/></g>})}
   </svg>

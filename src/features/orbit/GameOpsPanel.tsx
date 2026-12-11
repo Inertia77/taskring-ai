@@ -46,7 +46,7 @@ export function GameOpsPanel(p:Props){
  const shown=p.period==='daily'?dailyBundles(current).filter(g=>p.showDone||!bundleComplete(g)||p.visible(g.items).length>0).flatMap(g=>g.items):p.visible(current)
  const completedCount=executionStats(current).done,skippedCount=current.filter(a=>a.skipped).length
  const showProcessed=p.period==='limited'||phase==='free'&&p.period==='weekly'
- const name=selectedGame?.game_name||(phase==='required'?'必要作战':phase==='free'?'自由巡游':tierNames[p.tier])+' · 全部游戏'
+ const name=selectedGame?.game_name||(phase==='required'?'主轨行动':phase==='free'?'自由航行':tierNames[p.tier])+' · 全部游戏'
  const hasSearch=!!p.search.trim()
  const necessary=dailyBundles(p.confirmed.actions.filter(a=>a.domain==='游戏'&&!a.optional)).filter(g=>!bundleComplete(g)).length
  const switchPhase=(v:'required'|'free'|'limited')=>{setPhase(v);p.onTier(0);p.onGame('');p.onSearch('');setExpandedTier(null);p.onPeriod(v==='limited'?'limited':p.period==='weekly'?'weekly':'daily')}
@@ -62,7 +62,7 @@ export function GameOpsPanel(p:Props){
   })
  }
  const gameButton=(g:OrbitData['games'][number])=>{const rows=p.confirmed.actions.filter(a=>a.game===g.game_key&&phaseRows(a)),r=gameProgress(rows,now),regular=rows.filter(a=>a.period===p.period);return <button key={g.game_key} aria-label={'选择 '+g.game_name} data-deadline-alert={p.period==='limited'&&r.dueSoon.length>0||undefined} title={g.game_name+(p.period==='limited'&&r.dueSoon.length?' · '+r.dueSoon.length+' 项7日临期':'')} aria-pressed={selected===g.game_key} onClick={()=>pickGame(g.game_key)}><strong>{shortNames[g.game_key]||g.game_name}</strong><small>{p.period==='limited'?r.limited+' 可做':phase==='free'?processedStats(regular).done+'/'+processedStats(regular).total:p.period==='daily'?r.daily.done+'/'+r.daily.total:r.weekly.done+'/'+r.weekly.total}</small></button>}
- const phaseBar=<div className="or-phase-bar or-three-phase" role="group" aria-label="作战阶段"><button data-mode="required" aria-pressed={phase==='required'||phase==='tier'} onClick={()=>switchPhase('required')}><strong>Ⅰ 必要作战</strong><small>{necessary?necessary+' 项日常待办':'必要日常完成'}</small></button><button data-mode="free" aria-pressed={phase==='free'} onClick={()=>switchPhase('free')}><strong>Ⅱ 自由巡游</strong><small>自主常规</small></button><button data-mode="limited" aria-pressed={phase==='limited'} onClick={()=>switchPhase('limited')}><strong>Ⅲ 限时周期</strong><small>按期限选择</small></button></div>
+ const phaseBar=<div className="or-phase-bar or-three-phase" role="group" aria-label="作战阶段"><button data-mode="required" aria-pressed={phase==='required'||phase==='tier'} onClick={()=>switchPhase('required')}><strong>Ⅰ 主轨行动</strong><small>{necessary?necessary+' 项日常待办':'必要日常完成'}</small></button><button data-mode="free" aria-pressed={phase==='free'} onClick={()=>switchPhase('free')}><strong>Ⅱ 自由航行</strong><small>自主常规</small></button><button data-mode="limited" aria-pressed={phase==='limited'} onClick={()=>switchPhase('limited')}><strong>Ⅲ 游戏时域</strong><small>按期限选择</small></button></div>
  if(phase==='limited')return <section className="or-games or-event-page">{phaseBar}<EventDeck {...p} now={now}/></section>
  return <section className="or-games or-ops-v2" data-phase={phase} data-single={!!selected}>{phaseBar}
   <div className="or-ops-controls or-five-constellation">
