@@ -90,6 +90,8 @@ try{
   await page.getByRole('navigation',{name:'个人星域导航'}).getByRole('button',{name:'创作事业',exact:true}).click()
   assert.ok(await page.getByRole('link',{name:/进入 Creator OS/}).isVisible())
   await checkLayout()
+  const assertLaunchAlignment=async()=>{const cards=await page.locator('.or-launch-grid > :is(a,button)').evaluateAll(nodes=>nodes.map(n=>{const box=n.getBoundingClientRect(),range=document.createRange();const offset=el=>{range.selectNodeContents(el);const r=range.getBoundingClientRect();return {x:r.left-box.left,y:r.top-box.top}};return {icon:n.querySelector('svg').getBoundingClientRect().left-box.left,title:offset(n.querySelector('strong')),sub:offset(n.querySelector('small')),padding:parseFloat(getComputedStyle(n).paddingLeft)+parseFloat(getComputedStyle(n).borderLeftWidth)}}));assert.ok(cards.length>=2&&cards.every(c=>Math.abs(c.icon-c.padding)<=1&&Math.abs(c.title.x-c.padding)<=1&&Math.abs(c.sub.x-c.padding)<=1&&Math.abs(c.title.y-cards[0].title.y)<=1&&Math.abs(c.sub.y-cards[0].sub.y)<=1),name+' launcher text alignment drift: '+JSON.stringify(cards))}
+  await assertLaunchAlignment()
   await page.screenshot({path:'orbit-browser-results/'+name+'-creative.png',fullPage:true})
   await main.getByRole('button',{name:'学习',exact:true}).click()
   assert.ok(await page.getByRole('region',{name:'双轨学习',exact:true}).getByRole('heading',{name:/今日课程/}).isVisible())
@@ -97,6 +99,7 @@ try{
   await page.screenshot({path:'orbit-browser-results/'+name+'-study.png',fullPage:true})
   await main.getByRole('button',{name:'终端',exact:true}).click()
   await checkLayout()
+  await assertLaunchAlignment()
   await page.screenshot({path:'orbit-browser-results/'+name+'-terminal.png',fullPage:true})
   await main.getByRole('button',{name:'星环',exact:true}).click()
   await overview.getByRole('button',{name:/星轨档案/}).click()
