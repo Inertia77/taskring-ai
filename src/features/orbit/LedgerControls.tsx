@@ -8,13 +8,13 @@ function readPending(key:string,demo:boolean):TimeDraft|null{
  try{buildTimeLog(r,Math.max(Date.now(),r.end));return r}catch{return null}
 }
 function dateInput(n:number){return new Date(n+9*3600000).toISOString().slice(0,16)}
-export function LedgerControls({uid,data,demo,online,busy,onSave}:{uid:string;data?:OrbitData;demo:boolean;online:boolean;busy:boolean;onSave:(draft:TimeDraft)=>Promise<boolean>}){
+export function LedgerControls({uid,data,demo,online,busy,onSave,initialTitle='',initialCategory='life'}:{initialTitle?:string;initialCategory?:string;uid:string;data?:OrbitData;demo:boolean;online:boolean;busy:boolean;onSave:(draft:TimeDraft)=>Promise<boolean>}){
  const key=timerKey(uid,demo),pendingKey=manualKey(uid,demo)
  const [running,setRunning]=useState<Running|null>(()=>readRunning(key,demo))
  const [pending,setPending]=useState<TimeDraft|null>(()=>readPending(pendingKey,demo))
  const [now,setNow]=useState(Date.now)
- const [title,setTitle]=useState('')
- const [category,setCategory]=useState('life')
+ const [title,setTitle]=useState(initialTitle)
+ const [category,setCategory]=useState(initialCategory)
  const [manual,setManual]=useState(()=>!!readPending(pendingKey,demo))
  const [start,setStart]=useState(()=>dateInput(Date.now()-30*60000))
  const [end,setEnd]=useState(()=>dateInput(Date.now()))
