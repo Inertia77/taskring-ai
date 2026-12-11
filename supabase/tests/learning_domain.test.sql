@@ -210,14 +210,14 @@ select results_eq(
     join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind in ('r','p')
   $$,
-  $$values (11::bigint)$$,
-  'TaskRing public business table count remains 11'
+  $values (12::bigint)$,
+  'TaskRing public business tables include the approved orbit day archive'
 );
 
 select results_eq(
   $$select count(*)::bigint from pg_policies where schemaname = 'public'$$,
-  $$values (12::bigint)$$,
-  'TaskRing public policy count remains 12'
+  $values (15::bigint)$,
+  'TaskRing public policies include the three orbit snapshot owner policies'
 );
 
 select is(
@@ -226,10 +226,10 @@ select is(
     from pg_proc p
     join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.prokind in ('f','p')
-      and p.proname <> 'replan_daily_plan_v01' -- WP012 extension tested separately
+      and p.proname not in ('replan_daily_plan_v01','taskring_orbit_snapshot_guard') -- separately tested extensions
   ),
   'edc5edeadfc66717f32b44838c5b9da6',
-  'TaskRing baseline public function surface remains unchanged apart from tested WP012 extension'
+  'TaskRing baseline public function surface remains unchanged apart from separately tested WP012 and orbit snapshot extensions'
 );
 
 select results_eq(
