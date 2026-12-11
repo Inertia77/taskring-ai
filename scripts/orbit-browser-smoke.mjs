@@ -291,7 +291,7 @@ try{
   }
   assert.equal(await page.locator('.or-intelligence').count(),0)
   const mainNav=page.getByRole('navigation',{name:'主导航'})
-  assert.deepEqual(await mainNav.getByRole('button').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label'))),['星环','行动','作战','计划','资料'])
+  assert.deepEqual(await mainNav.getByRole('button').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label'))),['星环','行动','游戏','计划','资料'])
   assert.equal(await page.getByRole('button',{name:/本周计划/}).count(),0)
   assert.equal(await page.getByRole('button',{name:'双轨学习 日常',exact:true}).count(),1)
   assert.equal(await page.getByRole('button',{name:'双轨学习 周常',exact:true}).count(),1)
