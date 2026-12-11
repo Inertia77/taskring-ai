@@ -38,6 +38,36 @@ describe.skipIf(!hasLocalAuth)('real local Auth -> JWT -> Data API -> RLS', () =
     const userAId = signUpA.user!.id
     const userBId = signUpB.user!.id
 
+    // Real authenticated Data API path, including trigger and atomic claim.
+    const date = new Date(Date.now()+5*3600000).toISOString().slice(0,10)
+    const snapshot = { version:1,rank:'S+',primary:{done:1,total:1},free:{done:1,total:1},starlight:1,domains:[],scope:[] }
+    const observation = { user_id:userAId,business_date:date,config_revision:1,state_revision:1,observed_at:new Date().toISOString(),snapshot }
+    const firstObservation = await userAClient.from('taskring_orbit_day_snapshots').upsert(observation,{onConflict:'user_id,business_date'}).select('*').single()
+    expect(firstObservation.error).toBeNull()
+    expect(firstObservation.data?.snapshot).toEqual(snapshot)
+    const honors = await userAClient.from('taskring_orbit_honors').select('code,played_at').eq('scope_key',date).order('code')
+    expect(honors.error).toBeNull()
+    expect(honors.data).toEqual([{code:'A',played_at:null},{code:'S+',played_at:null}])
+    const foreignSnapshot = await userBClient.from('taskring_orbit_day_snapshots').select('business_date').eq('user_id',userAId)
+    expect(foreignSnapshot.error).toBeNull()
+    expect(foreignSnapshot.data).toEqual([])
+    const foreignHonor = await userBClient.from('taskring_orbit_honors').update({played_at:new Date().toISOString()}).eq('user_id',userAId).eq('code','A').select('code')
+    expect(foreignHonor.error).toBeNull()
+    expect(foreignHonor.data).toEqual([])
+    const claim = ()=>userAClient.from('taskring_orbit_honors').update({played_at:new Date().toISOString()}).eq('user_id',userAId).eq('code','S+').eq('scope_key',date).is('played_at',null).select('code,played_at').maybeSingle()
+    const results = await Promise.all([claim(),claim()])
+    expect(results.every(r=>!r.error)).toBe(true)
+    expect(results.filter(r=>r.data?.played_at)).toHaveLength(1)
+    const undone = {...snapshot,rank:'voyaging',primary:{done:0,total:1}}
+    const nextObservation = await userAClient.from('taskring_orbit_day_snapshots').upsert({...observation,state_revision:2,observed_at:new Date().toISOString(),snapshot:undone},{onConflict:'user_id,business_date'}).select('snapshot').single()
+    expect(nextObservation.error).toBeNull()
+    expect(nextObservation.data?.snapshot).toEqual(undone)
+    const retainedHonors = await userAClient.from('taskring_orbit_honors').select('code').eq('scope_key',date).order('code')
+    expect(retainedHonors.error).toBeNull()
+    expect(retainedHonors.data).toEqual([{code:'A'},{code:'S+'}])
+    const invalidAward = await userAClient.from('taskring_orbit_honors').insert({user_id:userAId,code:'S',scope_key:date,earned_on:date})
+    expect(invalidAward.error).not.toBeNull()
+
     const { data: projectA, error: projectAError } = await userAClient
       .from('projects')
       .insert({ user_id: userAId, title: 'User A project', status: 'active', priority_hint: 'high' })
