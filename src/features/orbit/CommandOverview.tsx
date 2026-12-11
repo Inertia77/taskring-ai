@@ -17,7 +17,7 @@ export function CommandOverview({data,now,pending,dial,ai,urgent,onOpen,onToday,
  const next=regular.find(a=>a.required&&!a.optional&&!a.done&&a.domain!=='游戏')
  const go=()=>decision.kind==='personal'?(onToday(next?.domain||'全部','daily')):decision.kind==='games'?onGame('required','daily'):decision.kind==='weekly-personal'?onToday('全部','weekly'):decision.kind==='weekly-games'?onGame('required','weekly'):onGame('free','daily')
  const personal=data.actions.filter(a=>!a.aiCollab&&a.domain!=='游戏'),games=data.actions.filter(a=>!a.aiCollab&&a.domain==='游戏')
- const domains=(['生活','成长','事务'] as const).filter(domain=>domain!=='事务'||personal.some(a=>a.domain===domain))
+ const domains=(['生活','成长','事业','事务'] as const).filter(domain=>!['事务','事业'].includes(domain)||personal.some(a=>a.domain===domain))
  const freePersonal=phaseProgress(personal,true,now),freeGame=phaseProgress(games,true,now)
  const aiTasks=todayAiActions(data),aiPending=aiTasks.filter(a=>!a.done).length
  const openAi=()=>{const el=document.getElementById('or-quick-ai');el?.focus({preventScroll:true});el?.scrollIntoView({block:'start',behavior:'instant'})}

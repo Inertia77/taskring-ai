@@ -1,3 +1,4 @@
+import {developmentProgress,developmentActions,recoveryKey,type DevelopmentProgress} from './developmentModel'
 import {opsChange,opsReadback,opsRow,newOpsChange,opsGameCode,isDuplicateOps,type NewOpsIdentity,type OpsRow,type OpsDraft} from './opsConfigModel'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../../lib/supabaseClient'
@@ -9,7 +10,7 @@ export {validAiChatUrl} from './chatLinkModel'
 import { applyConfigPatch,canonicalConfig } from './configPatch'
 import {isRequiredRoutineTier,routineRequired,routinePhaseKey,seatError,phaseMembership,type PhaseSettings,policyChange,routineChange,routineEqual,newPolicyChange,newRoutineChange,type NewGame,type GameConfig,type GamePolicy,type GameRoutine,type RoutineEdit} from './gameConfigModel'
 
-export type Domain = '事务' | '成长' | '游戏' | '生活'
+export type Domain = '事务' | '成长' | '游戏' | '生活' | '事业'
 type Meta = {value: string; updatedAt?: string; deviceId?: string; sequence?: {itemId: string; date: string}}
 type Execution = {time_logs?:TimeLog[];time_logs_deleted?:Record<string,string>;revision: number; state_meta: Record<string, Meta>; states?: Record<string,string>}
 export type LegacyTask = {id:string; code:string; title:string; note?:string; ai_chat_url?:string; ai_archive_url?:string; ai_chat_history?:{url:string;replaced_at:string}[]; ai_enabled?:boolean; core?:boolean; important?:boolean; enabled?:boolean; optional?:boolean; days?:number[]; plan_mode?:string; weekly_lane?:string; steps?:{id:string;code:string;title?:string;enabled?:boolean;url?:string;note?:string}[]; time_category?:string; nextSchedule?:unknown; url?:string}
@@ -22,8 +23,8 @@ export type Workspace = {configuration:Config;config_revision:number}
 type Routine = {note?:string|null;game_key:string; board:string; task_key:string; title:string; enabled:boolean; lane:string; active_from:string|null; active_until:string|null; archived_at:string|null; sort_order:number; url:string|null}
 type Policy = {game_key:string;game_name:string;play_tier:number;sort_order:number}
 type Ops = {id:string;game:string;task_name:string;user_action:string;archived_at:string|null;updated_at:string;open_at:string|null;open_date:string|null;deadline_at:string|null;deadline_date:string|null;claim_end_at:string|null;gameplay_end_at:string|null;lifecycle_status:string;verification:string;source_url:string|null}
-export type Action = {chatTarget?:ChatTarget;id:string;title:string;aiCollab?:boolean;domain:Domain;period:'daily'|'weekly'|'limited'|'sequence';required:boolean;optional:boolean;phaseKey?:string;phaseKind?:'routine'|'limited';core?:boolean;important?:boolean;links?:TaskLink[];done:boolean;skipped?:boolean;game?:string;tier?:number;lane?:string;note?:string;url?:string;keys?:string[];sequence?:{itemId:string;date:string};ops?:Ops;planned?:boolean;planKey?:string;definitionId?:string;disabled?:boolean;stateStamp?:string;configRevision?:number;openMs?:number;deadlineMs?:number;deadlineDateOnly?:boolean;opsState?:'ready'|'upcoming'|'verify'|'expired'|'done'|'skipped';opsReadyState?:'ready'|'upcoming'|'verify'|'expired';steps?:{key:string;title:string;done:boolean;note?:string;url?:string;links?:TaskLink[]}[];stepStamp?:string}
-export type OrbitData = {actions:Action[];games:Policy[];date:string;revision:number;workspace?:Workspace;logs?:TimeLog[];refs?:RefGroup[]}
+export type Action = {development?:boolean;chatTarget?:ChatTarget;id:string;title:string;aiCollab?:boolean;domain:Domain;period:'daily'|'weekly'|'limited'|'sequence';required:boolean;optional:boolean;phaseKey?:string;phaseKind?:'routine'|'limited';core?:boolean;important?:boolean;links?:TaskLink[];done:boolean;skipped?:boolean;game?:string;tier?:number;lane?:string;note?:string;url?:string;keys?:string[];sequence?:{itemId:string;date:string};ops?:Ops;planned?:boolean;planKey?:string;definitionId?:string;disabled?:boolean;stateStamp?:string;configRevision?:number;openMs?:number;deadlineMs?:number;deadlineDateOnly?:boolean;opsState?:'ready'|'upcoming'|'verify'|'expired'|'done'|'skipped';opsReadyState?:'ready'|'upcoming'|'verify'|'expired';steps?:{key:string;title:string;done:boolean;note?:string;url?:string;links?:TaskLink[]}[];stepStamp?:string}
+export type OrbitData = {development?:DevelopmentProgress;actions:Action[];games:Policy[];date:string;revision:number;workspace?:Workspace;logs?:TimeLog[];refs?:RefGroup[]}
 const PREFIX='taskring_github_v2_'
 const aliases:Record<string,string>={ZZZ:'zzz',WUWA:'wuwa',NTE:'nte',HSR:'hsr',ONMYOJI:'onmyoji',ENF:'endfield',WWM:'wwm'}
 export function businessDate(now=Date.now()){return new Date(now+5*3600000).toISOString().slice(0,10)}
@@ -122,6 +123,9 @@ export async function loadOrbit(uid:string):Promise<OrbitData>{
   if(!head||!routine||!state||!Number.isSafeInteger(state.revision))throw new Error('旧版工作区未建立或读取不完整')
   await owner(uid)
   const result=projectOrbit(head.configuration,state,routine.rows,pol.data as Policy[],ops)
+  const restDates=Object.entries(state.state_meta||{}).filter(([k,v])=>k.includes('_orbit_recovery_')&&v.value==='1').map(([k])=>k.slice(-10))
+  result.development=developmentProgress(result.logs||[],result.date,restDates)
+  result.actions.push(...developmentActions(result.development,result.date))
   for(const a of result.actions)a.configRevision=head.config_revision
   return {...result,workspace:head}
 }
@@ -264,6 +268,20 @@ export function buildTimeLog(d:TimeDraft,now=Date.now()):TimeLog{
   if(!d.id||!title||title.length>180||!TIME_CATEGORIES.some(c=>c===d.category)||!Number.isFinite(seconds)||seconds<1||seconds>86400||d.end>now+3000)throw new Error('请核对标题、分类和时间（最长24小时，不允许未来记录）')
   const day=businessDate(d.end)
   return {id:d.id,title,category:d.category,started_at:new Date(d.start).toISOString(),ended_at:new Date(d.end).toISOString(),duration_minutes:Math.max(1,Math.round(seconds/60)),duration_seconds:seconds,kind:d.category==='game'?'gamequest':d.category==='body'?'fitness':'task',task_id:d.category==='game'?'gamequest-board':d.category==='body'?'fitness-training':'',task_code:'',cycle:weekDate(day),day_id:new Date(day+'T00:00:00Z').getUTCDay(),source:d.source,status:'completed'}
+}
+export async function setExerciseRecovery(uid:string,date:string,rest:boolean){
+ await owner(uid)
+ if(date!==businessDate())throw new Error('业务日已改变，请刷新')
+ const state=await rpc<Execution>('get_taskring_execution_delta',{p_since:null})
+ const key=recoveryKey(date),previous=state.state_meta?.[key]
+ if((previous?.value==='1')!==rest){
+  const meta:Record<string,Meta>={[key]:{value:rest?'1':'0',updatedAt:new Date(Math.max(Date.now(),(Date.parse(previous?.updatedAt||'')||0)+1)).toISOString(),deviceId:'orbit-web'}}
+  await owner(uid)
+  await rpc('save_taskring_execution_delta',{p_expected_revision:state.revision,p_state_meta:meta,p_time_logs:null,p_time_logs_deleted:null})
+ }
+ const verified=await loadOrbit(uid)
+ if(verified.date!==date||verified.development?.exerciseRest!==rest)throw new Error('恢复日设置尚未回读确认')
+ return verified
 }
 export async function appendOrbitTime(uid:string,draft:TimeDraft){
   const log=buildTimeLog(draft)
