@@ -12,8 +12,8 @@ function parseSnapshot(v:Json):ChronicleSnapshot|null{
 export async function saveChronicle(uid:string,data:OrbitData,observedAt:number){
  if(!supabase||!data.workspace||data.date!==businessDate()||!Number.isSafeInteger(data.revision)||!Number.isSafeInteger(data.workspace.config_revision))throw new Error('当前业务日未确认')
  const payload={user_id:uid,business_date:data.date,config_revision:data.workspace.config_revision,state_revision:data.revision,observed_at:new Date(observedAt).toISOString(),snapshot:captureSnapshot(data) as unknown as Json}
- const {data:saved,error}=await supabase.from('taskring_orbit_day_snapshots').upsert(payload,{onConflict:'user_id,business_date'}).select('business_date,config_revision,state_revision').single()
- if(error||!saved||saved.config_revision<payload.config_revision||saved.state_revision<payload.state_revision)throw new Error('星轨快照未确认')
+ const {data:saved,error}=await supabase.from('taskring_orbit_day_snapshots').upsert(payload,{onConflict:'user_id,business_date'}).select('business_date,config_revision,state_revision,observed_at,snapshot').single()
+ if(error||!saved||saved.config_revision<payload.config_revision||saved.state_revision<payload.state_revision||!parseSnapshot(saved.snapshot))throw new Error('星轨快照未确认')
 }
 export async function loadChronicle(uid:string,from:string,to:string):Promise<ChronicleDay[]>{
  if(!supabase)throw new Error('云端不可用')
