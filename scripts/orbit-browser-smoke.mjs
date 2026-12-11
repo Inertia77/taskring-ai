@@ -54,7 +54,7 @@ try{
   const archive=overview.getByRole('button',{name:/星轨档案/})
   const firstArchive=await archive.boundingBox(),firstNav=await main.boundingBox()
   assert.ok(firstArchive.y+firstArchive.height<firstNav.y+1||width>=1100,name+' archive must be visible on first mobile screen')
-  const aiShortcut=overview.getByRole('button',{name:/AI 协作 ·/})
+  const aiShortcut=overview.getByRole('region',{name:'快捷入口',exact:true}).getByRole('button',{name:/^AI 协作 · \d+$/})
   const shortcutBox=await aiShortcut.boundingBox()
   assert.ok(width>=1100||shortcutBox.y+shortcutBox.height<=firstNav.y+1,name+' AI shortcut not on first mobile screen')
   await aiShortcut.click()
