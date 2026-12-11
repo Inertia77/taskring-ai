@@ -80,7 +80,7 @@ export function projectOrbit(config:Config, execution:Execution, routines:Routin
     const key=routineKey(r.board,r.game_key,r.task_key,date),optional=!routineRequired(game.play_tier,r.lane,routinePhaseKey(r.game_key,r.board,r.task_key),config.settings)
     actions.push({id:key,title:r.title,domain:'游戏',period:r.board==='daily'?'daily':'weekly',required:r.board==='daily'&&!optional,optional,phaseKey:game.play_tier===3&&r.lane!=='optional'?routinePhaseKey(r.game_key,r.board,r.task_key):undefined,phaseKind:game.play_tier===3&&r.lane!=='optional'?'routine':undefined,done:done(key),...(r.board==='weekly'&&optional?{skipped:!done(key)&&done(weeklySkipKey(key))}:{}),game:r.game_key,tier:game.play_tier,lane:r.lane,keys:[key],url:r.url||undefined,note:r.note||undefined,links:taskLinks(r)})
   }
-  const jst=new Date(now+9*3600000).toISOString().slice(0,10)
+  const jst=businessDate(now)
   for(const o of ops){
     const game=games.find(g=>g.game_key===(aliases[o.game.toUpperCase()]||o.game.toLowerCase()))
     if(!game||game.play_tier===5)continue
@@ -96,7 +96,7 @@ function client(){if(!supabase)throw new Error('Supabase 尚未配置');return s
 async function owner(uid:string){const {data,error}=await client().auth.getUser();if(error||data.user?.id!==uid)throw new Error('账号已变化，请重新登录')}
 async function rpc<T>(name:string,args:Record<string,unknown>={}):Promise<T>{const {data,error}=await client().rpc(name,args);if(error)throw error;return data as T}
 async function readActiveOps(uid:string,now=Date.now()):Promise<Ops[]>{
-  const c=client(),since=new Date(now+9*3600000).toISOString().slice(0,10)+'T00:00:00+09:00',rows=new Map<string,Ops>()
+  const c=client(),since=businessDate(now)+'T00:00:00+09:00',rows=new Map<string,Ops>()
   const columns='id,game,task_name,user_action,archived_at,updated_at,open_at,open_date,deadline_at,deadline_date,claim_end_at,gameplay_end_at,lifecycle_status,verification,source_url'
   for(const recent of [false,true])for(let offset=0;;offset+=200){
     const base=c.from('game_ops_tasks').select(columns).eq('user_id',uid)
