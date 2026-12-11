@@ -72,7 +72,7 @@ try{
   await healthCycle.getByRole('button',{name:'健康周常',exact:true}).click()
   assert.ok(await personalHub.getByRole('heading',{name:'本周生命维护',exact:true}).isVisible())
   assert.equal(await page.getByRole('navigation',{name:'个人星域导航'}).getByRole('button',{name:'生命维护',exact:true}).getAttribute('aria-current'),'page')
-  assert.equal(await page.evaluate(()=>location.hash),'#orbit/personal')
+  assert.equal(await page.evaluate(()=>window.location.hash),'#orbit/personal')
   await checkLayout()
   await healthCycle.getByRole('button',{name:'健康日常',exact:true}).click()
   assert.ok(await personalHub.getByRole('heading',{name:'弹性训练',exact:true}).isVisible())
