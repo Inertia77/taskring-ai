@@ -12,6 +12,8 @@ import {OrbitIntelligence} from './OrbitIntelligence'
 import {dialProgress} from './starDialModel'
 import {DeadlineRadar} from './DeadlineRadar'
 import {DailyRingMoment} from './DailyRingMoment'
+import {RankMoment} from './RankMoment'
+import {ascensionProgress} from './ascensionModel'
 import {PersonalOpsPanel} from './PersonalOpsPanel'
 import type {PersonalPeriod} from './personalOpsModel'
 import {TaskDetails} from './TaskDetails'
@@ -247,6 +249,7 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
     {page!=='time'&&<LedgerIndicator key={userId} uid={userId} demo={demo} onOpen={()=>move('time',true)}/>}
     {!demo&&query.isError&&<p className="or-error">无法读取工作区。{query.data?'当前显示上次读取的快照，写入已禁用。':''} {workspaceError(query.error)}</p>}
     <DailyRingMoment uid={userId} date={confirmed?.date||''} eligible={fullRingEligible}/>
+    {confirmed&&<RankMoment uid={userId} date={confirmed.date} rank={ascensionProgress(confirmed).rank} eligible={fullRingEligible&&!pending.length&&!quickWrites.length}/>}
     {stellar&&<StellarFeedback key={stellar.id} pulse={stellar}/>}
     {notice&&<div className={'or-toast'+(toastCollapsed&&undo?' or-toast-minimized':'')} role="status"><span>{toastCollapsed&&undo?'可撤销上次操作':notice}</span>{undo&&<button onClick={restoreUndo} disabled={undo.date!==data?.date||!undo.actions.length||!undo.actions.every(canAct)}>撤销</button>}<button aria-label="关闭提示" onClick={()=>{setNotice('');setUndo(null)}}>×</button></div>}
     {interrupted.length>0&&<section className="or-pending" aria-label="在线操作恢复"><div className="or-section-head"><h2>未确认操作 · {interrupted.length}</h2><button disabled={!online||busy} onClick={()=>recoverMutation.mutate()}>{recoverMutation.isPending?'核对中…':'核对并恢复'}</button></div><p className="or-muted">先核对云端状态；跨业务日或发生冲突时不会覆盖。无需重复勾选。</p>{interrupted.map(p=><div key={p.id} className="or-pending-row"><span><strong>{p.title}</strong><small>{p.date} · {p.value?'完成':'撤销完成'} · {recoveryBlocked[p.id]||'结果未确认'}</small></span><button disabled={busy} onClick={()=>dismissRecovery(p)}>移除记录</button></div>)}</section>}
