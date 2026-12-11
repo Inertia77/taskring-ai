@@ -16,7 +16,7 @@ export type LegacyTask = {id:string; code:string; title:string; note?:string; ai
 type Track = {items:{id:string;title:string;enabled?:boolean;url?:string;subjectCode?:string}[]; paused?:boolean; end?:string}
 export type TimeLog = {id:string;title:string;category:string;started_at:string;ended_at:string;duration_minutes:number;duration_seconds?:number;kind?:string;task_id?:string;task_code?:string;cycle?:string;day_id?:number;source?:string;status?:string}
 type RefGroup={id:string;title:string;enabled?:boolean;items?:{id:string;title:string;url?:string;note?:string;enabled?:boolean;ai_chat_history?:ChatHistory}[]}
-type FitnessItem={ai_chat_url?:string;ai_chat_history?:ChatHistory;id:string;title:string;enabled?:boolean;optional?:boolean;kindOfContent?:string;note?:string;url?:string}
+type FitnessItem={active_from?:string;ai_chat_url?:string;ai_chat_history?:ChatHistory;id:string;title:string;enabled?:boolean;optional?:boolean;kindOfContent?:string;note?:string;url?:string}
 export type Config = {settings?:PhaseSettings;tasks?:LegacyTask[]; sequences?:Record<string,Track>;fitness?:{sections?:{id:string;name:string;enabled?:boolean}[];days?:Record<string,Record<string,FitnessItem[]>>};refs?:RefGroup[];retired_task_codes?:string[];updatedAt?:string}
 export type Workspace = {configuration:Config;config_revision:number}
 type Routine = {note?:string|null;game_key:string; board:string; task_key:string; title:string; enabled:boolean; lane:string; active_from:string|null; active_until:string|null; archived_at:string|null; sort_order:number; url:string|null}
@@ -56,7 +56,7 @@ export function projectOrbit(config:Config, execution:Execution, routines:Routin
   for(const section of config.fitness?.sections||[]){
     if(section.enabled===false)continue
     for(const item of config.fitness?.days?.[String(day)]?.[section.id]||[]){
-      if(item.enabled===false||!item.id||['indicator','reference','record'].includes(item.kindOfContent||''))continue
+      if(item.enabled===false||!item.id||(item.active_from&&item.active_from>date)||['indicator','reference','record'].includes(item.kindOfContent||''))continue
       const key=PREFIX+week+'_fitness_d'+day+'_'+section.id+'_'+item.id
       actions.push({id:key,title:item.title,domain:'生活',period:'daily',required:!item.optional,optional:!!item.optional,done:done(key),keys:[key],note:section.name+(item.note?' · '+item.note:''),url:item.url,links:taskLinks(item),chatTarget:{kind:'fitness',id:item.id,day,section:section.id}})
     }

@@ -480,6 +480,33 @@ export type Database = {
           },
         ]
       }
+      taskring_orbit_day_snapshots: {
+        Row: {
+          business_date: string
+          config_revision: number
+          observed_at: string
+          snapshot: Json
+          state_revision: number
+          user_id: string
+        }
+        Insert: {
+          business_date: string
+          config_revision: number
+          observed_at: string
+          snapshot: Json
+          state_revision: number
+          user_id: string
+        }
+        Update: {
+          business_date?: string
+          config_revision?: number
+          observed_at?: string
+          snapshot?: Json
+          state_revision?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       tasks: {
         Row: {
           checklist: Json
