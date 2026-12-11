@@ -1,0 +1,15 @@
+import {describe,it,expect} from 'vitest'
+import {developmentProgress} from '../src/features/orbit/developmentModel'
+import {captureSnapshot} from '../src/features/orbit/chronicleModel'
+import {captureWeeklyDevelopment,weeklyHistory,weeklyExerciseEarned,weeklyVentureEarned,parseWeeklyDevelopment} from '../src/features/orbit/weeklyChronicleModel'
+import {initialDevelopmentPolicy} from '../src/features/orbit/developmentPolicy'
+import type {ChronicleDay} from '../src/features/orbit/chronicleModel'
+import type {TimeLog} from '../src/features/orbit/orbitData'
+const log=(date:string,category:string,title:string,minutes:number):TimeLog=>({id:date+title,category,title,started_at:date+'T10:00:00+09:00',ended_at:new Date(Date.parse(date+'T10:00:00+09:00')+minutes*60000).toISOString(),duration_minutes:minutes})
+const day=(date:string,logs:TimeLog[]=[],rest:string[]=[],policies=[initialDevelopmentPolicy]):ChronicleDay=>({date,observedAt:date+'T10:00:00Z',configRevision:1,stateRevision:1,snapshot:captureSnapshot({date,revision:1,games:[],actions:[],development:developmentProgress(logs,date,rest,policies)})})
+describe('weekly confirmed development history',()=>{
+ it('does not invent observations before activation or for old snapshots',()=>{expect(weeklyHistory([day('2026-12-13')])).toEqual([]);const r=day('2026-12-14');delete r.snapshot.development;expect(weeklyHistory([r])).toEqual([])})
+ it('keeps the last confirmed observation for each week and does not recalculate older goals',()=>{const dates=['2026-12-14','2026-12-15','2026-12-16','2026-12-18','2026-12-19'];const logs=dates.map(d=>log(d,'body','运动｜力量',15));const older=day('2026-12-19',logs),newer=day('2026-12-21',[],[],[{...initialDevelopmentPolicy,effectiveFrom:'2026-12-21',exerciseMinutes:25}]);const history=weeklyHistory([newer,older,day('2026-12-14')]);expect(history.map(r=>r.date)).toEqual(['2026-12-21','2026-12-19']);expect(history[1].development.policy.exerciseMinutes).toBe(15);expect(weeklyExerciseEarned(history[1].development)).toBe(true);expect(weeklyExerciseEarned(history[0].development)).toBe(false)})
+ it('recovery exemption and disabled tracks do not produce achievements',()=>{const rest=['2026-12-14','2026-12-15','2026-12-16','2026-12-18','2026-12-19'];const w=captureWeeklyDevelopment('2026-12-20',developmentProgress([],'2026-12-20',rest))!;expect(w.exerciseTarget).toBe(0);expect(weeklyExerciseEarned(w)).toBe(false);expect(weeklyVentureEarned(w)).toBe(false)})
+ it('requires distinct venture coverage and rejects malformed or misplaced snapshots',()=>{const logs=[log('2026-12-14','creator','创作推进｜脚本',20),log('2026-12-16','creator','创作推进｜选题',20),log('2026-12-18','economy','经济推进｜需求',20),log('2026-12-19','creator','创作推进｜剪辑',20)];const w=day('2026-12-20',logs).snapshot.development!;expect(weeklyVentureEarned(w)).toBe(true);expect(parseWeeklyDevelopment(w,'2026-12-21')).toBeUndefined();expect(parseWeeklyDevelopment({...w,ventureDays:8},'2026-12-20')).toBeUndefined();expect(parseWeeklyDevelopment({...w,creatorDays:0},'2026-12-20')).toBeUndefined()})
+})
