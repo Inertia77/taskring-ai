@@ -13,7 +13,7 @@ export function phaseProgress(rows:Action[],optional:boolean,now:number){
 }
 export function dashboardDecision(data:OrbitData,now:number){
  const required=data.actions.filter(a=>a.required&&!a.optional&&inDashboard(a))
- const personal=required.filter(a=>a.domain!=='游戏'&&!a.done).length
+ const personal=required.filter(a=>a.domain!=='游戏'&&!a.done&&(a.period==='daily'||a.period==='sequence')).length
  const gameDaily=executionStats(required.filter(a=>a.domain==='游戏'))
  const games=gameDaily.total-gameDaily.done
  const necessary=phaseProgress(data.actions,false,now)

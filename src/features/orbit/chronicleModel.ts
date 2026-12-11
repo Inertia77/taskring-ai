@@ -9,7 +9,7 @@ export type ChronicleDay={date:string;observedAt:string;configRevision:number;st
 export function captureSnapshot(data:OrbitData):ChronicleSnapshot{
  const {rank,primary,free,starlight}=ascensionProgress(data)
  const daily=data.actions.filter(a=>inDashboard(a)&&(a.period==='daily'||a.period==='sequence'))
- const domains=[{label:'生命维护',rows:daily.filter(a=>a.domain==='生活')},{label:'双轨学习',rows:daily.filter(a=>a.domain==='成长')},{label:'游戏星域',rows:daily.filter(a=>a.domain==='游戏')},{label:'其他历史领域',rows:daily.filter(a=>a.domain==='事务')}].filter(d=>d.rows.length).map(d=>({label:d.label,primary:executionStats(d.rows.filter(a=>a.required&&!a.optional)),free:executionStats(d.rows.filter(a=>a.optional))}))
+ const domains=[{label:'生命维护',rows:daily.filter(a=>a.domain==='生活')},{label:'双轨学习',rows:daily.filter(a=>a.domain==='成长')},{label:'游戏星域',rows:daily.filter(a=>a.domain==='游戏')},{label:'事业推进',rows:daily.filter(a=>a.domain==='事业')},{label:'其他历史领域',rows:daily.filter(a=>a.domain==='事务')}].filter(d=>d.rows.length).map(d=>({label:d.label,primary:executionStats(d.rows.filter(a=>a.required&&!a.optional)),free:executionStats(d.rows.filter(a=>a.optional))}))
  const eventRows=data.actions.filter(a=>inDashboard(a)&&a.domain==='游戏'&&a.period==='limited'&&a.done&&!a.skipped&&a.ops?.user_action==='DONE'&&!!a.ops.archived_at&&Number.isFinite(Date.parse(a.ops.archived_at))&&businessDate(Date.parse(a.ops.archived_at))===data.date)
  const scope=[...daily,...eventRows].map(a=>({id:a.id,title:a.title,domain:a.domain,period:a.period,done:a.done&&!a.skipped,optional:a.optional})).sort((a,b)=>a.id.localeCompare(b.id))
  return {version:1,rank,primary,free,starlight,domains,scope}

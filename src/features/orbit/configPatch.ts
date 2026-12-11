@@ -1,4 +1,5 @@
 import {chatLinkChange,validAiChatUrl} from './chatLinkModel'
+import {developmentPolicies,nextDevelopmentWeek,validateDevelopmentPolicy} from './developmentPolicy'
 import type {Config} from './orbitData'
 type Row=Record<string,unknown>
 export type ConfigChange={path:string;before:unknown;after:unknown}
@@ -11,7 +12,7 @@ function id(v:unknown){if(typeof v!=='string'||!v||v.length>180||['__proto__','p
 function find(a:unknown,v:unknown){const key=id(v),matches=arr(a).filter(x=>x.id===key);if(matches.length!==1)throw new Error('ID 不存在或重复：'+key);return matches[0]}
 function field(k:string,v:unknown){if(k==='enabled'||k==='optional'){if(typeof v!=='boolean')throw new Error(k+' 必须是布尔值');return v}const s=text(v,k,k==='url'?2000:k==='title'?180:1000);if(k==='url'&&s){let parsed:URL;try{parsed=new URL(s)}catch{throw new Error('链接格式错误')}if(!['http:','https:'].includes(parsed.protocol))throw new Error('只允许 HTTP/HTTPS 链接')}return s}
 export const PATCH_EXAMPLE={version:1,operations:[{type:'task',id:'现有任务ID',set:{title:'新标题',optional:false}}]}
-export function applyConfigPatch(base:Config,input:unknown):{configuration:Config;changes:ConfigChange[]}{
+export function applyConfigPatch(base:Config,input:unknown,today=new Date(Date.now()+5*3600000).toISOString().slice(0,10)):{configuration:Config;changes:ConfigChange[]}{
  if(!object(input))throw new Error('必须是 JSON 对象')
  exact(input,['version','operations'])
  if(input.version!==1||!Array.isArray(input.operations)||input.operations.length<1||input.operations.length>100)throw new Error('需要 version: 1 和 1–100 条 operations')
@@ -30,6 +31,7 @@ export function applyConfigPatch(base:Config,input:unknown):{configuration:Confi
     else if(t.kind==='academy'){exact(t,['kind','id','groupId']);const g=find(next.refs,t.groupId);if(!String(g.id).startsWith('ref-group-academy-'))throw new Error('非学科入口');row=find(g.items,t.id);if(!/^academy-[A-Z]+-chat$/.test(String(row.id)))throw new Error('非学科 Chat');path='refs/'+g.id+'/'+row.id;fieldName='url'}
     else throw new Error('未知 Chat 目标');
     const change=chatLinkChange(typeof row[fieldName]==='string'?row[fieldName] as string:'',url,row.ai_chat_history);if(change.changed){changes.push({path:path+'/'+fieldName,before:row[fieldName]??null,after:change.url},{path:path+'/ai_chat_history',before:row.ai_chat_history??null,after:change.history});row[fieldName]=change.url;row.ai_chat_history=change.history}break}
+   case 'developmentPolicy':{exact(raw,['type','policy']);const p=validateDevelopmentPolicy(raw.policy);if(p.effectiveFrom!==nextDevelopmentWeek(today))throw Error('新规则只能从下一业务周一生效');const versions=developmentPolicies(next.developmentPolicies as Config['developmentPolicies']);const before=versions.find(x=>x.effectiveFrom===p.effectiveFrom);if(canonicalConfig(before)!==canonicalConfig(p)){next.developmentPolicies=versions.filter(x=>x.effectiveFrom!==p.effectiveFrom).concat(p).sort((a,b)=>a.effectiveFrom.localeCompare(b.effectiveFrom));changes.push({path:'developmentPolicies/'+p.effectiveFrom,before:before??null,after:p})}break}
    case 'task':{exact(raw,['type','id','set']);const r=find(next.tasks,raw.id);edit(r,raw.set,['title','url','note','optional','enabled'],'tasks/'+r.id);break}
    case 'refGroup':{exact(raw,['type','id','set']);const r=find(next.refs,raw.id);edit(r,raw.set,['title','enabled'],'refs/'+r.id);break}
    case 'refItem':{exact(raw,['type','groupId','id','set']);const g=find(next.refs,raw.groupId),r=find(g.items,raw.id);edit(r,raw.set,['title','url','note','enabled'],'refs/'+g.id+'/'+r.id);break}

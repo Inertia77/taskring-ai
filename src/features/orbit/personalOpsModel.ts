@@ -5,7 +5,7 @@ export type PersonalPeriod='daily'|'weekly'
 export type WeeklyLane='sprint'|'steady'|'wait'|'optional'
 export type LaneFilter='all'|WeeklyLane
 export const weeklyLanes=[['sprint','速攻'],['steady','中速'],['wait','等待'],['optional','可选']] as const
-export const personalDomains=['事务','成长','生活'] as const
+export const personalDomains=['事务','成长','生活','事业'] as const
 export function weeklyLane(a:Action):WeeklyLane{
  if(a.optional)return 'optional'
  return a.lane==='sprint'||a.lane==='steady'||a.lane==='wait'?a.lane:a.domain==='游戏'?'sprint':'steady'

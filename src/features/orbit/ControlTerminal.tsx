@@ -14,6 +14,7 @@ const groups:{label:string;modules:Module[]}[]=[
   {page:'aiConfig',icon:'config',title:'AI 协作',description:'Prompt · Chat · 归档入口',tag:'AI'},
   {page:'gameConfig',icon:'games',title:'游戏管理',description:'游戏分级 · 常规与限时日期',tag:'GAMES'},
   {page:'studyConfig',icon:'study',title:'双轨学习',description:'学科、学习权重与入口',tag:'ACADEMY'},
+  {page:'developmentConfig',icon:'economy',title:'发展轨道',description:'运动与事业 · 周期、时长、配额、启停',tag:'DEVELOPMENT'},
   {page:'config',icon:'library',title:'资料与配置',description:'分组、资料、移动、JSON 补丁',tag:'LIBRARY'},
   {page:'projects',icon:'project',title:'项目与单次任务',description:'前往计划中心 · 项目、单次任务管理',tag:'PROJECTS'}]},
  {label:'执行与系统',modules:[

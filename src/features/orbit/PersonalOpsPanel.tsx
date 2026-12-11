@@ -5,14 +5,14 @@ import {isSettled} from './limitedOutcome'
 import {processedStats} from './orbitStats'
 import {GroupWindow} from './GroupWindow'
 import {personalActions,personalProgress,personalDomains,type PersonalPeriod} from './personalOpsModel'
-const colors:Record<string,string>={'事务':'#82c9ff','成长':'#baa5fc','生活':'#72dbbc'}
+const colors:Record<string,string>={'事务':'#82c9ff','成长':'#baa5fc','生活':'#72dbbc','事业':'#e8c98c'}
 type Props={onPersonal?:()=>void;optionalOnly?:boolean;onOptionalOnly?:(v:boolean)=>void;data:OrbitData;confirmed:OrbitData;period:PersonalPeriod;domain:Domain|'全部';onPeriod:(p:PersonalPeriod)=>void;onDomain:(d:Domain|'全部')=>void;showDone:boolean;onShowDone:(v:boolean)=>void;search:string;onSearch:(v:string)=>void;matches:(a:Action)=>boolean;visible:(a:Action[])=>Action[];rows:(a:Action[])=>ReactNode}
 export function PersonalOpsPanel(p:Props){
  const [searchOpen,setSearchOpen]=useState(false)
  const scope=personalActions(p.confirmed.actions,p.period,p.domain),stats=p.optionalOnly?processedStats(scope.filter(a=>a.optional)):personalProgress(scope)
  const current=personalActions(p.data.actions,p.period,p.domain).filter(a=>(!p.optionalOnly||a.optional)&&p.matches(a))
  const shown=p.visible(current)
- const activeDomains=personalDomains.filter(d=>d!=='事务'||p.domain==='事务'||p.confirmed.actions.some(a=>a.domain==='事务'&&!a.aiCollab)).sort((a,b)=>['生活','成长','事务'].indexOf(a)-['生活','成长','事务'].indexOf(b))
+ const activeDomains=personalDomains.filter(d=>!['事务','事业'].includes(d)||p.domain===d||p.confirmed.actions.some(a=>a.domain===d&&!a.aiCollab)).sort((a,b)=>['生活','成长','事业','事务'].indexOf(a)-['生活','成长','事业','事务'].indexOf(b))
  return <section className="or-queue or-today-v2 or-personal-ops">
   {p.onPersonal&&<button className="or-strategy-brief" onClick={p.onPersonal}><span aria-hidden="true">◎</span><span><strong>个人星域</strong><small>生命维护 · 经济战略 · 创作事业</small></span><span>›</span></button>}
   <div className="or-personal-controls">
