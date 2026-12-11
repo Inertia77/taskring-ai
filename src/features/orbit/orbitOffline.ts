@@ -47,7 +47,7 @@ export const enqueueRecovery=(uid:string,row:PendingAction,store:Storage=localSt
 export const removeRecovery=(uid:string,row:PendingAction,store:Storage=localStorage)=>removePending(uid,row,store,'online-recovery')
 export function snapshotOrbit(uid:string,data:OrbitData,store:Storage=sessionStorage){
  // Deliberately omit workspace configuration, links, ops payloads, ledger and references.
- const snapshot:OrbitData={date:data.date,revision:data.revision,games:data.games,development:data.development,actions:data.actions.filter(a=>!a.ops).map(a=>({...a,url:undefined,note:undefined}))}
+ const snapshot:OrbitData={date:data.date,revision:data.revision,games:data.games,primaryWeightPolicy:data.primaryWeightPolicy,development:data.development,actions:data.actions.filter(a=>!a.ops).map(a=>({...a,url:undefined,note:undefined}))}
  store.setItem(snapshotKey(uid),JSON.stringify(snapshot))
 }
 export function readSnapshot(uid:string,store:Storage=sessionStorage):OrbitData|undefined{
