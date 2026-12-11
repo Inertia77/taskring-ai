@@ -32,7 +32,10 @@ export interface TaskUpdateInput extends TaskCreateInput {
   status: TaskManageableStatus
 }
 
+export type VentureStage = 'opportunity' | 'research' | 'validation' | 'operation'
+
 export interface ProjectCreateInput {
+  ventureStage?: VentureStage | null
   title: string
   priorityHint: PriorityHint | null
   targetDate: string | null
