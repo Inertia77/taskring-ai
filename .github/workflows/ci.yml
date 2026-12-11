@@ -125,6 +125,7 @@ jobs:
             case "$file:$(git hash-object "$file")" in
               "supabase/migrations/20261211051604_orbit_honors.sql:b9a3e12800664581b236f1c5a511cf93630ed5ac") ;;
               "supabase/migrations/20261211052127_orbit_honors_owner_guard.sql:192d16a3e59b900a8325d356e5dc74487d85a898") ;;
+              "supabase/migrations/20261211111543_orbit_weekly_honors.sql:d77fc25584e0145be62bafc30387bcb937dde602") ;;
               *) echo "Unexpected elevated function in $file"; exit 1 ;;
             esac
           done < <(grep -Eil -- 'SECURITY[[:space:]]+DEFINER' $migration_files || true)
