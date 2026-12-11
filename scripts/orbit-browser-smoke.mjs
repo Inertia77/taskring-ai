@@ -348,7 +348,7 @@ try{
   const personalMetrics=await page.locator('.or-personal-metrics').boundingBox()
   assert.ok(periodBounds.y+periodBounds.height<=domainBounds.y&&domainBounds.y+domainBounds.height<=personalMetrics.y,name+' personal hierarchy not stacked')
   assert.equal(await page.locator('.or-personal-domains button small').count(),4)
-  const homePosition=await task.boundingBox()
+  const homePosition=await page.locator('.or-personal-card .or-task input[type=checkbox]').first().boundingBox()
   if(width<600)assert.ok(homePosition.y<450,name+' home first task below target: '+homePosition.y)
   const taskCard=page.locator('.or-task-wrap').filter({has:task})
   const details=taskCard.getByRole('button',{name:'查看任务详情：处理重要事务'})
