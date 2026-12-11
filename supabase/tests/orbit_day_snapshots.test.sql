@@ -1,0 +1,11 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path=public,extensions;
+select plan(5);
+select has_table('public','taskring_orbit_day_snapshots','daily snapshots exist');
+select ok((select relrowsecurity from pg_class where oid='public.taskring_orbit_day_snapshots'::regclass),'snapshot RLS enabled');
+select ok(not has_table_privilege('anon','public.taskring_orbit_day_snapshots','SELECT'),'anonymous reads denied');
+select ok(not has_table_privilege('authenticated','public.taskring_orbit_day_snapshots','DELETE'),'past archives cannot be deleted through client');
+select is((select count(*)::integer from pg_policies where schemaname='public' and tablename='taskring_orbit_day_snapshots'),3,'three scoped policies');
+select * from finish();
+rollback;
