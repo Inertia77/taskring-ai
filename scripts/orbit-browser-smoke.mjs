@@ -109,7 +109,8 @@ try{
   const studyDone=studyWorkspace.getByRole('checkbox',{name:/显示已完成/})
   const knowledge=studyWorkspace.getByRole('checkbox',{name:'知识学习',exact:true})
   assert.equal(await studyDone.isChecked(),false)
-  await knowledge.check()
+  // Completing the action removes its checkbox from the DOM, so check() cannot verify its final checked state.
+  await knowledge.click()
   await knowledge.waitFor({state:'detached'})
   assert.ok(await studyWorkspace.getByRole('heading',{name:'今日课程 1/2',exact:true}).isVisible())
   assert.equal(await studyWorkspace.locator('.or-course').count(),1)
