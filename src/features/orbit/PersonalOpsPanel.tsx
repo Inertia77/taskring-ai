@@ -6,13 +6,14 @@ import {processedStats} from './orbitStats'
 import {GroupWindow} from './GroupWindow'
 import {personalActions,personalProgress,personalDomains,type PersonalPeriod} from './personalOpsModel'
 const colors:Record<string,string>={'事务':'#82c9ff','成长':'#baa5fc','生活':'#72dbbc'}
-type Props={optionalOnly?:boolean;onOptionalOnly?:(v:boolean)=>void;data:OrbitData;confirmed:OrbitData;period:PersonalPeriod;domain:Domain|'全部';onPeriod:(p:PersonalPeriod)=>void;onDomain:(d:Domain|'全部')=>void;showDone:boolean;onShowDone:(v:boolean)=>void;search:string;onSearch:(v:string)=>void;matches:(a:Action)=>boolean;visible:(a:Action[])=>Action[];rows:(a:Action[])=>ReactNode}
+type Props={onPersonal?:()=>void;optionalOnly?:boolean;onOptionalOnly?:(v:boolean)=>void;data:OrbitData;confirmed:OrbitData;period:PersonalPeriod;domain:Domain|'全部';onPeriod:(p:PersonalPeriod)=>void;onDomain:(d:Domain|'全部')=>void;showDone:boolean;onShowDone:(v:boolean)=>void;search:string;onSearch:(v:string)=>void;matches:(a:Action)=>boolean;visible:(a:Action[])=>Action[];rows:(a:Action[])=>ReactNode}
 export function PersonalOpsPanel(p:Props){
  const [searchOpen,setSearchOpen]=useState(false)
  const scope=personalActions(p.confirmed.actions,p.period,p.domain),stats=p.optionalOnly?processedStats(scope.filter(a=>a.optional)):personalProgress(scope)
  const current=personalActions(p.data.actions,p.period,p.domain).filter(a=>(!p.optionalOnly||a.optional)&&p.matches(a))
  const shown=p.visible(current)
  return <section className="or-queue or-today-v2 or-personal-ops">
+  {p.onPersonal&&<button className="or-strategy-brief" onClick={p.onPersonal}><span aria-hidden="true">◎</span><span><strong>个人星域</strong><small>生命维护 · 经济战略 · 创作事业</small></span><span>›</span></button>}
   <div className="or-personal-controls">
    <div className="or-personal-filter-row"><div className="or-ops-period" role="group" aria-label="个人任务周期">{(['daily','weekly'] as const).map(k=><button key={k} aria-pressed={p.period===k} onClick={()=>p.onPeriod(k)}>{k==='daily'?'日常':'周常'}</button>)}</div><button className="or-personal-filter-toggle" aria-label="搜索个人任务" aria-expanded={searchOpen} data-filter-active={!!p.search||undefined} onClick={()=>setSearchOpen(v=>!v)}>⌕ 筛选{p.search?' ·':''}</button></div>
    <div className="or-filters or-personal-domains" role="group" aria-label="个人任务领域">{(['全部',...personalDomains] as const).map(d=><button key={d} aria-label={domainLabel(d)} data-domain={d} aria-pressed={p.domain===d} onClick={()=>p.onDomain(d)}><strong>{domainLabel(d)}</strong><small>{(()=>{const rows=personalActions(p.confirmed.actions,p.period,d);const r=p.optionalOnly?processedStats(rows.filter(a=>a.optional)):personalProgress(rows);return r.done+'/'+r.total})()}</small></button>)}</div>
