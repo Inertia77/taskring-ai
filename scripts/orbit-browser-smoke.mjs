@@ -129,7 +129,7 @@ try{
   await main.getByRole('button',{name:'星环',exact:true}).click()
   await overview.getByRole('button',{name:/星轨档案/}).click()
   const chronicle=page.getByRole('region',{name:'星轨档案',exact:true})
-  for(const tab of ['趋势','星域','周度','荣誉','星历']){await chronicle.getByRole('button',{name:tab,exact:true}).click();await checkLayout()}
+  for(const tab of ['趋势','星域','周度','荣誉','星历']){await chronicle.getByRole('button',{name:tab,exact:true}).click();await checkLayout();if(tab==='荣誉'){assert.ok(await chronicle.getByRole('heading',{name:'周度发展荣誉'}).isVisible());assert.equal(await chronicle.locator('.or-weekly-honor-tile').count(),2)}}
   await chronicle.getByRole('button',{name:'上个月',exact:true}).click()
   await chronicle.getByRole('button',{name:'下个月',exact:true}).click()
   await page.screenshot({path:'orbit-browser-results/'+name+'-chronicle.png',fullPage:true})

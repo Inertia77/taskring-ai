@@ -1,8 +1,8 @@
 import {supabase} from '../../lib/supabaseClient'
 import type {Database} from '../../types/database.types'
-export type HonorCode='A'|'A+'|'S'|'S+'|'return'|'vitality'|'academy'
+export type HonorCode='A'|'A+'|'S'|'S+'|'return'|'vitality'|'academy'|'weekly-exercise'|'weekly-venture'
 export type Honor=Database['public']['Tables']['taskring_orbit_honors']['Row']
-export const honorTitles:Record<HonorCode,{title:string;subtitle:string;color:string}>={A:{title:'星海为你加冕',subtitle:'星轨归位',color:'#70dbc9'},'A+':{title:'星辉降临',subtitle:'星辉加护',color:'#84bce9'},S:{title:'万象共振',subtitle:'星域共鸣',color:'#b4a0f6'},'S+':{title:'星海纪元',subtitle:'群星加冕',color:'#f5d68f'},return:{title:'归航之光',subtitle:'再次启航，便是新的星光。',color:'#88cce8'},vitality:{title:'生命脉冲',subtitle:'微小的照料，汇成生命的光。',color:'#70dbc9'},academy:{title:'知识星云',subtitle:'好奇心在星空中留下轨迹。',color:'#b4a0f6'}}
+export const honorTitles:Record<HonorCode,{title:string;subtitle:string;color:string}>={A:{title:'星海为你加冕',subtitle:'星轨归位',color:'#70dbc9'},'A+':{title:'星辉降临',subtitle:'星辉加护',color:'#84bce9'},S:{title:'万象共振',subtitle:'星域共鸣',color:'#b4a0f6'},'S+':{title:'星海纪元',subtitle:'群星加冕',color:'#f5d68f'},return:{title:'归航之光',subtitle:'再次启航，便是新的星光。',color:'#88cce8'},vitality:{title:'生命脉冲',subtitle:'微小的照料，汇成生命的光。',color:'#70dbc9'},academy:{title:'知识星云',subtitle:'好奇心在星空中留下轨迹。',color:'#b4a0f6'},'weekly-exercise':{title:'生命恒星',subtitle:'身体激活周目标 · 已确认达成',color:'#70dbc9'},'weekly-venture':{title:'开拓星链',subtitle:'事业推进周目标 · 已确认达成',color:'#eac98a'}}
 export const isHonorCode=(s:string):s is HonorCode=>Object.prototype.hasOwnProperty.call(honorTitles,s)
 export async function claimHonor(uid:string,code:HonorCode,scope:string){
  if(!supabase)throw new Error('云端不可用')
