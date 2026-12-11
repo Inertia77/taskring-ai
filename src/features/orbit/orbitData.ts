@@ -1,3 +1,4 @@
+import {primaryWeightsForDate,type PrimaryWeightPolicy} from './primaryWeightModel'
 import type {DevelopmentPolicy} from './developmentPolicy'
 import {developmentProgress,developmentActions,recoveryKey,type DevelopmentProgress} from './developmentModel'
 import {opsChange,opsReadback,opsRow,newOpsChange,opsGameCode,isDuplicateOps,type NewOpsIdentity,type OpsRow,type OpsDraft} from './opsConfigModel'
@@ -19,13 +20,13 @@ type Track = {items:{id:string;title:string;enabled?:boolean;url?:string;subject
 export type TimeLog = {id:string;title:string;category:string;started_at:string;ended_at:string;duration_minutes:number;duration_seconds?:number;kind?:string;task_id?:string;task_code?:string;cycle?:string;day_id?:number;source?:string;status?:string}
 type RefGroup={id:string;title:string;enabled?:boolean;items?:{id:string;title:string;url?:string;note?:string;enabled?:boolean;ai_chat_history?:ChatHistory}[]}
 type FitnessItem={active_from?:string;ai_chat_url?:string;ai_chat_history?:ChatHistory;id:string;title:string;enabled?:boolean;optional?:boolean;kindOfContent?:string;note?:string;url?:string}
-export type Config = {developmentPolicies?:DevelopmentPolicy[];settings?:PhaseSettings;tasks?:LegacyTask[]; sequences?:Record<string,Track>;fitness?:{sections?:{id:string;name:string;enabled?:boolean}[];days?:Record<string,Record<string,FitnessItem[]>>};refs?:RefGroup[];retired_task_codes?:string[];updatedAt?:string}
+export type Config = {primaryWeightPolicies?:PrimaryWeightPolicy[];developmentPolicies?:DevelopmentPolicy[];settings?:PhaseSettings;tasks?:LegacyTask[]; sequences?:Record<string,Track>;fitness?:{sections?:{id:string;name:string;enabled?:boolean}[];days?:Record<string,Record<string,FitnessItem[]>>};refs?:RefGroup[];retired_task_codes?:string[];updatedAt?:string}
 export type Workspace = {configuration:Config;config_revision:number}
 type Routine = {note?:string|null;game_key:string; board:string; task_key:string; title:string; enabled:boolean; lane:string; active_from:string|null; active_until:string|null; archived_at:string|null; sort_order:number; url:string|null}
 type Policy = {game_key:string;game_name:string;play_tier:number;sort_order:number}
 type Ops = {id:string;game:string;task_name:string;user_action:string;archived_at:string|null;updated_at:string;open_at:string|null;open_date:string|null;deadline_at:string|null;deadline_date:string|null;claim_end_at:string|null;gameplay_end_at:string|null;lifecycle_status:string;verification:string;source_url:string|null}
 export type Action = {development?:boolean;chatTarget?:ChatTarget;id:string;title:string;aiCollab?:boolean;domain:Domain;period:'daily'|'weekly'|'limited'|'sequence';required:boolean;optional:boolean;phaseKey?:string;phaseKind?:'routine'|'limited';core?:boolean;important?:boolean;links?:TaskLink[];done:boolean;skipped?:boolean;game?:string;tier?:number;lane?:string;note?:string;url?:string;keys?:string[];sequence?:{itemId:string;date:string};ops?:Ops;planned?:boolean;planKey?:string;definitionId?:string;disabled?:boolean;stateStamp?:string;configRevision?:number;openMs?:number;deadlineMs?:number;deadlineDateOnly?:boolean;opsState?:'ready'|'upcoming'|'verify'|'expired'|'done'|'skipped';opsReadyState?:'ready'|'upcoming'|'verify'|'expired';steps?:{key:string;title:string;done:boolean;note?:string;url?:string;links?:TaskLink[]}[];stepStamp?:string}
-export type OrbitData = {development?:DevelopmentProgress;actions:Action[];games:Policy[];date:string;revision:number;workspace?:Workspace;logs?:TimeLog[];refs?:RefGroup[]}
+export type OrbitData = {primaryWeightPolicy?:PrimaryWeightPolicy;development?:DevelopmentProgress;actions:Action[];games:Policy[];date:string;revision:number;workspace?:Workspace;logs?:TimeLog[];refs?:RefGroup[]}
 const PREFIX='taskring_github_v2_'
 const aliases:Record<string,string>={ZZZ:'zzz',WUWA:'wuwa',NTE:'nte',HSR:'hsr',ONMYOJI:'onmyoji',ENF:'endfield',WWM:'wwm'}
 export function businessDate(now=Date.now()){return new Date(now+5*3600000).toISOString().slice(0,10)}
@@ -125,6 +126,7 @@ export async function loadOrbit(uid:string):Promise<OrbitData>{
   await owner(uid)
   const result=projectOrbit(head.configuration,state,routine.rows,pol.data as Policy[],ops)
   const restDates=Object.entries(state.state_meta||{}).filter(([k,v])=>k.includes('_orbit_recovery_')&&v.value==='1').map(([k])=>k.slice(-10))
+  result.primaryWeightPolicy=primaryWeightsForDate(result.date,head.configuration.primaryWeightPolicies)
   result.development=developmentProgress(result.logs||[],result.date,restDates,head.configuration.developmentPolicies)
   result.actions.push(...developmentActions(result.development,result.date))
   for(const a of result.actions)a.configRevision=head.config_revision

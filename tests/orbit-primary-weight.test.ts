@@ -1,0 +1,15 @@
+import {describe,it,expect} from 'vitest'
+import {ascensionProgress} from '../src/features/orbit/ascensionModel'
+import {captureSnapshot,primaryPercent} from '../src/features/orbit/chronicleModel'
+import {initialPrimaryWeights,parsePrimaryWeights,validatePrimaryWeights,weightedPercent} from '../src/features/orbit/primaryWeightModel'
+import {applyConfigPatch} from '../src/features/orbit/configPatch'
+import type {Action,OrbitData} from '../src/features/orbit/orbitData'
+const a=(id:string,domain:Action['domain'],done:boolean):Action=>({id,title:id,domain,period:'daily',required:true,optional:false,done,...(domain==='游戏'?{game:id,tier:1}:{} )})
+const data=(actions:Action[],date='2026-12-14'):OrbitData=>({actions,date,revision:1,games:[]})
+describe('weighted primary',()=>{
+ it('retains task count and rank gate while balancing four fields',()=>{const rows=[a('health','生活',true),a('study','成长',true),a('venture','事业',false),...Array.from({length:20},(_,i)=>a('g'+i,'游戏',true))];const p=ascensionProgress(data(rows));expect(p.primary).toEqual({done:22,total:23});expect(p.primaryRatio).toBe(.75);expect(p.rank).toBe('voyaging');expect(ascensionProgress(data(rows.map(x=>({...x,done:true})))).primaryRatio).toBe(1)})
+ it('renormalizes on rest or disabled days and preserves legacy tasks',()=>{const p=ascensionProgress(data([a('h','生活',true),a('legacy','事务',false),a('s','成长',true)]));expect(p.primaryRatio).toBe(.75);expect(p.rank).toBe('voyaging');expect(ascensionProgress(data([])).primaryRatio).toBeNull()})
+ it('uses game bundle counts, not individual chores',()=>{const p=ascensionProgress(data([a('g','游戏',true),{...a('g2','游戏',false),game:'g'},a('h','生活',true)]));expect(p.primary).toEqual({done:1,total:2});expect(p.primaryRatio).toBe(.5)})
+ it('uses configurable version and rejects invalid weights',()=>{const next={effectiveFrom:'2026-12-21',weights:{life:50,study:25,venture:15,game:10}};const {configuration}=applyConfigPatch({}, {version:1,operations:[{type:'primaryWeightPolicy',policy:next}]},'2026-12-15');const rows=[a('h','生活',true),a('s','成长',false)];expect(ascensionProgress({...data(rows,'2026-12-21'),workspace:{configuration,config_revision:1}}).primaryRatio).toBeCloseTo(2/3);expect(()=>validatePrimaryWeights({...next,weights:{...next.weights,game:0}})).toThrow();expect(()=>applyConfigPatch({}, {version:1,operations:[{type:'primaryWeightPolicy',policy:next}]},'2026-12-21')).toThrow()})
+ it('stores weighted history independently; old snapshots retain count calculation',()=>{const rows=[a('h','生活',true),a('v','事业',false),a('g1','游戏',true),a('g2','游戏',true)];const old=captureSnapshot(data(rows,'2026-12-13')),now=captureSnapshot(data(rows));expect(primaryPercent(old)).toBe(75);expect(primaryPercent(now)).toBe(66);expect(parsePrimaryWeights(now.weightedPrimary, '2026-12-14',now.primary)).toEqual(now.weightedPrimary);expect(parsePrimaryWeights(now.weightedPrimary,'2026-12-13',now.primary)).toBeUndefined();expect(weightedPercent({version:1,policy:initialPrimaryWeights,domains:{life:{done:0,total:0},study:{done:0,total:0},venture:{done:0,total:0},game:{done:0,total:0}}})).toBeNull()})
+})

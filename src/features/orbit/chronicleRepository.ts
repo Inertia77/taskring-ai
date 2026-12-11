@@ -1,3 +1,4 @@
+import {parsePrimaryWeights} from './primaryWeightModel'
 import {supabase} from '../../lib/supabaseClient'
 import type {Json} from '../../types/database.types'
 import {businessDate,type OrbitData} from './orbitData'
@@ -9,7 +10,7 @@ function parseSnapshot(v:Json,date:string):ChronicleSnapshot|null{
  const s=v as unknown as ChronicleSnapshot
  if(s.version!==1||!['voyaging','A','A+','S','S+'].includes(s.rank)||!validCount(s.primary)||!validCount(s.free)||!Number.isSafeInteger(s.starlight)||s.starlight<0||!Array.isArray(s.domains)||!s.domains.every(d=>typeof d?.label==='string'&&validCount(d.primary)&&validCount(d.free))||!Array.isArray(s.scope)||!s.scope.every(a=>typeof a?.id==='string'&&typeof a.title==='string'&&typeof a.domain==='string'&&typeof a.period==='string'&&typeof a.done==='boolean'&&typeof a.optional==='boolean'))return null
  const development=parseWeeklyDevelopment(s.development,date)
- return {...s,development}
+ return {...s,development,weightedPrimary:parsePrimaryWeights(s.weightedPrimary,date,s.primary)}
 }
 export async function saveChronicle(uid:string,data:OrbitData,observedAt:number){
  if(!supabase||!data.workspace||data.date!==businessDate()||!Number.isSafeInteger(data.revision)||!Number.isSafeInteger(data.workspace.config_revision))throw new Error('当前业务日未确认')
