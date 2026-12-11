@@ -6,7 +6,6 @@ import {Dashboard} from './Dashboard'
 import {CommandOverview} from './CommandOverview'
 import {SectorNav} from './SectorNav'
 import {AcademyPage,CreativePage,TerminalHome} from './WorkspaceLaunchers'
-import './orbitUx.css'
 import {PersonalOrbit} from './PersonalOrbit'
 import {EconomyPage} from './EconomyPage'
 import './personalOrbit.css'
@@ -51,6 +50,7 @@ import './orbit.css'
 import './orbitDesignD.css'
 import './controlTerminal.css'
 import './strategy.css'
+import './orbitUx.css'
 import {StrategyCenter,StrategyBrief,useStrategy} from './StrategyCenter'
 import type {StrategyTab} from './strategyModel'
 import {UnifiedTaskView,initialUnifiedFilters,type UnifiedFilters} from './UnifiedTaskView'
@@ -271,7 +271,7 @@ export function OrbitApp({userId='',demo=false,online=true,onSignOut}:{userId?:s
     {isControlPage(page)&&page!=='time'&&<ControlNav page={page} open={openControlRoute} exit={()=>move(controlOrigin.current)}/>}
     {page==='control'&&<ControlHome data={data} demo={demo} online={online} failed={!!query.isError} open={openControlRoute} newTask={()=>openEditor('new')}/>}
     {page==='studyConfig'&&<StudyConfig demo={demo} workspace={data?.workspace} disabled={demo||!online||busy||!!query.isError} onSave={async(baseline,patch)=>{await configSaving.mutateAsync({baseline,patch})}}/>}
-    {page==='orbit'&&data&&confirmed&&!detailMode&&<CommandOverview data={confirmed} now={radarNow} dial={<StarDial data={confirmed} compact uid={userId} demo={demo} pending={pending.length+quickWrites.length+interrupted.length} urgent={urgent.length} onDeadline={openRadar} onToday={openToday} onGame={quickFleet} onTime={()=>move('time',true)}/>} ai={<Dashboard aiOnly now={radarNow} data={confirmed} onToday={openToday} onGame={quickFleet} onPhaseGame={openPhaseGame} canAiAct={canAct} onAiToggle={(a,v,el)=>apply([a],v,starPoint(el))}/>} urgent={radarItems} onOpen={p=>move(p,true)} onToday={openToday} onGame={openPhaseGame} onDeadline={openDeadline} onDetails={()=>setDetailMode(true)} chronicleStatus={chronicleStatus}/>}
+    {page==='orbit'&&data&&confirmed&&!detailMode&&<CommandOverview data={confirmed} now={radarNow} pending={pending.length} dial={<StarDial data={confirmed} compact uid={userId} demo={demo} pending={pending.length+quickWrites.length+interrupted.length} urgent={urgent.length} onDeadline={openRadar} onToday={openToday} onGame={quickFleet} onTime={()=>move('time',true)}/>} ai={<Dashboard aiOnly now={radarNow} data={confirmed} onToday={openToday} onGame={quickFleet} onPhaseGame={openPhaseGame} canAiAct={canAct} onAiToggle={(a,v,el)=>apply([a],v,starPoint(el))}/>} urgent={radarItems} onOpen={p=>move(p,true)} onToday={openToday} onGame={openPhaseGame} onDeadline={openDeadline} onDetails={()=>setDetailMode(true)} chronicleStatus={chronicleStatus}/>}
     {page==='orbit'&&data&&confirmed&&detailMode&&<>
      <section className="or-hero or-command-hero">
       <div className="or-command-hero-head"><button className="or-overview-return" onClick={()=>setDetailMode(false)}>‹ 今日总览</button><button aria-label={compact?'展开星环':'收起星环'} onClick={()=>setCompact(!compact)}>{compact?'展开星环':'收起星环'}</button></div>
