@@ -11,7 +11,7 @@ afterEach(()=>{cleanup();vi.restoreAllMocks();localStorage.clear();window.histor
 function setup(){window.scrollTo=vi.fn();return render(<QueryClientProvider client={new QueryClient()}><OrbitApp demo/></QueryClientProvider>)}
 describe('ORBIT 2 command deck',()=>{
  it('opens A daily sweep in one tap',()=>{
-  setup();fireEvent.click(screen.getByRole('button',{name:/次要日常/}))
+  setup();fireEvent.click(screen.getByRole('button',{name:/详细态势/}));fireEvent.click(screen.getByRole('button',{name:/次要日常/}))
   expect(screen.getByRole('heading',{name:'游戏星域'})).toBeTruthy()
   expect(screen.getAllByRole('checkbox',{name:/必要日常/})).toHaveLength(4)
   expect(screen.getByRole('navigation',{name:'主导航'}).querySelectorAll('button')).toHaveLength(5)
@@ -91,7 +91,7 @@ describe('ORBIT 2 command deck',()=>{
   expect(screen.queryByRole('checkbox',{name:/确认今日安排/})).toBeNull()
   fireEvent.click(screen.getByRole('checkbox',{name:'显示已完成'}))
   expect(screen.getByRole('checkbox',{name:/确认今日安排/})).toBeTruthy()
-  fireEvent.click(screen.getByRole('button',{name:'星环'}));fireEvent.click(screen.getByRole('button',{name:/核心日常/}))
+  fireEvent.click(screen.getByRole('button',{name:'星环'}));fireEvent.click(screen.getByRole('button',{name:/详细态势/}));fireEvent.click(screen.getByRole('button',{name:/核心日常/}))
   expect((screen.getByRole('checkbox',{name:/已完成/}) as HTMLInputElement).checked).toBe(false)
  })
  it('stores preferences per account and isolates the demo',()=>{
