@@ -23,7 +23,7 @@ export function EconomyPage({uid,data,demo,online,onProject}:{uid:string;data?:O
  const links=[...new Map([...configured,...original].filter(l=>l.enabled!==false&&l.url&&safeTaskUrl(l.url)).map(l=>[l.url,l])).values()]
  return <section className="or-workspace or-economy-workspace" aria-label="经济战略工作台">
  <details className="or-panel or-economic-income"><summary>收入结构与长期战略</summary><div className="or-sector-income"><span>本职工作<small>基础收入</small></span><span>游戏UP主<small>第一副业 · GUCC</small></span><span>第二副业<small>自主探索</small></span><span>第三副业<small>长期储备</small></span></div></details>
- <section className="or-panel or-sector-card" data-sector="economy"><header><h2>机会与验证</h2><button disabled={!canWrite} onClick={()=>setAdding(v=>!v)}>{adding?'收起':'＋ 新机会'}</button></header><p>不设每日义务。所有阶段使用现有项目库，关联任务只在原项目内维护。</p>
+ <section className="or-panel or-sector-card" data-sector="economy"><header><h2>机会与验证</h2><button disabled={!canWrite} onClick={()=>setAdding(v=>!v)}>{adding?'收起':'＋ 新机会'}</button></header><p>事业推进按主轨计划执行，项目本身不设每日硬性里程碑。所有阶段使用现有项目库，关联任务只在原项目内维护。</p>
  {demo?<p>演示模式不写入生产项目。</p>:!online||projects.isError||tasks.isError?<p role="alert">暂时无法读取项目；保留现有数据。</p>:!projects.isSuccess||!tasks.isSuccess?<p>读取项目…</p>:null}
  {adding&&<form className="or-economy-form" onSubmit={e=>{e.preventDefault();void create()}}><label>机会名称<input required maxLength={180} value={title} onChange={e=>setTitle(e.target.value)} placeholder="例如：待验证的AI辅助服务"/></label><label>机会假设<textarea value={notes} onChange={e=>setNotes(e.target.value)} rows={3} placeholder="需要解决的问题、目标对象、初步想法"/></label><button disabled={!canWrite||!title.trim()}>保存机会</button></form>}
  {message&&<p role="status">{message}</p>}</section>
