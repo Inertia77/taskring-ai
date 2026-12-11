@@ -1,0 +1,12 @@
+import type {OrbitData} from './orbitData'
+import {ascensionProgress,rankInfo} from './ascensionModel'
+export function AscensionStatus({data}:{data:OrbitData}){
+ const {rank,primary,free,starlight}=ascensionProgress(data),info=rankInfo[rank]
+ return <section className="or-panel" aria-label="星轨升格" style={{padding:'12px 14px'}}>
+  <div className="or-section-head"><div><small>ORBIT ASCENSION</small><h2 style={{color:info.color,margin:'2px 0'}}>{rank==='voyaging'?info.label:rank+' · '+info.label}</h2></div><small>✦ {starlight}</small></div>
+  <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}>
+   {[{label:'主轨行动',count:primary,color:'#70dbc9'},{label:'自由航行',count:free,color:'#b4a0f6'}].map(({label,count,color})=><div key={label}><div style={{display:'flex',justifyContent:'space-between',fontSize:12}}><span>{label}</span><b>{count.total?count.done+'/'+count.total:'无适用项'}</b></div><div style={{height:3,marginTop:6,background:'#33455c',borderRadius:4}}><div style={{width:(count.total?count.done/count.total*100:0)+'%',height:3,background:color,borderRadius:4}}/></div></div>)}
+  </div>
+  <p className="or-muted" style={{fontSize:12,margin:'10px 0 0'}}>{rank==='voyaging'?'主轨达成即为完整胜利。':'今日主轨已归位，可以安心结束行动。'} 自由行动与游戏星辉不设完成义务。</p>
+ </section>
+}
