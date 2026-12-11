@@ -210,13 +210,13 @@ select results_eq(
     join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind in ('r','p')
   $$,
-  $values (12::bigint)$,
+  $$values (12::bigint)$$,
   'TaskRing public business tables include the approved orbit day archive'
 );
 
 select results_eq(
   $$select count(*)::bigint from pg_policies where schemaname = 'public'$$,
-  $values (15::bigint)$,
+  $$values (15::bigint)$$,
   'TaskRing public policies include the three orbit snapshot owner policies'
 );
 
